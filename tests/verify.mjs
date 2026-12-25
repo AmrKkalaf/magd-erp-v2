@@ -339,6 +339,7 @@ test('v2.3.0 Phase 1-5: security, normalization, CFO office, data science, UX', 
   // Phase 5: tools search/favorites, mobile bottom nav, a11y
   assert.ok(html.includes('id="tlQ"') && html.includes('magd_fav_tools_v1'), 'tools search/favorites missing');
   assert.ok(html.includes('id="mBotNav"') && html.includes('aria-label="التنقل الرئيسي"'), 'bottom nav or aria-label missing');
+  assert.ok(html.includes('#mBotNav{display:none;position:fixed;top:auto;bottom:0;left:0;right:0;margin:0;'), '#mBotNav must set top:auto and margin:0');
 });
 
 test('PW.guard progressive brute-force lockout works', () => {
