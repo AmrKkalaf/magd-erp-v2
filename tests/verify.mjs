@@ -355,5 +355,50 @@ test('PW.guard progressive brute-force lockout works', () => {
   assert.equal(sctx.PW.guard.check('owner').ok, true);
 });
 
+test('v2.4.0 security #4, Cart, Payment, CA e-pay, and interactive Dashboard checks', () => {
+  // 1. Security #4: fbPack strips S.rec unconditionally; pw/users are opt-in
+  const fbMatch = html.match(/function fbPack\(\)\{[\s\S]*?\n\}/);
+  assert.ok(fbMatch, 'fbPack not found');
+  assert.ok(!/pack\s*=\s*\{[^}]*\brec\s*:/.test(fbMatch[0]), 'S.rec must NOT be inside fbPack');
+  assert.ok(fbMatch[0].includes("magd_sync_auth"), 'opt-in magd_sync_auth missing in fbPack');
+  assert.ok(html.includes('id="fbSyncAuth"'), 'sync auth checkbox missing');
+  assert.ok(html.includes('firebase deploy --only firestore:rules'), 'Firebase Console checklist missing');
+
+  // 2. Cloudflare Worker Gemini proxy exists and parses cleanly
+  const proxyPath = path.join(root, 'cloudflare-worker', 'gemini-proxy.js');
+  assert.ok(fs.existsSync(proxyPath), 'cloudflare-worker/gemini-proxy.js missing');
+  const proxyCode = fs.readFileSync(proxyPath, 'utf8');
+  assert.ok(proxyCode.includes('ALLOWED_ORIGINS') && proxyCode.includes('GEMINI_API_KEY') && proxyCode.includes('checkRateLimit'), 'proxy template missing security guards');
+  execFileSync(process.execPath, ['--input-type=module', '--check'], { input: proxyCode, stdio: 'pipe' });
+
+  // 3. Cart / POS fixes: [data-qi] bound, #cartQ bound, HELD merge + stock clamp, wprice guard, live totals
+  assert.ok(html.includes("document.querySelectorAll('[data-qi]')"), '[data-qi] direct qty binding missing');
+  assert.ok(html.includes("if($('cartQ')){$('cartQ').oninput"), '#cartQ search binding missing');
+  assert.ok(html.includes("لا يوجد سعر جملة محدد لهذا الصنف"), 'wholesale wprice guard missing');
+  assert.ok(html.includes('id="cartNetVal"') && html.includes('id="cartDiscVal"'), 'live cart totals missing');
+  assert.ok(html.includes('pos-grid-layout has-cart'), 'responsive two-column POS layout missing');
+
+  // 4. Payment / E-Pay fixes: co:mdxCoId(), normProv, normPhone match, required person on pending/transfer, epEntries handles transfer
+  assert.ok(html.includes('S.pt.push({id:uid(),co:mdxCoId(),'), 'S.pt.push missing co:mdxCoId()');
+  assert.ok(html.includes('S.ep.push({id:pid,co:mdxCoId(),'), 'S.ep.push missing co:mdxCoId()');
+  assert.ok(html.includes('const needsPerson=(pmv===\'credit\'||pend||trf);'), 'needsPerson guard missing in pay submit');
+  assert.ok(html.includes('صافي ربح العملية: 0 ج'), 'ypv initial preview should use Western 0');
+  assert.ok(html.includes('const isTr=!!x.transfer&&!x.credit;'), 'epEntries must handle transfer');
+
+  // 5. Customer Analysis e-pay upgrades
+  assert.ok(html.includes('id="caEpTopCh"') && html.includes('id="caEpProvCh"'), 'CA e-pay Chart.js canvases missing');
+  assert.ok(html.includes('window.caOpenEpDetail=epDetail;'), 'caOpenEpDetail export missing');
+  assert.ok(html.includes('linkedShop'), 'unified shop+epay link missing in epRows');
+
+  // 6. Dashboard kdb fixes + interactive Chart.js
+  assert.ok(!html.includes('(S.epd||[]).filter(m=>m.id===x.id)'), 'kdb m.id===x.id typo still present');
+  assert.ok(html.includes('cardColor:cfg.dark'), 'styleCss must return cardColor');
+  assert.ok(html.includes('id="kdbTrendChart"') && html.includes('id="kdbProdChart"') && html.includes('id="kdbProvChart"'), 'kdb interactive Chart.js canvases missing');
+  assert.ok(html.includes('window.caOpenEpDetail(id)'), 'kdb ep rank click should open modal');
+  assert.ok(!html.includes(`onclick="go('pay')"`), 'inline onclick go(pay) should be removed from kdb');
+  assert.ok(!html.includes(`onclick="go('prod')"`), 'inline onclick go(prod) should be removed from kdb');
+  assert.ok(!html.includes('toLocaleDateString(\'ar-EG\')'), 'remaining ar-EG numeric dates found');
+});
+
 console.log(`\nSummary: ${passed} passed, ${failed} failed`);
 if (failed > 0) process.exit(1);
