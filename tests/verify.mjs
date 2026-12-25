@@ -260,5 +260,99 @@ test('v2.2.0 Phase 1/2/3 upgrades present and clean', () => {
   assert.equal(d.cashiers[0].commission, 13); // 300*5% - 100*2% = 15 - 2 = 13
 });
 
+test('v2.3.0 Phase 1-5: security, normalization, CFO office, data science, UX', () => {
+  // Phase 1: zero document.write, fail-closed roles, disabled fbRegister, sandboxed iframes
+  assert.ok(!html.includes('document.write('), 'document.write still found in index.html');
+  assert.ok(!html.includes("catch(_e){SY.role='owner'"), 'fail-open SY.role still found');
+  assert.ok(html.includes("SY.role='viewer'"), 'fail-closed viewer role missing');
+  assert.ok(html.includes('التسجيل العام معطّل'), 'fbRegister not locked down');
+  assert.ok(html.includes('PW.guard'), 'brute-force guard not wired');
+  assert.ok(sw.includes("'./magd-cfo.js'"), 'magd-cfo.js missing from sw.js CORE');
+
+  // Phase 2: Arabic normalization & provider/type dedup
+  const hctx = { window: {}, document: {}, location: { protocol: 'https:', origin: 'https://x.com', pathname: '/' }, console };
+  hctx.window = hctx;
+  vm.runInNewContext(fs.readFileSync(path.join(root, 'magd-hooks.js'), 'utf8'), hctx);
+  assert.equal(hctx.MDX.normProv('انستاباي'), 'إنستاباي');
+  assert.equal(hctx.MDX.normProv('إنستاباي'), 'إنستاباي');
+  assert.equal(hctx.MDX.normPtType('سحب'), 'wd');
+  assert.equal(hctx.MDX.normPtType('تحويل وارد'), 'trf');
+  assert.equal(hctx.MDX.normPhone('+20 101-234-5678'), '1012345678');
+  assert.equal(hctx.MDX.normPhone('01012345678'), '1012345678');
+  assert.ok(!fs.readFileSync(path.join(root, 'magd-hooks.js'), 'utf8').includes('document.write('), 'document.write still in magd-hooks.js');
+
+  // Phase 3: CFO Balance Sheet, Zakat, WAC
+  const now = Date.now(), DAY = 86400000;
+  const cfoCtx = {
+    window: { mdxAnalytics: { calcArApAging: () => ({ arTotal: 500, epTotal: 200, apTotal: 300 }) } },
+    S: {
+      products: [{ id: 'p1', name: 'A', stock: 10, cost: 100, price: 150 }],
+      wallets: [{ name: 'VC', bal: 1000 }],
+      cdr: [{ type: 'in', amt: 400 }],
+      ownerTx: [{ type: 'draw', amt: 250 }, { type: 'capital', amt: 5000 }],
+      sales: [{ id: 's1', qty: 2, price: 150, cost: 100, date: now - DAY }],
+      pt: [{ id: 'pt1', fee: 50, cost: 10, date: now - DAY }],
+      pinv: [
+        { items: [{ pid: 'p1', qty: 10, cost: 100 }] },
+        { items: [{ pid: 'p1', qty: 10, cost: 120 }] }
+      ],
+      mgdCfoCfg: { goldPrice: 10, zakatMode: 'cost' } // Nisab = 850
+    },
+    TL2: [], toolBody: () => '', toolCtl: () => '', console, Date, Math, Object, Array, Number, String, isFinite,
+    fmt: (x) => `${x} ج`, esc: (x) => String(x)
+  };
+  vm.runInNewContext(fs.readFileSync(path.join(root, 'magd-cfo.js'), 'utf8'), cfoCtx);
+  const bs = cfoCtx.window.mdxCfo.calcBalanceSheet();
+  assert.equal(bs.totalAssets, 400 + 1000 + 1000 + 500 + 200);
+  assert.equal(bs.equity, 3100 - 300);
+  assert.equal(bs.draws, 250);
+  assert.equal(bs.capitalIn, 5000);
+  assert.equal(bs.zakatDue, 70); // 2800 * 0.025
+  const wac = cfoCtx.window.mdxCfo.calcWac();
+  assert.equal(wac[0].wac, 110); // (10*100 + 10*120)/20
+
+  // Phase 4: PVM, Unified LTV, Churn, GMROI
+  const actx = { window: { MDX: hctx.MDX }, console, Date, Math, Object, Array, Number, String, isFinite };
+  actx.window = actx;
+  vm.runInNewContext(fs.readFileSync(path.join(root, 'magd-analytics.js'), 'utf8'), actx);
+  const d2 = {
+    products: [{ id: 'p1', name: 'P1', cat: 'C1', stock: 10, cost: 100, price: 200 }],
+    customers: [{ id: 'c1', name: 'Ali', phone: '01012345678', bal: 50 }],
+    ep: [{ id: 'e1', name: 'Ali', phone: '+201012345678' }],
+    sales: [
+      { id: 's1', pid: 'p1', cid: 'c1', qty: 3, price: 200, cost: 100, date: now - 5 * DAY },
+      { id: 's2', pid: 'p1', cid: 'c1', qty: 2, price: 180, cost: 100, date: now - 40 * DAY },
+      { id: 's3', pid: 'p1', cid: 'c2', qty: 1, price: 200, cost: 100, date: now - 35 * DAY }
+    ],
+    pt: [{ id: 'pt1', pid: 'e1', fee: 40, cost: 10, date: now - 3 * DAY }]
+  };
+  const pvm = actx.mdxAnalytics.calcPvmVariance(d2, now);
+  assert.equal(pvm.deltaGp, 300 - 260);
+  const ltv = actx.mdxAnalytics.calcUnifiedLtv(d2);
+  const ali = ltv.find((x) => x.phone === '01012345678' || x.phone === '+201012345678');
+  assert.ok(ali && ali.shopProfit === 460 && ali.epProfit === 30 && ali.ltv === 440, `unexpected LTV: ${JSON.stringify(ali)}`);
+  const churn = actx.mdxAnalytics.calcChurnRisk(d2, now);
+  assert.ok(churn.some((c) => c.id === 'c2'));
+  const gmroi = actx.mdxAnalytics.calcGmroi(d2, now);
+  assert.equal(gmroi[0].gmroi, 3.6); // (300*12)/1000
+
+  // Phase 5: tools search/favorites, mobile bottom nav, a11y
+  assert.ok(html.includes('id="tlQ"') && html.includes('magd_fav_tools_v1'), 'tools search/favorites missing');
+  assert.ok(html.includes('id="mBotNav"') && html.includes('aria-label="التنقل الرئيسي"'), 'bottom nav or aria-label missing');
+});
+
+test('PW.guard progressive brute-force lockout works', () => {
+  const store = {};
+  const ls = { getItem: (k) => store[k] || null, setItem: (k, v) => { store[k] = String(v); }, removeItem: (k) => { delete store[k]; } };
+  const sctx = { window: { crypto: { subtle: {}, getRandomValues: () => {} } }, localStorage: ls, TextEncoder, TextDecoder, Date, Math, Object, String, JSON, console };
+  sctx.window = sctx;
+  vm.runInNewContext(fs.readFileSync(path.join(root, 'magd-sec.js'), 'utf8'), sctx);
+  for (let i = 0; i < 4; i++) assert.equal(sctx.PW.guard.fail('owner').waitSec, 0);
+  assert.equal(sctx.PW.guard.fail('owner').waitSec, 30);
+  assert.equal(sctx.PW.guard.check('owner').ok, false);
+  sctx.PW.guard.reset('owner');
+  assert.equal(sctx.PW.guard.check('owner').ok, true);
+});
+
 console.log(`\nSummary: ${passed} passed, ${failed} failed`);
 if (failed > 0) process.exit(1);

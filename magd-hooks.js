@@ -176,16 +176,14 @@
       if (old) old.remove();
       var f = document.createElement('iframe');
       f.id = 'mdxThermalFrame';
+      f.setAttribute('sandbox', 'allow-modals');
       f.style.cssText = 'position:fixed;left:-9999px;top:0;width:0;height:0;border:0';
+      f.srcdoc = html;
       document.body.appendChild(f);
-      var w = f.contentWindow;
-      w.document.open();
-      w.document.write(html);
-      w.document.close();
       setTimeout(function () {
-        try { w.focus(); w.print(); } catch (e) { logErr('thermalPrint', e); }
+        try { if (f.contentWindow) { f.contentWindow.focus(); f.contentWindow.print(); } } catch (e) { logErr('thermalPrint', e); }
         setTimeout(function () { try { f.remove(); } catch (e) {} }, 2500);
-      }, 220);
+      }, 260);
       return true;
     } catch (e) {
       logErr('thermalPrint', e);
@@ -259,8 +257,54 @@
     return 'https://wa.me/' + (ph.length >= 11 ? ph : '') + '?text=' + encodeURIComponent(lines.join('\n'));
   }
 
+  /* تطبيع النصوص العربية والأرقام والهواتف ومزودي الدفع */
+  function normAr(s) {
+    return String(s == null ? '' : s)
+      .replace(/[٠-٩]/g, function (d) { return String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)); })
+      .replace(/[۰-۹]/g, function (d) { return String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)); })
+      .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
+      .replace(/[أإآٱ]/g, 'ا')
+      .replace(/ة/g, 'ه')
+      .replace(/ى/g, 'ي')
+      .replace(/ؤ/g, 'و')
+      .replace(/ئ/g, 'ي')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .toLowerCase();
+  }
+
+  function normPhone(p) {
+    var d = String(p == null ? '' : p)
+      .replace(/[٠-٩]/g, function (x) { return String('٠١٢٣٤٥٦٧٨٩'.indexOf(x)); })
+      .replace(/\D/g, '');
+    return d.length >= 10 ? d.slice(-10) : d;
+  }
+
+  function normProv(p) {
+    var raw = String(p == null ? '' : p).trim();
+    if (!raw) return 'غير محدد';
+    var k = normAr(raw).replace(/\s+/g, '');
+    if (k.indexOf('انستاباي') >= 0 || k.indexOf('instapay') >= 0) return 'إنستاباي';
+    if (k.indexOf('فودافون') >= 0 || k.indexOf('vodafone') >= 0) return 'فودافون كاش';
+    if (k.indexOf('اورنج') >= 0 || k.indexOf('orange') >= 0) return 'أورنج كاش';
+    if (k.indexOf('اتصالات') >= 0 || k.indexOf('etisalat') >= 0) return 'اتصالات كاش';
+    if (k.indexOf('فوري') >= 0 || k.indexOf('fawry') >= 0) return 'فوري';
+    return raw;
+  }
+
+  function normPtType(t) {
+    var k = normAr(t);
+    if (!k) return 'other';
+    if (k === 'wd' || k.indexOf('سحب') >= 0) return 'wd';
+    if (k === 'dep' || k.indexOf('ايداع') >= 0) return 'dep';
+    if (k === 'trf' || k === 'transfer' || k.indexOf('تحويل') >= 0) return 'trf';
+    if (k === 'bill' || k.indexOf('فاتور') >= 0 || k.indexOf('فواتير') >= 0) return 'bill';
+    if (k === 'topup' || k.indexOf('شحن') >= 0) return 'topup';
+    return 'other';
+  }
+
   window.MDX = {
-    version: '2.0.0',
+    version: '2.3.0',
     logErr: logErr,
     getErrors: getErrors,
     clearErrors: clearErrors,
@@ -275,7 +319,11 @@
     printThermal: printThermal,
     shiftSummary: shiftSummary,
     shiftWhatsAppUrl: shiftWhatsAppUrl,
-    moneyLat: moneyLat
+    moneyLat: moneyLat,
+    normAr: normAr,
+    normPhone: normPhone,
+    normProv: normProv,
+    normPtType: normPtType
   };
   window.__mdxErrLog = errs;
 })();

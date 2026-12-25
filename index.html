@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Magd ERP v2.2.0</title>
+<title>Magd ERP v2.3.0</title>
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://apis.google.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://*.googleapis.com https://generativelanguage.googleapis.com https://*.google.com https://*.firebaseio.com wss://*.firebaseio.com https://*.firebaseapp.com https://*.workers.dev https://*.cloudfunctions.net; frame-src https://*.firebaseapp.com; worker-src 'self'; manifest-src 'self'; media-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
@@ -187,7 +187,7 @@ nav button span{font-size:20px;line-height:1.1}nav button small{font-size:11px;f
 #dashExtraCard .card{border-radius:16px;box-shadow:0 1px 3px rgba(0,0,0,.04)}
 #dashExtraCard table th{font-size:11px;color:#64748b}
 #dashExtraCard .chip{font-size:12px;padding:6px 10px}
-/* === v2.2.0 UI Polish: Clean Header, Scrollbar-free Nav, Mobile Spacing === */
+/* === v2.3.0 UI Polish: Clean Header, Scrollbar-free Nav, Mobile Spacing === */
 body{padding-bottom:58px}
 .wrap{max-width:1180px;margin:0 auto;padding:10px 14px}
 .top{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:2px 0 6px}
@@ -203,6 +203,12 @@ nav#nav button:hover{border-color:var(--pri)}
 #pwaBtnWrap button{background:transparent;color:#fff;border:0;font:inherit;cursor:pointer}
 #pwaBtnWrap #pwaBtn{padding:6px 10px;font-size:12.5px;font-weight:600;display:inline-flex;align-items:center;gap:5px}
 #pwaBtnWrap #pwaDismiss{padding:4px 7px;font-size:12px;opacity:.85;border-inline-start:1px solid rgba(255,255,255,.28)}
+#mBotNav{display:none;position:fixed;bottom:0;left:0;right:0;z-index:9980;background:var(--card);border-top:1px solid var(--bd);padding:4px 4px calc(4px + env(safe-area-inset-bottom,0px));box-shadow:0 -2px 10px rgba(0,0,0,.08)}
+#mBotNav button{flex:1;background:transparent;border:0;color:var(--mut);font:inherit;display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 2px;cursor:pointer;border-radius:8px;min-height:46px}
+#mBotNav button span{font-size:18px;line-height:1}
+#mBotNav button small{font-size:10px;font-weight:600}
+#mBotNav button.on{color:var(--pri)}
+@media (max-width:720px){#mBotNav{display:flex}body{padding-bottom:74px}#pwaBtnWrap{bottom:64px}}
 @media (max-width:720px){
   .wrap{padding:8px 10px}
   .top{gap:6px}
@@ -218,8 +224,8 @@ nav#nav button:hover{border-color:var(--pri)}
 </head>
 <body>
 <div class="wrap">
-<div class="top"><h1>🛍️ Magd ERP <small style="font-size:10px;font-weight:400;opacity:.65;vertical-align:middle">v2.2.0</small></h1><div id="hb"></div></div>
-<nav id="nav"></nav>
+<div class="top"><h1>🛍️ Magd ERP <small style="font-size:10px;font-weight:400;opacity:.65;vertical-align:middle">v2.3.0</small></h1><div id="hb"></div></div>
+<nav id="nav" aria-label="التنقل الرئيسي"></nav>
 <div id="view"></div>
 </div>
 <script>
@@ -402,7 +408,7 @@ if(!lg||!pw){err('اكتب اسم المستخدم وكلمة السر');return}
 const u=(S.users||[]).find(x=>!x.del&&String(x.login||'').toLowerCase()===lg);
 if(!u){err('المستخدم غير موجود');return}
 if(u.active===false){err('الحساب موقوف — كلّم المالك');return}
-if(!(await PW.verify('u|'+pw,u.ph))){err('كلمة السر غير صحيحة');return}
+const _ug=PW.guard?PW.guard.check('u:'+u.id):{ok:true};if(!_ug.ok){err('انتظر '+_ug.waitSec+' ثانية قبل المحاولة مرة أخرى');return}if(!(await PW.verify('u|'+pw,u.ph))){const _uf=PW.guard?PW.guard.fail('u:'+u.id):{waitSec:0};err(_uf.waitSec?('محاولات خاطئة متكررة — انتظر '+_uf.waitSec+' ثانية'):'كلمة السر غير صحيحة');return}if(PW.guard)PW.guard.reset('u:'+u.id);
 if(PW.needsUpgrade(u.ph))u.ph=await PW.hash('u|'+pw);
 CU=u;UN=(u.role==='owner'||u.role==='manager');ME=null;u.last=Date.now();
 sessSet(u,$('lgr').checked?30:1);
@@ -3050,7 +3056,16 @@ function toolsv(){
 if(!UN&&!canP('rep')&&!canCdrAny()){$('view').innerHTML='<div class="card empty">🔒 الأدوات للمالك فقط<br><br><button class="btn" id="unl">فتح بكلمة السر</button></div>';return}
 if(!UN&&['z','clo','cashd'].indexOf(TOOL)<0)TOOL=null;
 const TLX=UN?TL2:TL2.filter(t=>t[0]==='z'||t[0]==='clo'||(t[0]==='cashd'&&canCdrAny()));
-$('view').innerHTML=TOOL?`<button class="btn g sm" id="tback" style="margin-bottom:10px">→ كل الأدوات</button>`+toolBody(TOOL):`<div class="card"><b>⚙️ الأدوات والأتمتة</b><div class="tiles" style="margin-top:10px">${TLX.map(t=>`<button class="tile" data-tl="${t[0]}"><span>${t[1]}</span><small>${t[2]}</small></button>`).join('')}</div></div>`;
+const _favGet=()=>{try{return JSON.parse(localStorage.getItem('magd_fav_tools_v1')||'[]')||[]}catch(e){return[]}};
+const _favTog=id=>{try{const a=_favGet(),i=a.indexOf(id);if(i>=0)a.splice(i,1);else a.push(id);localStorage.setItem('magd_fav_tools_v1',JSON.stringify(a))}catch(e){}};
+const _fav=_favGet(),_tq=String(window.__mdxToolQ||'').trim().toLowerCase();
+const _norm=s=>(window.MDX&&window.MDX.normAr)?window.MDX.normAr(s):String(s||'').toLowerCase();
+const _tFilt=TLX.filter(t=>!_tq||_norm(t[2]).indexOf(_norm(_tq))>=0||String(t[0]).indexOf(_tq)>=0);
+const _tFav=_tFilt.filter(t=>_fav.includes(t[0]));
+const _tileHtml=t=>`<div style="position:relative;display:flex"><button class="tile" data-tl="${t[0]}" aria-label="${esc(t[2])}" style="flex:1"><span>${t[1]}</span><small>${t[2]}</small></button><button type="button" data-fav="${t[0]}" aria-label="مفضلة" title="تثبيت في المفضلة" style="position:absolute;top:4px;left:4px;background:transparent;border:0;cursor:pointer;font-size:13px;opacity:${_fav.includes(t[0])?1:0.35}">${_fav.includes(t[0])?'⭐':'☆'}</button></div>`;
+$('view').innerHTML=TOOL?`<button class="btn g sm" id="tback" style="margin-bottom:10px">→ كل الأدوات</button>`+toolBody(TOOL):`<div class="card"><div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><b>⚙️ الأدوات والأتمتة (${_tFilt.length})</b><input id="tlQ" type="search" placeholder="🔍 ابحث في الأدوات..." value="${esc(window.__mdxToolQ||'')}" aria-label="بحث في الأدوات" style="max-width:220px;min-width:150px"></div>${_tFav.length?`<div style="margin-top:10px"><small class="mut"><b>⭐ المفضلة</b></small><div class="tiles" style="margin-top:6px">${_tFav.map(_tileHtml).join('')}</div></div>`:''}<div class="tiles" style="margin-top:10px">${_tFilt.map(_tileHtml).join('')||'<div class="mut">لا توجد أداة مطابقة للبحث.</div>'}</div></div>`;
+if($('tlQ')){$('tlQ').oninput=ev=>{window.__mdxToolQ=ev.target.value;const pos=ev.target.selectionStart;render();const q2=$('tlQ');if(q2){q2.focus();try{q2.setSelectionRange(pos,pos)}catch(_){}}}}
+document.querySelectorAll('[data-fav]').forEach(b=>b.onclick=ev=>{ev.stopPropagation();_favTog(b.dataset.fav);render()});
 document.querySelectorAll('[data-tl]').forEach(b=>b.onclick=()=>{TOOL=b.dataset.tl;render()});
 if($('tback'))$('tback').onclick=()=>{TOOL=null;render()};
 document.querySelectorAll('[data-cp]').forEach(b=>b.onclick=async()=>{try{await navigator.clipboard.writeText(TXT[b.dataset.cp]);$('cpm2').textContent='تم النسخ ✅'}catch(e){$('cpm2').textContent='انسخ يدوياً'}});
@@ -3368,7 +3383,7 @@ function mergeRecs(K,remote,keepLocalOnly){
     if(!l){map[r.id]=r;out.push(r);return}
     if(ts(r)>ts(l)){map[r.id]=r;out.push(r)}else out.push(l);
   });
-  /* إصلاح حرج v2.2.0: الاحتفاظ بكل السجلات المحلية غير الموجودة في النسخة السحابية */
+  /* إصلاح حرج v2.3.0: الاحتفاظ بكل السجلات المحلية غير الموجودة في النسخة السحابية */
   if(keepLocalOnly!==false){
     loc.forEach(l=>{if(l&&l.id&&!seen[l.id])out.push(l)});
   }
@@ -3466,7 +3481,7 @@ async function fbLogin(email,pass){
   if(!fbInit())throw new Error('مكتبة Firebase لم تتحمّل — تأكد من الإنترنت');
   const cred=await FB.auth.signInWithEmailAndPassword(email,pass);
   SY.me=cred.user.uid;
-  try{const _md=await FB.db.collection('members').doc(cred.user.uid).get();SY.role=(_md.exists&&_md.data()&&_md.data().role)||'owner'}catch(_e){SY.role='owner';if(window.MDX)window.MDX.logErr('fbLogin-role',_e)}
+  try{const _md=await FB.db.collection('members').doc(cred.user.uid).get();SY.role=(_md.exists&&_md.data()&&_md.data().active!==false&&_md.data().role)||'viewer'}catch(_e){SY.role='viewer';if(window.MDX)window.MDX.logErr('fbLogin-role',_e)}
   SY.avail=true;
   SY.on=true;
   FB.ready=true;
@@ -3481,9 +3496,7 @@ async function fbLogin(email,pass){
   render();
 }
 async function fbRegister(email,pass){
-  if(!fbInit())throw new Error('مكتبة Firebase لم تتحمّل');
-  await FB.auth.createUserWithEmailAndPassword(email,pass);
-  return fbLogin(email,pass);
+  throw new Error('التسجيل العام معطّل لأسباب أمنية — أنشئ الحساب من Firebase Console وأضف دوره في members/{UID}');
 }
 async function fbLogout(){
   if(FB.unsub){FB.unsub();FB.unsub=null}
@@ -3497,7 +3510,7 @@ async function syncBoot(){
     if(!fbInit())return;
     FB.auth.onAuthStateChanged(async u=>{
       if(!u){SY.on=false;FB.ready=false;return}
-      SY.me=u.uid;try{const _md=await FB.db.collection('members').doc(u.uid).get();SY.role=(_md.exists&&_md.data()&&_md.data().role)||'owner'}catch(_e){SY.role='owner'}SY.avail=true;SY.on=true;FB.ready=true;
+      SY.me=u.uid;try{const _md=await FB.db.collection('members').doc(u.uid).get();SY.role=(_md.exists&&_md.data()&&_md.data().active!==false&&_md.data().role)||'viewer'}catch(_e){SY.role='viewer';if(window.MDX)window.MDX.logErr('auth-role',_e)}SY.avail=true;SY.on=true;FB.ready=true;
       if(FB.unsub)FB.unsub();
       FB.unsub=FB.db.collection('shop').doc('main').onSnapshot(snap=>{
         if(FB.pushing)return;
@@ -3526,7 +3539,7 @@ document.body.appendChild(o);$('p1').focus();
 $('pno').onclick=()=>{o.remove();askEmp()};
 $('pok').onclick=async()=>{const a=$('p1').value;
 if(mode==='set'){if(a.length<4){$('pe').textContent='4 أحرف أو أرقام على الأقل';return}if(a!==$('p2').value){$('pe').textContent='كلمتا السر غير متطابقتين';return}S.pw=await PW.hash(a);save();UN=true}
-else if(!(await PW.verify(a,S.pw))){$('pe').textContent='كلمة السر غير صحيحة';return}else{if(PW.needsUpgrade(S.pw)){S.pw=await PW.hash(a);save()}UN=true}
+else{const _g=PW.guard?PW.guard.check('owner'):{ok:true};if(!_g.ok){$('pe').textContent='تم إيقاف المحاولات مؤقتاً — انتظر '+_g.waitSec+' ثانية';return}if(!(await PW.verify(a,S.pw))){const _f=PW.guard?PW.guard.fail('owner'):{waitSec:0};$('pe').textContent=_f.waitSec?('محاولات خاطئة متكررة — انتظر '+_f.waitSec+' ثانية'):'كلمة السر غير صحيحة';return}if(PW.guard)PW.guard.reset('owner');if(PW.needsUpgrade(S.pw)){S.pw=await PW.hash(a);save()}UN=true}
 setRem(+$('prm').value||0);o.remove();bump();render()};
 o.addEventListener('keydown',e=>{if(e.key==='Enter')$('pok').click()})}
 addEventListener('storage',e=>{if(e.key===K&&e.newValue){try{const o=cleanState(JSON.parse(e.newValue));if(o){S=o;if(!$('ov')&&!document.activeElement.matches('input,select'))render()}}catch(_){}}});
@@ -4783,11 +4796,12 @@ function epCash(pid,opt){
  }catch(e){console.error(e);try{alert('تعذر فتح الحركة: '+e.message)}catch(_){}}
 }
 </script>
+<nav id="mBotNav" aria-label="تنقل الجوال"><button type="button" data-mb="pdb"><span>📈</span><small>الرئيسية</small></button><button type="button" data-mb="sale"><span>💰</span><small>بيع</small></button><button type="button" data-mb="pay"><span>💳</span><small>دفع</small></button><button type="button" data-mb="prod"><span>📦</span><small>منتجات</small></button><button type="button" data-mb="__all"><span>☰</span><small>الكل</small></button></nav>
 <div id="pwaBtnWrap"><button id="pwaBtn" type="button">📲 تثبيت التطبيق</button><button id="pwaDismiss" type="button" title="إخفاء أسبوع">✕</button></div>
 <script>
 /* ===== تثبيت التطبيق (PWA) ===== */
 if("serviceWorker" in navigator&&/^https?:$/i.test(location.protocol)){
-  navigator.serviceWorker.register("./sw.js?v=2200").catch(function(){});
+  navigator.serviceWorker.register("./sw.js?v=2300").catch(function(){});
 }
 var deferredPrompt=null;
 var pwaBtn=document.getElementById("pwaBtn");
@@ -6168,9 +6182,8 @@ function mdxPrint(){
    body+='<div class="foot"><span>Magd ERP · لوحة التحكم</span><span>'+esc(window.MDX?window.MDX.appHost():location.host)+'</span></div>';
    var html='<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>تقرير '+esc(D.companyLabel)+'</title><style>'+css+'</style></head><body>'+body+'</body></html>';
    try{var oldF=document.getElementById('mdxPrintFrame');if(oldF)oldF.remove();}catch(e){}
-   var f=document.createElement('iframe');f.id='mdxPrintFrame';f.style.cssText='position:fixed;left:-9999px;top:0;width:0;height:0;border:0';document.body.appendChild(f);
-   var w=f.contentWindow;w.document.open();w.document.write(html);w.document.close();
-   setTimeout(function(){try{w.focus();w.print();}catch(e){}setTimeout(function(){try{f.remove();}catch(e){}},2000);},250);
+   var f=document.createElement('iframe');f.id='mdxPrintFrame';f.setAttribute('sandbox','allow-modals');f.style.cssText='position:fixed;left:-9999px;top:0;width:0;height:0;border:0';f.srcdoc=html;document.body.appendChild(f);
+   setTimeout(function(){try{if(f.contentWindow){f.contentWindow.focus();f.contentWindow.print();}}catch(e){}setTimeout(function(){try{f.remove();}catch(e){}},2500);},280);
  }catch(e){toastSafe('تعذر الطباعة');}
 }
 function mdxPDF(){mdxPrint();}
@@ -7850,25 +7863,31 @@ function attModal(){
   try{ const _sv = window.save; if(typeof _sv==='function' && !_sv.__kdbWrapped){ const w=function(){ const r=_sv.apply(this, arguments); try{ if(typeof tab!=='undefined' && tab==='kdb' && typeof renderKdb==='function') renderKdb(); }catch(e){} return r; }; w.__kdbWrapped=true; w.__orig=_sv; window.save=w; } }catch(e){}
 })();
 </script>
-<script src="./magd-hooks.js?v=2200"></script>
-<script src="./magd-sec.js?v=2200"></script>
-<script src="./magd-health.js?v=2200"></script>
-<script src="./magd-barcode.js?v=2200"></script>
-<script src="./magd-aging.js?v=2200"></script>
-<script src="./magd-store.js?v=2200"></script>
-<script src="./magd-dash.js?v=2200"></script>
-<script src="./magd-profit.js?v=2200"></script>
-<script src="./magd-cash.js?v=2200"></script>
-<script src="./magd-epay.js?v=2200"></script>
-<script src="./magd-growth.js?v=2200"></script>
-<script src="./magd-expert.js?v=2200"></script>
-<script src="./magd-read.js?v=2200"></script>
-<script src="./magd-charts.js?v=2200"></script>
-<script src="./magd-vision.js?v=2200"></script>
-<script src="./magd-pro.js?v=2200"></script>
-<script src="./magd-scope.js?v=2200"></script>
-<script src="./magd-analytics.js?v=2200"></script>
-<script src="./magd-demo.js?v=2200"></script>
-<script src="./magd-daily.js?v=2200"></script>
+<script src="./magd-hooks.js?v=2300"></script>
+<script src="./magd-sec.js?v=2300"></script>
+<script src="./magd-health.js?v=2300"></script>
+<script src="./magd-barcode.js?v=2300"></script>
+<script src="./magd-aging.js?v=2300"></script>
+<script src="./magd-store.js?v=2300"></script>
+<script src="./magd-dash.js?v=2300"></script>
+<script src="./magd-profit.js?v=2300"></script>
+<script src="./magd-cash.js?v=2300"></script>
+<script src="./magd-epay.js?v=2300"></script>
+<script src="./magd-growth.js?v=2300"></script>
+<script src="./magd-expert.js?v=2300"></script>
+<script src="./magd-read.js?v=2300"></script>
+<script src="./magd-charts.js?v=2300"></script>
+<script src="./magd-vision.js?v=2300"></script>
+<script src="./magd-pro.js?v=2300"></script>
+<script src="./magd-scope.js?v=2300"></script>
+<script src="./magd-analytics.js?v=2300"></script>
+<script src="./magd-demo.js?v=2300"></script>
+<script src="./magd-daily.js?v=2300"></script>
+<script src="./magd-cfo.js?v=2300"></script>
+<script>(function(){
+  document.addEventListener("keydown",function(e){if(e.key==="Escape"){var ov=document.getElementById("ov");if(ov)ov.remove();}});
+  document.querySelectorAll("[data-mb]").forEach(function(b){b.onclick=function(){var t=b.getAttribute("data-mb");if(t==="__all"){try{menu()}catch(e){}}else{try{go(t)}catch(e){}}}});
+  try{var _mo=new MutationObserver(function(){var ov=document.getElementById("ov");if(ov&&!ov.getAttribute("role")){ov.setAttribute("role","dialog");ov.setAttribute("aria-modal","true");}document.querySelectorAll("[data-mb]").forEach(function(b){b.classList.toggle("on",typeof tab!=="undefined"&&b.getAttribute("data-mb")===tab);});});_mo.observe(document.body,{childList:true,subtree:false});}catch(e){}
+})();</script>
 </body>
 </html>

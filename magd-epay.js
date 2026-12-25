@@ -1,5 +1,5 @@
 /* ============================================================
-   Magd ERP v2.2.0 — magd-epay.js
+   Magd ERP v2.3.0 — magd-epay.js
    مركز قيادة CFO لعملاء الدفع الإلكتروني (4 تبويبات + فلاتر + بحث + واتساب + رادار حدود المحافظ).
    قراءة فقط لبيانات الأعمال (يحفظ فقط إعدادات العتبات في S.mgdEpayCfg).
    ============================================================ */
@@ -25,9 +25,11 @@
     other: 'أخرى'
   };
 
+  function nProv(p) { return (window.MDX && window.MDX.normProv) ? window.MDX.normProv(p) : (String(p || '').trim() || 'غير محدد'); }
+  function nType(t) { return (window.MDX && window.MDX.normPtType) ? window.MDX.normPtType(t) : (t || 'other'); }
   function typeLabel(k) {
-    try { if (typeof TL !== 'undefined' && TL && TL[k]) return TL[k]; } catch (e) {}
-    return TYPE_AR[k] || k || 'أخرى';
+    var nk = nType(k);
+    return TYPE_AR[nk] || k || 'أخرى';
   }
   function n(x) { var v = +x; return isFinite(v) ? v : 0; }
   function r2(x) { return Math.round(n(x) * 100) / 100; }
@@ -97,8 +99,8 @@
       if (!x) return false;
       if (RANGE !== 0 && !inR(x, a, b)) return false;
       if (!applyFilters) return true;
-      if (PROV_F && (x.prov || '') !== PROV_F) return false;
-      if (TYPE_F && (x.type || x.kind || 'other') !== TYPE_F) return false;
+      if (PROV_F && nProv(x.prov) !== PROV_F) return false;
+      if (TYPE_F && nType(x.type || x.kind) !== TYPE_F) return false;
       if (qn) {
         var nm = personName(x, em).toLowerCase();
         var ph = String((x.pid && em[x.pid] && em[x.pid].phone) || x.phone || x.ref || '').toLowerCase();
@@ -171,8 +173,8 @@
 
     // All providers list
     var allProvsMap = {};
-    try { (typeof PV !== 'undefined' && PV || []).forEach(function (p) { if (p) allProvsMap[p] = 1; }); } catch (e) {}
-    (S.pt || []).forEach(function (x) { if (x && x.prov) allProvsMap[x.prov] = 1; });
+    try { (typeof PV !== 'undefined' && PV || []).forEach(function (p) { if (p) allProvsMap[nProv(p)] = 1; }); } catch (e) {}
+    (S.pt || []).forEach(function (x) { if (x && x.prov) allProvsMap[nProv(x.prov)] = 1; });
     var allProvs = Object.keys(allProvsMap);
 
     // Reconciliation shortages by provider (S.wr)
@@ -180,7 +182,7 @@
     (S.wr || []).forEach(function (w) {
       if (!w) return;
       if (RANGE !== 0 && !inR(w, R.a, R.b)) return;
-      var p = w.prov || 'غير محدد';
+      var p = nProv(w.prov);
       if (!wrByProv[p]) wrByProv[p] = { prov: p, n: 0, diff: 0, shortage: 0, excess: 0, last: 0 };
       var o = wrByProv[p];
       o.n++; o.diff += n(w.diff);
@@ -192,7 +194,7 @@
     // By provider (including net profit AFTER shortage!)
     var byProv = {};
     cur.forEach(function (x) {
-      var p = x.prov || 'غير محدد';
+      var p = nProv(x.prov);
       if (!byProv[p]) byProv[p] = { prov: p, n: 0, amt: 0, fee: 0, cost: 0, profit: 0 };
       var o = byProv[p];
       o.n++; o.amt += amtPT(x); o.fee += n(x.fee); o.cost += n(x.cost); o.profit += profitPT(x);
@@ -208,7 +210,7 @@
     // By type (Arabic labels!)
     var byType = {};
     cur.forEach(function (x) {
-      var t = x.type || x.kind || 'other';
+      var t = nType(x.type || x.kind);
       if (!byType[t]) byType[t] = { type: t, label: typeLabel(t), n: 0, amt: 0, fee: 0, cost: 0, profit: 0 };
       var o = byType[t];
       o.n++; o.amt += amtPT(x); o.fee += n(x.fee); o.cost += n(x.cost); o.profit += profitPT(x);
@@ -225,8 +227,8 @@
     var walRows = allProvs.map(function (v) {
       var lim = (S.wlim && S.wlim[v]) || {};
       var dLim = n(lim.d), mLim = n(lim.m);
-      var usedD = sum((S.pt || []).filter(function (x) { return x && x.prov === v && n(x.date) >= s0; }), amtPT);
-      var usedM = sum((S.pt || []).filter(function (x) { return x && x.prov === v && n(x.date) >= ms.getTime(); }), amtPT);
+      var usedD = sum((S.pt || []).filter(function (x) { return x && nProv(x.prov) === v && n(x.date) >= s0; }), amtPT);
+      var usedM = sum((S.pt || []).filter(function (x) { return x && nProv(x.prov) === v && n(x.date) >= ms.getTime(); }), amtPT);
       var paceHr = usedD / elapsedHrs;
       var hrsLeft = (dLim > 0 && paceHr > 0 && usedD < dLim) ? ((dLim - usedD) / paceHr) : null;
       var bal = 0; try { bal = typeof wal === 'function' ? n(wal(v)) : 0; } catch (e) {}
@@ -375,7 +377,7 @@
     var h = '<div class="card" style="background:linear-gradient(135deg,rgba(15,118,110,.10),rgba(37,99,235,.06));border:1px solid rgba(15,118,110,.16)">' +
       '<div class="row" style="justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">' +
       '<div><b style="font-size:18px">📊 مركز CFO الدفع الإلكتروني</b><div class="mut" style="font-size:11.5px;margin-top:2px">صافي بعد العجز · فلاتر وبحث · رادار حدود المحافظ · تذكير واتساب.</div></div>' +
-      '<span class="mut" style="font-size:11px">Magd ERP v2.2.0</span></div>' +
+      '<span class="mut" style="font-size:11px">Magd ERP v2.3.0</span></div>' +
       '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;align-items:center">' +
       [7, 30, 90, 0].map(function (v) {
         return '<button class="btn ' + (RANGE === v ? '' : 'g') + ' sm" id="epR' + v + '">' + (v === 0 ? 'الكل' : 'آخر ' + v + ' يوم') + '</button>';
@@ -384,7 +386,7 @@
       A.allProvs.map(function (p) { return '<option value="' + esc2(p) + '" ' + (PROV_F === p ? 'selected' : '') + '>' + esc2(p) + '</option>'; }).join('') +
       '</select>' +
       '<select id="epType" style="max-width:130px"><option value="">كل الأنواع</option>' +
-      ['wd', 'dep', 'trf', 'transfer', 'bill', 'other'].map(function (t) { return '<option value="' + t + '" ' + (TYPE_F === t ? 'selected' : '') + '>' + esc2(typeLabel(t)) + '</option>'; }).join('') +
+      ['wd', 'dep', 'trf', 'bill', 'topup', 'other'].map(function (t) { return '<option value="' + t + '" ' + (TYPE_F === t ? 'selected' : '') + '>' + esc2(typeLabel(t)) + '</option>'; }).join('') +
       '</select>' +
       '<input id="epQ" type="search" placeholder="🔍 عميل / موبايل" value="' + esc2(Q) + '" style="flex:1;min-width:140px">' +
       '<button class="btn g sm" id="epCsv">⬇️ CSV</button></div>' +

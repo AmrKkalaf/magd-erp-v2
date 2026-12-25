@@ -1,5 +1,5 @@
 /* ============================================================
-   Magd ERP v2.2.0 — magd-analytics.js
+   Magd ERP v2.3.0 — magd-analytics.js
    مركز التحليلات المتقدمة ومساحات القرار الأربعة:
    1) 📅 اليوم: ملخص أسبوعي واتساب + اسأل بياناتك بالعربي (محلي/Proxy) + روابط سريعة
    2) 💹 الربح والتسعير: سلة الشراء (Market Basket/Bundles) + عائد العروض والخصومات (Promo ROI) + سجل القرارات المغلق (قبل/بعد)
@@ -768,7 +768,7 @@
     var links = [
       ['vision', '📊 لوحة القيادة البصرية'], ['profit', '💹 مركز الربح'], ['flow', '💰 السيولة'],
       ['epay', '📊 CFO الدفع'], ['age', '⏳ أعمار المخزون'], ['growth', '🚀 مركز النمو 50'],
-      ['expert', '🧠 العقل المالي 35'], ['health', '🩺 صحة البيانات'], ['daily60', '⏱️ مراجعة 60 ثانية']
+      ['expert', '🧠 العقل المالي 35'], ['health', '🩺 صحة البيانات'], ['daily60', '⏱️ مراجعة 60 ثانية'], ['cfo23', '🏛️ المكتب المالي']
     ];
     return '<div class="card" style="border-right:4px solid #0f766e">' +
       '<b>📲 ملخص المالك الأسبوعي (جاهز لواتساب)</b>' +
@@ -932,17 +932,209 @@
     return h;
   }
 
+
+  /* ============================================================
+     9) Phase 4 (v2.3.0): Variance (PVM), Unified LTV, Churn, GMROI, Lost Sales
+     ============================================================ */
+  function nPh(p) {
+    if (typeof window !== 'undefined' && window.MDX && window.MDX.normPhone) return window.MDX.normPhone(p);
+    var d = String(p == null ? '' : p).replace(/\D/g, '');
+    return d.length >= 10 ? d.slice(-10) : d;
+  }
+
+  function calcPvmVariance(data, now) {
+    data = data || st(); now = now || Date.now();
+    var a1 = now - 30 * DAY, a0 = now - 60 * DAY;
+    var cur = (data.sales || []).filter(function (s) { return s && n(s.qty) > 0 && n(s.date) >= a1 && n(s.date) <= now; });
+    var prev = (data.sales || []).filter(function (s) { return s && n(s.qty) > 0 && n(s.date) >= a0 && n(s.date) < a1; });
+    function agg(arr) {
+      var rev = 0, qty = 0, gp = 0, disc = 0;
+      arr.forEach(function (s) {
+        var q = n(s.qty), pr = n(s.price), co = n(s.cost), d = n(s.disc) + n(s.discount);
+        rev += q * pr - d; qty += q; gp += q * (pr - co) - d; disc += d;
+      });
+      return { rev: rev, qty: qty, gp: gp, disc: disc, avgPrice: qty ? rev / qty : 0, avgMargin: rev ? gp / rev : 0 };
+    }
+    var C = agg(cur), P = agg(prev);
+    var deltaGp = C.gp - P.gp;
+    var volEff = (C.qty - P.qty) * P.avgPrice * P.avgMargin;
+    var priceEff = (C.avgPrice - P.avgPrice) * C.qty;
+    var mixEff = deltaGp - volEff - priceEff;
+    return {
+      curGp: r2(C.gp), prevGp: r2(P.gp), deltaGp: r2(deltaGp),
+      volEff: r2(volEff), priceEff: r2(priceEff), mixEff: r2(mixEff),
+      curQty: r2(C.qty), prevQty: r2(P.qty)
+    };
+  }
+
+  function calcUnifiedLtv(data) {
+    data = data || st();
+    var map = {};
+    function ensure(key, name, phone) {
+      if (!map[key]) map[key] = { key: key, name: name || 'عميل', phone: phone || '', shopProfit: 0, epProfit: 0, debt: 0, visits: 0 };
+      return map[key];
+    }
+    var cIdToKey = {};
+    (data.customers || []).forEach(function (c) {
+      if (!c || !c.id) return;
+      var ph = nPh(c.phone);
+      var k = ph ? ('ph:' + ph) : ('c:' + c.id);
+      cIdToKey[c.id] = k;
+      var o = ensure(k, c.name, c.phone);
+      o.debt += Math.max(0, n(c.bal));
+    });
+    var epIdToKey = {};
+    (data.ep || []).forEach(function (e) {
+      if (!e || !e.id) return;
+      var ph = nPh(e.phone);
+      var k = ph ? ('ph:' + ph) : ('e:' + e.id);
+      epIdToKey[e.id] = k;
+      ensure(k, e.name, e.phone);
+    });
+    (data.sales || []).forEach(function (s) {
+      if (!s || n(s.qty) <= 0 || !s.cid || !cIdToKey[s.cid]) return;
+      var o = map[cIdToKey[s.cid]];
+      o.shopProfit += n(s.qty) * (n(s.price) - n(s.cost)) - n(s.disc);
+      o.visits++;
+    });
+    (data.pt || []).forEach(function (p) {
+      if (!p) return;
+      var k = (p.pid && epIdToKey[p.pid]) || (nPh(p.phone) ? ('ph:' + nPh(p.phone)) : null);
+      if (!k) return;
+      var o = ensure(k, p.pname || 'عميل دفع', p.phone);
+      o.epProfit += n(p.fee) - n(p.cost);
+      o.visits++;
+    });
+    return Object.keys(map).map(function (k) {
+      var o = map[k];
+      o.shopProfit = r2(o.shopProfit); o.epProfit = r2(o.epProfit); o.debt = r2(o.debt);
+      o.ltv = r2(o.shopProfit + o.epProfit - o.debt);
+      return o;
+    }).sort(function (a, b) { return b.ltv - a.ltv; });
+  }
+
+  function calcChurnRisk(data, now) {
+    data = data || st(); now = now || Date.now();
+    var cMap = {};
+    (data.customers || []).forEach(function (c) { if (c && c.id) cMap[c.id] = c; });
+    var visits = {};
+    (data.sales || []).forEach(function (s) {
+      if (!s || !s.cid || n(s.qty) <= 0) return;
+      if (!visits[s.cid]) visits[s.cid] = [];
+      visits[s.cid].push(n(s.date));
+    });
+    var out = [];
+    Object.keys(visits).forEach(function (cid) {
+      var ds = visits[cid].slice().sort(function (a, b) { return a - b; });
+      var c = cMap[cid] || { name: cid, phone: '' };
+      var last = ds[ds.length - 1];
+      var daysSince = Math.max(0, Math.floor((now - last) / DAY));
+      var avgGap = 15;
+      if (ds.length >= 2) {
+        var diffs = 0;
+        for (var i = 1; i < ds.length; i++) diffs += Math.max(1, (ds[i] - ds[i - 1]) / DAY);
+        avgGap = Math.max(5, Math.round(diffs / (ds.length - 1)));
+      }
+      if (daysSince >= Math.max(14, avgGap * 2)) {
+        out.push({ id: cid, name: c.name || cid, phone: c.phone || '', visits: ds.length, avgGap: avgGap, daysSince: daysSince, ratio: r2(daysSince / avgGap) });
+      }
+    });
+    return out.sort(function (a, b) { return b.ratio - a.ratio || b.visits - a.visits; });
+  }
+
+  function calcGmroi(data, now) {
+    data = data || st(); now = now || Date.now();
+    var a30 = now - 30 * DAY;
+    var pMap = {};
+    var cats = {};
+    (data.products || []).forEach(function (p) {
+      if (!p || p.unl) return;
+      pMap[p.id] = p;
+      var c = p.cat || 'أخرى';
+      if (!cats[c]) cats[c] = { cat: c, invCost: 0, gp30: 0 };
+      cats[c].invCost += Math.max(0, n(p.stock)) * n(p.cost);
+    });
+    (data.sales || []).forEach(function (s) {
+      if (!s || n(s.qty) <= 0 || n(s.date) < a30) return;
+      var c = (pMap[s.pid] && pMap[s.pid].cat) || s.cat || 'أخرى';
+      if (!cats[c]) cats[c] = { cat: c, invCost: 0, gp30: 0 };
+      cats[c].gp30 += n(s.qty) * (n(s.price) - n(s.cost)) - n(s.disc);
+    });
+    return Object.keys(cats).map(function (k) {
+      var o = cats[k];
+      o.invCost = r2(o.invCost); o.gp30 = r2(o.gp30);
+      o.gmroi = o.invCost > 0 ? r2((o.gp30 * 12) / o.invCost) : 0;
+      return o;
+    }).sort(function (a, b) { return b.gmroi - a.gmroi; });
+  }
+
+  function lostList() {
+    var s = st();
+    if (!Array.isArray(s.lostSales)) s.lostSales = [];
+    return s.lostSales;
+  }
+
+  function renderScience() {
+    var pvm = calcPvmVariance();
+    var ltv = calcUnifiedLtv();
+    var churn = calcChurnRisk();
+    var gmroi = calcGmroi();
+    var lost = lostList();
+    var lostSum = lost.reduce(function (a, x) { return a + n(x.estPrice); }, 0);
+
+    var h = '<div class="card" style="border-right:4px solid #2563eb"><b>🔬 تفكيك تغيّر الربح (سعر × كمية × مزيج) — آخر 30 يوم مقابل قبلها</b>' +
+      '<div class="grid" style="margin-top:8px">' +
+      statBox('التغيّر الكلي بالربح', money(pvm.deltaGp), pvm.deltaGp >= 0 ? 'ok' : 'bad', 'الحالي ' + money(pvm.curGp) + ' vs السابق ' + money(pvm.prevGp)) +
+      statBox('أثر الكمية (Volume)', money(pvm.volEff), pvm.volEff >= 0 ? 'ok' : 'bad', pvm.curQty + ' قطعة vs ' + pvm.prevQty) +
+      statBox('أثر السعر/الخصم (Price)', money(pvm.priceEff), pvm.priceEff >= 0 ? 'ok' : 'bad', 'ارتفاع/انخفاض متوسط السعر') +
+      statBox('أثر المزيج (Mix)', money(pvm.mixEff), pvm.mixEff >= 0 ? 'ok' : 'bad', 'تغيّر نوعية الأصناف المباعة') +
+      '</div></div>';
+
+    h += '<div class="card"><b>💎 القيمة الحقيقية الموحّدة للعميل (LTV: متجر + دفع إلكتروني − دين)</b>' +
+      (ltv.length ? '<div class="tw" style="margin-top:8px"><table><thead><tr><th>العميل</th><th>ربح المتجر</th><th>ربح الدفع</th><th>دين مفتوح</th><th>صافي LTV</th></tr></thead><tbody>' +
+        ltv.slice(0, 12).map(function (c) {
+          return '<tr><td><b>' + esc2(c.name) + '</b><div class="mut" style="font-size:10px">' + esc2(c.phone || '—') + '</div></td><td>' + money(c.shopProfit) + '</td><td>' + money(c.epProfit) + '</td><td class="' + (c.debt > 0 ? 'warn' : '') + '">' + money(c.debt) + '</td><td class="' + (c.ltv >= 0 ? 'ok' : 'bad') + '"><b>' + money(c.ltv) + '</b></td></tr>';
+        }).join('') + '</tbody></table></div>' : '<div class="mut">لا توجد بيانات كافية.</div>') + '</div>';
+
+    h += '<div class="card" style="border-right:4px solid #f59e0b"><b>📉 عملاء مهددون بالانسحاب (Churn Prediction)</b>' +
+      (churn.length ? '<div class="tw" style="margin-top:8px"><table><thead><tr><th>العميل</th><th>معتاد كل</th><th>غائب منذ</th><th>إجراء</th></tr></thead><tbody>' +
+        churn.slice(0, 10).map(function (c) {
+          var ph = String(c.phone || '').replace(/\D/g, '').replace(/^0/, '20');
+          var msg = 'أهلاً ' + c.name + ' 👋 وحشتنا في ' + (st().shop || 'المحل') + '! ليك عرض خاص على زيارتك الجاية 🎁';
+          var wa = 'https://wa.me/' + (ph.length >= 11 ? ph : '') + '?text=' + encodeURIComponent(msg);
+          return '<tr><td><b>' + esc2(c.name) + '</b></td><td>' + c.avgGap + ' يوم</td><td class="bad"><b>' + c.daysSince + ' يوم</b> (' + c.ratio + '×)</td><td>' + (c.phone ? '<a class="btn sm" href="' + wa + '" target="_blank" rel="noopener" style="text-decoration:none;padding:3px 7px">📲 استعادة</a>' : '—') + '</td></tr>';
+        }).join('') + '</tbody></table></div>' : '<div class="ok" style="font-size:12px;margin-top:6px">لا يوجد عملاء متأخرون عن دورتهم المعتادة ✅</div>') + '</div>';
+
+    h += '<div class="card"><b>📦 عائد كل جنيه مستثمر في المخزون (GMROI — سنوي)</b>' +
+      (gmroi.length ? '<div class="tw" style="margin-top:8px"><table><thead><tr><th>التصنيف</th><th>قيمة المخزون</th><th>مجمل ربح 30ي</th><th>مؤشر GMROI</th></tr></thead><tbody>' +
+        gmroi.map(function (g0) {
+          return '<tr><td><b>' + esc2(g0.cat) + '</b></td><td>' + money(g0.invCost) + '</td><td>' + money(g0.gp30) + '</td><td class="' + (g0.gmroi >= 2 ? 'ok' : (g0.gmroi >= 1 ? 'warn' : 'bad')) + '"><b>' + g0.gmroi.toFixed(2) + 'x</b></td></tr>';
+        }).join('') + '</tbody></table></div>' : '<div class="mut">لا توجد بيانات مخزون.</div>') + '</div>';
+
+    h += '<div class="card" style="border-right:4px solid #ef4444"><b>🚫 سجل المبيعات الضائعة (Lost Sales) — إجمالي تقريبي: ' + money(lostSum) + '</b>' +
+      '<div class="row" style="gap:6px;flex-wrap:wrap;margin:8px 0">' +
+      '<input id="anLostName" type="text" placeholder="اسم الصنف اللي سأل عليه العميل ومش موجود..." style="flex:2;min-width:170px">' +
+      '<input id="anLostPrice" type="number" min="0" placeholder="سعر تقديري" style="width:110px">' +
+      '<button class="btn sm" id="anLostAdd">➕ تسجيل</button></div>' +
+      (lost.length ? '<div class="tw"><table><thead><tr><th>التاريخ</th><th>الصنف المطلوب</th><th>قيمة ضائعة</th></tr></thead><tbody>' +
+        lost.slice(0, 12).map(function (x) {
+          return '<tr><td>' + new Date(n(x.date)).toLocaleDateString('en-GB') + '</td><td><b>' + esc2(x.name) + '</b></td><td class="bad">' + money(x.estPrice) + '</td></tr>';
+        }).join('') + '</tbody></table></div>' : '<div class="mut" style="font-size:12px">سجّل أي طلب غير متوفر لتعرف المبيعات التي تضيع بسبب النواقص.</div>') + '</div>';
+    return h;
+  }
+
   function build() {
     var tabs = [
       ['today', '📅 اليوم'],
       ['profit', '💹 الربح والتسعير'],
       ['money', '💰 الفلوس والديون'],
-      ['stock', '📦 المخزون والموردين']
+      ['stock', '📦 المخزون والموردين'],
+      ['science', '🔬 علوم البيانات']
     ];
     var h = '<div class="card" style="background:linear-gradient(135deg,rgba(15,118,110,.10),rgba(37,99,235,.06));border:1px solid rgba(15,118,110,.18)">' +
       '<div class="row" style="justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px">' +
       '<div><b style="font-size:17px">🧠 مركز التحليلات والقرارات v2.1</b><div class="mut" style="font-size:11.5px">4 مساحات قرار موحّدة: سلة الشراء · عائد العروض · أعمار الديون والمخاطر · رقابة الكاشير · تضخم الموردين · إعادة الطلب الذكية.</div></div>' +
-      '<span class="mut" style="font-size:11px">Magd ERP v2.2.0</span></div>' +
+      '<span class="mut" style="font-size:11px">Magd ERP v2.3.0</span></div>' +
       '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px">' +
       tabs.map(function (t) {
         return '<button class="btn ' + (TAB === t[0] ? '' : 'g') + ' sm" data-antab="' + t[0] + '">' + esc2(t[1]) + '</button>';
@@ -951,7 +1143,8 @@
     if (TAB === 'today') h += renderToday();
     else if (TAB === 'profit') h += renderProfit();
     else if (TAB === 'money') h += renderMoney();
-    else h += renderStock();
+    else if (TAB === 'stock') h += renderStock();
+    else h += renderScience();
     return h;
   }
 
@@ -997,6 +1190,14 @@
       renderSafe();
     };
     var reoCsv = document.getElementById('anReoCsv');
+    var lostBtn = document.getElementById('anLostAdd');
+    if (lostBtn) lostBtn.onclick = function () {
+      var nm = String((document.getElementById('anLostName') || {}).value || '').trim();
+      var pr = n((document.getElementById('anLostPrice') || {}).value);
+      if (!nm) { toastSafe('اكتب اسم الصنف المطلوب'); return; }
+      lostList().unshift({ id: 'ls_' + Date.now().toString(36), name: nm, estPrice: r2(pr), date: Date.now() });
+      saveSafe(); toastSafe('تم تسجيل الفرصة الضائعة ✅'); renderSafe();
+    };
     if (reoCsv) reoCsv.onclick = function () {
       var reo = calcSmartReorder();
       var rows = [['الصنف', 'الحالة', 'المخزون', 'بيع/يوم', 'تغطية(يوم)', 'الكمية المقترحة', 'تكلفة الوحدة', 'التكلفة الإجمالية']];
@@ -1042,7 +1243,11 @@
       buildWeeklyBrief: buildWeeklyBrief,
       answerArabicQuestion: answerArabicQuestion,
       snapshotFor: snapshotFor,
-      addDecision: addDecision
+      addDecision: addDecision,
+      calcPvmVariance: calcPvmVariance,
+      calcUnifiedLtv: calcUnifiedLtv,
+      calcChurnRisk: calcChurnRisk,
+      calcGmroi: calcGmroi
     };
   }
 })();

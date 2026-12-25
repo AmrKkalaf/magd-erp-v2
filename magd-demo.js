@@ -1,6 +1,6 @@
 /* ============================================================
-   Magd ERP v2.1.0 — magd-demo.js
-   إضافات v2.1.0:
+   Magd ERP v2.3.0 — magd-demo.js
+   إضافات v2.3.0:
    - وضع بيانات تجريبية واقعية بضغطة زر (مع نسخة احتياطية قبلها واستعادة)
    - طباعة فاتورة حرارية تجريبية / سريعة (58mm / 80mm)
    - إقفال وردية سريع مع حساب العجز/الزيادة وتقرير واتساب للمالك
@@ -214,7 +214,7 @@
       S.sp = sp; S.sl = sl; S.pinv = pinv;
       S.wallets = wallets;
       S.log = [
-        { id: 'dm-l1', t: now, x: 'تم تحميل بيانات تجريبية للاستكشاف (v2.1.0)', u: 'المالك' },
+        { id: 'dm-l1', t: now, x: 'تم تحميل بيانات تجريبية للاستكشاف (v2.3.0)', u: 'المالك' },
         { id: 'dm-l2', t: now - 2 * DAY, x: 'تعديل فاتورة بيع', u: 'سارة' },
         { id: 'dm-l3', t: now - 3 * DAY, x: 'مرتجع: سماعة بلوتوث TWS', u: 'سارة' }
       ];
@@ -294,6 +294,16 @@
       '<button class="btn g" id="dmPrint58">🖨️ طباعة حرارية 58mm</button>' +
       '</div></div>';
 
+    // 3.5) AES-GCM-256 Encrypted Backup Export / Restore
+    h += '<div class="card" style="border-right:4px solid #8b5cf6">' +
+      '<b>🔐 نسخة احتياطية مشفّرة (AES-GCM-256)</b>' +
+      '<div class="mut" style="font-size:12px;margin:4px 0 8px">احفظ نسخة من كل بياناتك (العملاء + الديون + المبيعات) مشفّرة بكلمة سر خاصة — آمنة حتى لو رفعتها على Google Drive!</div>' +
+      '<div class="row" style="gap:6px;flex-wrap:wrap;align-items:center">' +
+      '<input id="dmEncPw" type="password" placeholder="كلمة سر التشفير (6 أحرف على الأقل)" style="flex:1;min-width:190px" autocomplete="new-password">' +
+      '<button class="btn sm" id="dmEncExp">🔐 تصدير مشفّر</button>' +
+      '<label class="btn g sm" style="cursor:pointer">🔓 استعادة مشفّرة<input id="dmEncImp" type="file" accept=".json,.magdenc" style="display:none"></label>' +
+      '</div><div id="dmEncMsg" class="mut" style="font-size:11.5px;margin-top:6px"></div></div>';
+
     // 4) Runtime error diagnostics
     h += '<div class="card">' +
       '<div class="row" style="justify-content:space-between;align-items:center"><b>🩺 سجل تشخيص الأخطاء (' + errs.length + ')</b>' +
@@ -349,6 +359,34 @@
     }
     var p80 = document.getElementById('dmPrint80'); if (p80) p80.onclick = function () { printLast(80); };
     var p58 = document.getElementById('dmPrint58'); if (p58) p58.onclick = function () { printLast(58); };
+
+    var encExp = document.getElementById('dmEncExp');
+    var encMsg = document.getElementById('dmEncMsg');
+    if (encExp) encExp.onclick = async function () {
+      try {
+        var pw = (document.getElementById('dmEncPw') || {}).value || '';
+        if (!window.PW || !window.PW.encryptJson) throw new Error('وحدة التشفير غير متاحة');
+        var enc = await window.PW.encryptJson(S, pw);
+        var blob = new Blob([enc], { type: 'application/json;charset=utf-8' });
+        if (window.MDX && window.MDX.downloadBlob) window.MDX.downloadBlob(blob, 'magd-backup-enc-' + new Date().toISOString().slice(0, 10) + '.json');
+        if (encMsg) encMsg.innerHTML = '<span class="ok">تم تصدير النسخة المشفّرة بنجاح ✅</span>';
+      } catch (e) { if (encMsg) encMsg.innerHTML = '<span class="bad">' + esc2(e && e.message || e) + '</span>'; }
+    };
+    var encImp = document.getElementById('dmEncImp');
+    if (encImp) encImp.onchange = async function (ev) {
+      try {
+        var f = ev.target.files && ev.target.files[0]; if (!f) return;
+        var pw = (document.getElementById('dmEncPw') || {}).value || '';
+        if (!pw) { if (encMsg) encMsg.innerHTML = '<span class="bad">اكتب كلمة سر فك التشفير أولاً</span>'; return; }
+        var txt = await f.text();
+        var dec = await window.PW.decryptJson(txt, pw);
+        if (typeof cleanState === 'function') dec = cleanState(dec) || dec;
+        S = dec;
+        if (typeof save === 'function') save();
+        if (typeof render === 'function') render();
+        toastSafe('تم فك التشفير واستعادة البيانات بنجاح ✅');
+      } catch (e) { if (encMsg) encMsg.innerHTML = '<span class="bad">فشل فك التشفير — تأكد من كلمة السر وصحة الملف</span>'; }
+    };
 
     var clr = document.getElementById('dmClrErr');
     if (clr && window.MDX) clr.onclick = function () { window.MDX.clearErrors(); if (typeof render === 'function') render(); };
