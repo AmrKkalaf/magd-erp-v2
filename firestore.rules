@@ -1,0 +1,627 @@
+rules_version = '2';
+
+// ============================================================================
+// Magd ERP v2.0.0 — قواعد أمان Firestore المُشدَّدة (Prototype للمراجعة والاختبار)
+// ============================================================================
+// تحذير مهم قبل النشر الإنتاجي:
+//   - هذه القواعد تفشل مغلقة (Fail-Closed) افتراضياً: لن يعمل أي دخول حتى
+//     تُنشئ أول مستند مالك في `members/{uid}` أو تُفعّل Custom Claim
+//     أو تملأ قائمة `allowedOwnerUids()` / `allowedUid()` أدناه.
+//   - لا تُعدّل أو تحذف ملف `magd-erp-v1970/firestore.rules` المرجعي.
+//   - يُرجى مراجعة القواعد واختبارها بـ Firebase Emulator أو Rules Playground
+//     قبل النشر على بيئة الإنتاج.
+//
+// ----------------------------------------------------------------------------
+// خطوات التفعيل الأولى (مرة واحدة فقط في Firebase Console):
+//   1) Authentication → Sign-in method: فعّل Email/Password فقط.
+//   2) Authentication → Settings: عطّل «Enable create (sign-up)».
+//   3) Authentication → Users: أنشئ حساب المالك وانسخ الـ UID الخاص به.
+//   4) Firestore Database → Data → Start collection:
+//        - Collection ID: members
+//        - Document ID:   <UID المالك>
+//        - Fields:
+//            role   (string):  "owner"   // القيم المسموحة: owner | manager | staff | emp
+//            active (boolean): true
+//   5) Firestore Database → Rules → الصق هذا الملف → Publish
+//      أو عبر CLI: firebase deploy --only firestore:rules
+//   6) فعّل App Check (reCAPTCHA v3) لحماية المشروع من السكربتات الخارجية.
+//
+// ملاحظة حول `shop/main`:
+//   يحتوي مستند `shop/main` حالياً على بيانات عملاء وديون، بالإضافة إلى
+//   `pw` و`users` و`rec` (هاشات كلمات سر وأكواد استعادة).
+//   هذه القواعد تقصر التعديل على هذه الحقول الحساسة على المالك فقط، لكن
+//   يُنصح مستقبلاً (v2.x) بنقل المصادقة وإدارة المستخدمين بالكامل إلى
+//   Firebase Auth + Cloud Functions وفصل بيانات العملاء عن إعدادات المالك.
+// ============================================================================
+
+// ============================================================================
+// Assumed Data Model (نموذج البيانات المفترض)
+// ============================================================================
+//
+// Collection: members
+// Document ID: {uid} (Firebase Auth UID) — إدارة من Console / Admin SDK فقط
+// Fields:
+//   - role: string (required, enum: 'owner' | 'manager' | 'staff' | 'emp')
+//   - active: bool (required) - تعطيل الحساب فوراً بوضعه false
+//
+// Collection: profiles
+// Document ID: {uid} (Firebase Auth UID)
+// Fields:
+//   - displayName: string (required, 1..80 chars)
+//   - phone: string (optional, 0..30 chars)
+//   - updatedAt: timestamp (required, recent server/client timestamp)
+//   (ممنوع تماماً كتابة role / isAdmin / active أو أي حقل إضافي)
+//
+// Document: shop/main
+// Fields: (50 مفتاحاً فقط مطابقة لدالة fbPack() في index.html)
+//   - v: int (required, 1..100) - إصدار المخطط
+//   - t: number (required, >0, <= request.time+24h, anti-rollback على التحديث)
+//   - _slim: int (optional, 0..10)
+//   - shop: string (optional, <=200 chars)
+//   - ownerPhone: string (optional, <=40 chars, owner-only update)
+//   - pw: string (optional, <=512 chars, owner-only update)
+//   - users: list (optional, <=100, owner-only update)
+//   - rec: map|null (optional, <=10 keys, owner-only update)
+//   - pe: list (optional, <=500, owner-only update)
+//   - goal, goalAll: number (optional, 0..1e9)
+//   - cfgUpd: number (optional, >=0)
+//   - باقي قوائم/خرائط الحالة (products, sales, customers, ... إلخ) مع حدود حجم
+//
+// Document: mt/sync
+// Fields:
+//   - on: bool (required)
+//   - t: number (required, >0, <= request.time+24h)
+//   - by: string (required, == request.auth.uid)
+//
+// Collections: 24 مجموعة مزامنة (SYK في index.html)
+//   - المستوى 3 (Owner فقط):     pe, cfa (main)
+//   - المستوى 2 (Manager/Owner): lg (append-only!), ex, sp, sl, cl, wr, sn, pc, sk
+//   - قراءة 1 / كتابة 2:         cd, ed, pr, cfp (main)
+//   - المستوى 1 (Staff+):        sa, cu, cp, pt, ep, er, em, sm, dr
+//   - منع الحذف المالي (Owner فقط للحذف عند الضرورة): sa, cp, pt, er, ex, cl, dr
+//   - منع التعديل والحذف نهائياً: lg (سجل التدقيق append-only)
+//
+// ============================================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ========================================================================
+    // دوال المساعدة الأساسية والمصادقة (Helper Functions)
+    // ========================================================================
+
+    // التحقق من تسجيل الدخول ورفض الحسابات المجهولة (Anonymous) إن وُجدت
+    function isAuthenticated() {
+      return request.auth != null &&
+             (!('firebase' in request.auth.token) ||
+              !('sign_in_provider' in request.auth.token.firebase) ||
+              request.auth.token.firebase.sign_in_provider != 'anonymous');
+    }
+
+    // (اختياري) لإلزام التحقق من البريد الإلكتروني، بدّل الدالة أعلاه أو أضف:
+    // && request.auth.token.email_verified == true
+
+    // قائمة اختيارية لمُعرّف المالك (UID) للطوارئ/التهيئة الأولى.
+    // انسخ الـ UID من: Firebase Console → Authentication → Users.
+    // طالما القائمة فارغة فهي تُرجع false (Fail-Closed).
+    function allowedOwnerUids() {
+      return isAuthenticated() && request.auth.uid in [
+        // 'ضع_هنا_UID_المالك_الرئيسي',
+      ];
+    }
+
+    // قائمة اختيارية لـ UIDs أعضاء المحل المسموح لهم فقط (Fail-Closed عند الفراغ).
+    // ملاحظة: لمنح صلاحية مالك أو مدير استخدم مستند `members/{uid}` (role)
+    // أو Custom Claim (`request.auth.token.role`) أو `allowedOwnerUids()`.
+    function allowedUid() {
+      return isAuthenticated() && request.auth.uid in [
+        // 'ضع_هنا_UID_المالك',
+        // 'ضع_هنا_UID_المدير',
+        // 'ضع_هنا_UID_الموظف',
+      ];
+    }
+
+    // التحقق من وجود مستند العضوية المُدار من السيرفر/Console فقط
+    function hasMemberDoc() {
+      return isAuthenticated() &&
+             exists(/databases/$(database)/documents/members/$(request.auth.uid));
+    }
+
+    function memberDoc() {
+      return get(/databases/$(database)/documents/members/$(request.auth.uid)).data;
+    }
+
+    function isActiveMemberDoc() {
+      return hasMemberDoc() &&
+             memberDoc().active == true &&
+             memberDoc().role in ['owner', 'manager', 'staff', 'emp'];
+    }
+
+    // التحقق من Custom Claim الموثوق (يُضبط عبر Admin SDK / Cloud Functions فقط)
+    function hasClaimRole(roles) {
+      return isAuthenticated() &&
+             ('role' in request.auth.token) &&
+             request.auth.token.role in roles;
+    }
+
+    function hasMemberRole(roles) {
+      return isActiveMemberDoc() && memberDoc().role in roles;
+    }
+
+    // ========================================================================
+    // دوال الأدوار (RBAC) — لا تثق بأي حقل يكتبه العميل (مثل profiles.role)
+    // ========================================================================
+
+    // عضو مصرّح به (تفشل مغلقة — لا تعتمد على signedIn وحدها أبداً)
+    function isMember() {
+      return isAuthenticated() && (
+        allowedOwnerUids() ||
+        allowedUid() ||
+        hasClaimRole(['owner', 'manager', 'staff', 'emp']) ||
+        isActiveMemberDoc()
+      );
+    }
+
+    // المستوى 3: المالك فقط
+    function isOwner() {
+      return isAuthenticated() && (
+        allowedOwnerUids() ||
+        hasClaimRole(['owner']) ||
+        hasMemberRole(['owner'])
+      );
+    }
+
+    // المستوى 2: المدير أو المالك
+    function isManager() {
+      return isOwner() || (isAuthenticated() && (
+        hasClaimRole(['manager']) ||
+        hasMemberRole(['manager'])
+      ));
+    }
+
+    // المستوى 1: الموظف أو المدير أو المالك
+    // ملاحظة: يقبل 'staff' و'emp' للتوافق مع التطبيق (LV.emp = 1)
+    function isStaff() {
+      return isManager() || (isAuthenticated() && (
+        allowedUid() ||
+        hasClaimRole(['staff', 'emp']) ||
+        hasMemberRole(['staff', 'emp'])
+      ));
+    }
+
+    // ========================================================================
+    // دوال التحقق العامة من البيانات (Validation Helpers)
+    // ========================================================================
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function isRecent(ts) {
+      return ts is timestamp &&
+             ts > request.time - duration.value(5, 'm') &&
+             ts <= request.time;
+    }
+
+    function isValidEpochMs(val) {
+      return val is number &&
+             val >= 0 &&
+             val <= (request.time.toMillis() + 86400000);
+    }
+
+    function isPositiveEpochMs(val) {
+      return val is number &&
+             val > 0 &&
+             val <= (request.time.toMillis() + 86400000);
+    }
+
+    // منع المسارات أو المحارف الخطرة في مُعرّفات المستندات (مطابق وأشد من safeDocId)
+    function isValidDocId(docId) {
+      return docId is string &&
+             docId.size() >= 1 &&
+             docId.size() <= 128 &&
+             docId.matches('^[a-zA-Z0-9._-]+$');
+    }
+
+    function isSafeImageString(s) {
+      return s is string &&
+             s.size() <= 350000 &&
+             (s == '' ||
+              (s.size() >= 8 && s[0:8] == 'https://') ||
+              (s.size() >= 11 && s[0:11] == 'data:image/'));
+    }
+
+    // ========================================================================
+    // دوال التحقق من النطاق (Domain Validators) — تُستدعى في create و update
+    // ========================================================================
+
+    // 1) التحقق من مستند `shop/main` (50 مفتاحاً مطابقة لدالة fbPack())
+    function isValidShopMain(data) {
+      return hasOnlyAllowedFields([
+               'v', 't', '_slim',
+               'products', 'sales', 'customers', 'expenses', 'pay', 'pt', 'pb',
+               'sv', 'sr', 'log', 'dbt', 'rt', 'sp', 'sl', 'cl', 'cdr',
+               'ep', 'epd', 'epp', 'epm', 'pe', 'wr', 'sc', 'sm', 'emps',
+               'layout', 'wallets', 'cm', 'dc', 'wlim', 'shop', 'ownerPhone',
+               'goal', 'goalAll', 'pw', 'users', 'pinv', 'rec', 'rrq', 'trash',
+               'off', 'br', 'bst', 'trf', 'cfg', 'cfgUpd', 'companies'
+             ]) &&
+             data.keys().size() <= 55 &&
+             hasRequiredFields(['v', 't']) &&
+             data.v is int && data.v >= 1 && data.v <= 100 &&
+             isPositiveEpochMs(data.t) &&
+             (!('_slim' in data) || (data._slim is int && data._slim >= 0 && data._slim <= 10)) &&
+             (!('shop' in data) || (data.shop is string && data.shop.size() <= 200)) &&
+             (!('ownerPhone' in data) || (data.ownerPhone is string && data.ownerPhone.size() <= 40)) &&
+             (!('pw' in data) || (data.pw is string && data.pw.size() <= 512)) &&
+             (!('goal' in data) || (data.goal is number && data.goal >= 0 && data.goal <= 1000000000)) &&
+             (!('goalAll' in data) || (data.goalAll is number && data.goalAll >= 0 && data.goalAll <= 1000000000)) &&
+             (!('cfgUpd' in data) || isValidEpochMs(data.cfgUpd)) &&
+             (!('rec' in data) || data.rec == null || (data.rec is map && data.rec.keys().size() <= 10)) &&
+             (!('products' in data) || (data.products is list && data.products.size() <= 5000)) &&
+             (!('sales' in data) || (data.sales is list && data.sales.size() <= 10000)) &&
+             (!('customers' in data) || (data.customers is list && data.customers.size() <= 5000)) &&
+             (!('expenses' in data) || (data.expenses is list && data.expenses.size() <= 5000)) &&
+             (!('pay' in data) || (data.pay is list && data.pay.size() <= 5000)) &&
+             (!('pt' in data) || (data.pt is list && data.pt.size() <= 10000)) &&
+             (!('log' in data) || (data.log is list && data.log.size() <= 2000)) &&
+             (!('users' in data) || (data.users is list && data.users.size() <= 100)) &&
+             (!('emps' in data) || (data.emps is list && data.emps.size() <= 500)) &&
+             (!('pe' in data) || (data.pe is list && data.pe.size() <= 500)) &&
+             (!('companies' in data) || (data.companies is list && data.companies.size() <= 200)) &&
+             (!('rrq' in data) || (data.rrq is list && data.rrq.size() <= 2000)) &&
+             (!('pb' in data) || (data.pb is map && data.pb.keys().size() <= 100)) &&
+             (!('rt' in data) || (data.rt is map && data.rt.keys().size() <= 50)) &&
+             (!('layout' in data) || (data.layout is map && data.layout.keys().size() <= 50)) &&
+             (!('wlim' in data) || (data.wlim is map && data.wlim.keys().size() <= 50)) &&
+             (!('trash' in data) || (data.trash is map && data.trash.keys().size() <= 100)) &&
+             (!('bst' in data) || (data.bst is map && data.bst.keys().size() <= 5000)) &&
+             (!('cfg' in data) || (data.cfg is map && data.cfg.keys().size() <= 150));
+    }
+
+    // 2) علامة المزامنة `mt/sync`
+    function isValidSyncFlag(data) {
+      return hasOnlyAllowedFields(['on', 't', 'by']) &&
+             hasRequiredFields(['on', 't', 'by']) &&
+             data.on is bool &&
+             isPositiveEpochMs(data.t) &&
+             data.by is string &&
+             data.by.size() > 0 &&
+             data.by.size() <= 128 &&
+             data.by == request.auth.uid;
+    }
+
+    // 3) ملف التعريف الشخصي `profiles/{uid}` (حقول آمنة فقط — لا role/isAdmin/active)
+    function isValidProfile(data) {
+      return hasOnlyAllowedFields(['displayName', 'phone', 'updatedAt']) &&
+             hasRequiredFields(['displayName', 'updatedAt']) &&
+             data.displayName is string &&
+             data.displayName.size() >= 1 &&
+             data.displayName.size() <= 80 &&
+             (!('phone' in data) || (data.phone is string && data.phone.size() <= 30)) &&
+             isRecent(data.updatedAt);
+    }
+
+    // 4) مدقق عام لسجلات المزامنة المرنة مع حدود حجم وأنواع صارمة
+    function isValidSyncRecord(data, docId) {
+      return data is map &&
+             data.keys().size() >= 1 &&
+             data.keys().size() <= 80 &&
+             (!('id' in data) || (data.id is string && data.id == docId && data.id.size() > 0 && data.id.size() <= 128)) &&
+             (!('date' in data) || isValidEpochMs(data.date)) &&
+             (!('t' in data) || isValidEpochMs(data.t)) &&
+             (!('upd' in data) || isValidEpochMs(data.upd)) &&
+             (!('amt' in data) || (data.amt is number && data.amt >= -1000000000 && data.amt <= 1000000000)) &&
+             (!('qty' in data) || (data.qty is number && data.qty >= -1000000 && data.qty <= 1000000)) &&
+             (!('q' in data) || (data.q is number && data.q >= -1000000 && data.q <= 1000000)) &&
+             (!('price' in data) || (data.price is number && data.price >= 0 && data.price <= 100000000)) &&
+             (!('fee' in data) || (data.fee is number && data.fee >= 0 && data.fee <= 100000000)) &&
+             (!('name' in data) || (data.name is string && data.name.size() <= 200)) &&
+             (!('phone' in data) || (data.phone is string && data.phone.size() <= 40)) &&
+             (!('note' in data) || (data.note is string && data.note.size() <= 1000)) &&
+             (!('d' in data) || (data.d is string && data.d.size() <= 500));
+    }
+
+    // 5) المبيعات `sa` — يُحظر تخزين حقل التكلفة `cost` داخلها (مكانه مجموعة `sk`)
+    function isValidSaleRecord(data, docId) {
+      return isValidSyncRecord(data, docId) &&
+             !('cost' in data);
+    }
+
+    // 6) العملاء `cu`
+    function isValidCustomerRecord(data, docId) {
+      return isValidSyncRecord(data, docId) &&
+             hasRequiredFields(['name']) &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 200;
+    }
+
+    // 7) التحصيل `cp` والمصروفات `ex` — المبلغ غير سالب
+    function isValidNonNegativeAmountRecord(data, docId) {
+      return isValidSyncRecord(data, docId) &&
+             hasRequiredFields(['amt']) &&
+             data.amt is number && data.amt >= 0 && data.amt <= 100000000;
+    }
+
+    // 8) سجل التدقيق `lg` — للإضافة فقط (Append-Only)
+    function isValidAuditLog(data, docId) {
+      return hasOnlyAllowedFields(['id', 't', 'a', 'u']) &&
+             hasRequiredFields(['id', 't', 'a']) &&
+             data.id is string && data.id == docId && data.id.size() > 0 && data.id.size() <= 128 &&
+             isPositiveEpochMs(data.t) &&
+             data.a is string && data.a.size() > 0 && data.a.size() <= 1000 &&
+             (!('u' in data) || (data.u is string && data.u.size() <= 128));
+    }
+
+    // 9) المنتجات (الجزء العام `pr`) — مطابق لـ PUBF في index.html
+    function isValidProductPublic(data, docId) {
+      return hasOnlyAllowedFields(['id', 'name', 'cat', 'price', 'wprice', 'img', 'barcode', 'min', 'unl', 's0', 'loc']) &&
+             hasRequiredFields(['name', 'price']) &&
+             (!('id' in data) || (data.id is string && data.id == docId)) &&
+             data.name is string && data.name.size() > 0 && data.name.size() <= 200 &&
+             (!('cat' in data) || (data.cat is string && data.cat.size() <= 100)) &&
+             data.price is number && data.price >= 0 && data.price <= 100000000 &&
+             (!('wprice' in data) || (data.wprice is number && data.wprice >= 0 && data.wprice <= 100000000)) &&
+             (!('img' in data) || isSafeImageString(data.img)) &&
+             (!('barcode' in data) || (data.barcode is string && data.barcode.size() <= 128)) &&
+             (!('min' in data) || (data.min is number && data.min >= 0 && data.min <= 10000000)) &&
+             (!('unl' in data) || data.unl is bool) &&
+             (!('s0' in data) || (data.s0 is number && data.s0 >= -10000000 && data.s0 <= 10000000)) &&
+             (!('loc' in data) || (data.loc is string && data.loc.size() <= 120));
+    }
+
+    // 10) المنتجات (الجزء الخاص بالتكلفة `pc`) — مطابق لـ privDoc في index.html
+    function isValidProductPrivate(data, docId) {
+      return hasOnlyAllowedFields(['id', 'cost', 'nc']) &&
+             hasRequiredFields(['id', 'cost', 'nc']) &&
+             data.id is string && data.id == docId &&
+             data.cost is number && data.cost >= 0 && data.cost <= 100000000 &&
+             data.nc is bool;
+    }
+
+    // 11) تكلفة كل عملية بيع `sk`
+    function isValidSaleCost(data) {
+      return hasOnlyAllowedFields(['cost']) &&
+             hasRequiredFields(['cost']) &&
+             data.cost is number && data.cost >= 0 && data.cost <= 100000000;
+    }
+
+    // 12) الإعدادات العامة `cfp/main`
+    function isValidCfgPublic(data) {
+      return hasOnlyAllowedFields(['shop', 'rt', 'pb', 'layout']) &&
+             (!('shop' in data) || (data.shop is string && data.shop.size() <= 200)) &&
+             (!('rt' in data) || (data.rt is map && data.rt.keys().size() <= 50)) &&
+             (!('pb' in data) || (data.pb is map && data.pb.keys().size() <= 100)) &&
+             (!('layout' in data) || (data.layout is map && data.layout.keys().size() <= 50));
+    }
+
+    // 13) إعدادات المالك `cfa/main`
+    function isValidCfgAdmin(data) {
+      return hasOnlyAllowedFields(['ownerPhone', 'goal', 'goalAll', 'companies']) &&
+             (!('ownerPhone' in data) || (data.ownerPhone is string && data.ownerPhone.size() <= 40)) &&
+             (!('goal' in data) || (data.goal is number && data.goal >= 0 && data.goal <= 1000000000)) &&
+             (!('goalAll' in data) || (data.goalAll is number && data.goalAll >= 0 && data.goalAll <= 1000000000)) &&
+             (!('companies' in data) || (data.companies is list && data.companies.size() <= 200));
+    }
+
+    // ========================================================================
+    // 1) العضويات والأدوار `members/{uid}` (Console / Admin SDK فقط للكتابة!)
+    //    يمنع تصعيد الصلاحيات (Privilege Escalation) بالكامل من جانب العميل.
+    // ========================================================================
+    match /members/{uid} {
+      allow get: if isAuthenticated() && (request.auth.uid == uid || isOwner());
+      allow list: if isOwner();
+      allow create, update, delete: if false;
+    }
+
+    // ========================================================================
+    // 2) ملفات تعريف المستخدمين `profiles/{uid}` (حماية PII ومنع تسريبها)
+    // ========================================================================
+    match /profiles/{uid} {
+      allow get: if isAuthenticated() && (request.auth.uid == uid || isOwner());
+      allow list: if isOwner();
+      allow create, update: if isMember() &&
+                               request.auth.uid == uid &&
+                               isValidProfile(request.resource.data);
+      allow delete: if false;
+    }
+
+    // ========================================================================
+    // 3) النسخة الكاملة من بيانات المحل `shop/main`
+    //    - الإنشاء الأولي: للمالك فقط.
+    //    - التحديث: للأعضاء المُصرَّح لهم مع التحقق الصارم؛ والحقول الحساسة
+    //      (`pw`, `users`, `rec`, `ownerPhone`, `pe`) لا يعدّلها إلا المالك!
+    //    - `t` محمي ضد الإرجاع الزمني الكبير (سماحية 5 دقائق لاختلاف ساعات الأجهزة).
+    //    - الحذف ممنوع نهائياً.
+    // ========================================================================
+    match /shop/main {
+      allow read: if isMember();
+      allow create: if isOwner() &&
+                       isValidShopMain(request.resource.data);
+      allow update: if isMember() &&
+                       isValidShopMain(request.resource.data) &&
+                       request.resource.data.t >= resource.data.t - 300000 &&
+                       (isOwner() || areImmutableFieldsUnchanged(['pw', 'users', 'rec', 'ownerPhone', 'pe']));
+      allow delete: if false;
+    }
+
+    // ========================================================================
+    // 4) علامة تشغيل/إيقاف المزامنة `mt/sync`
+    // ========================================================================
+    match /mt/sync {
+      allow read: if isMember();
+      allow create, update: if isOwner() &&
+                               isValidSyncFlag(request.resource.data);
+      allow delete: if false;
+    }
+
+    // ========================================================================
+    // 5) مجموعات المزامنة متعددة الأجهزة (24 مجموعة مطابقة لـ SYK في التطبيق)
+    // ========================================================================
+
+    // --- المستوى 3: المالك فقط (Owner-only) ---
+    match /pe/{docId} {
+      allow read: if isOwner();
+      allow create: if isOwner() && isValidDocId(docId) && isValidSyncRecord(request.resource.data, docId);
+      allow update: if isOwner() && isValidDocId(docId) && isValidSyncRecord(request.resource.data, docId) &&
+                       areImmutableFieldsUnchanged(['id']);
+      allow delete: if isOwner();
+    }
+
+    match /cfa/{docId} {
+      allow read: if isOwner();
+      allow create, update: if isOwner() && docId == 'main' && isValidCfgAdmin(request.resource.data);
+      allow delete: if false;
+    }
+
+    // --- الإعدادات العامة `cfp`: قراءة للموظفين، تعديل للمدير/المالك ---
+    match /cfp/{docId} {
+      allow read: if isStaff();
+      allow create, update: if isManager() && docId == 'main' && isValidCfgPublic(request.resource.data);
+      allow delete: if false;
+    }
+
+    // --- سجل التدقيق `lg`: قراءة وإنشاء للمدير/المالك، لا تعديل ولا حذف (Append-Only) ---
+    match /lg/{docId} {
+      allow read: if isManager();
+      allow create: if isManager() && isValidDocId(docId) && isValidAuditLog(request.resource.data, docId);
+      allow update, delete: if false;
+    }
+
+    // --- المستوى 2: المدير/المالك (التكلفة، الأرباح، الموردون، الإقفال، الجرد، المصروفات) ---
+    match /ex/{docId} {
+      allow read: if isManager();
+      allow create: if isManager() && isValidDocId(docId) && isValidNonNegativeAmountRecord(request.resource.data, docId);
+      allow update: if isManager() && isValidDocId(docId) && isValidNonNegativeAmountRecord(request.resource.data, docId) &&
+                       areImmutableFieldsUnchanged(['id']);
+      allow delete: if isOwner(); // مجموعة مالية: الحذف للمالك فقط
+    }
+
+    match /cl/{docId} {
+      allow read: if isManager();
+      allow create: if isManager() && isValidDocId(docId) && isValidSyncRecord(request.resource.data, docId);
+      allow update: if isManager() && isValidDocId(docId) && isValidSyncRecord(request.resource.data, docId) &&
+                       areImmutableFieldsUnchanged(['id']);
+      allow delete: if isOwner(); // إقفال اليوم (مالي): الحذف للمالك فقط
+    }
+
+    match /pc/{docId} {
+      allow read: if isManager();
+      allow create: if isManager() && isValidDocId(docId) && isValidProductPrivate(request.resource.data, docId);
+      allow update: if isManager() && isValidDocId(docId) && isValidProductPrivate(request.resource.data, docId) &&
+                       areImmutableFieldsUnchanged(['id']);
+      allow delete: if isManager();
+    }
+
+    match /sk/{docId} {
+      allow read: if isManager();
+      allow create, update: if isManager() && isValidDocId(docId) && isValidSaleCost(request.resource.data);
+      allow delete: if isManager();
+    }
+
+    match /{col}/{docId} {
+      allow read: if isManager() && col in ['sp', 'sl', 'wr', 'sn'];
+      allow create: if isManager() && col in ['sp', 'sl', 'wr', 'sn'] &&
+                       isValidDocId(docId) && isValidSyncRecord(request.resource.data, docId);
+      allow update: if isManager() && col in ['sp', 'sl', 'wr', 'sn'] &&
+                       isValidDocId(docId) && isValidSyncRecord(request.resource.data, docId) &&
+                       areImmutableFieldsUnchanged(['id']);
+      allow delete: if isManager() && col in ['sp', 'sl', 'wr', 'sn'];
+    }
+
+    // --- قراءة للموظفين، كتابة للمدير/المالك (المنتجات العامة والديون) ---
+    match /pr/{docId} {
+      allow read: if isStaff();
+      allow create: if isManager() && isValidDocId(docId) && isValidProductPublic(request.resource.data, docId);
+      allow update: if isManager() && isValidDocId(docId) && isValidProductPublic(request.resource.data, docId) &&
+                       areImmutableFieldsUnchanged(['id']);
+      allow delete: if isManager();
+    }
+
+    match /{col}/{docId} {
+      allow read: if isStaff() && col in ['cd', 'ed'];
+      allow create: if isManager() && col in ['cd', 'ed'] &&
+                       isValidDocId(docId) && isValidSyncRecord(request.resource.data, docId);
+      allow update: if isManager() && col in ['cd', 'ed'] &&
+                       isValidDocId(docId) && isValidSyncRecord(request.resource.data, docId) &&
+                       areImmutableFieldsUnchanged(['id']);
+      allow delete: if isManager() && col in ['cd', 'ed'];
+    }
+
+    // --- المستوى 1: الموظف / المدير / المالك (العمليات اليومية) ---
+    match /sa/{docId} {
+      allow read: if isStaff();
+      allow create: if isStaff() && isValidDocId(docId) && isValidSaleRecord(request.resource.data, docId);
+      allow update: if isStaff() && isValidDocId(docId) && isValidSaleRecord(request.resource.data, docId) &&
+                       areImmutableFieldsUnchanged(['id']);
+      allow delete: if isOwner(); // مبيعات (مالي): الحذف للمالك فقط
+    }
+
+    match /cu/{docId} {
+      allow read: if isStaff();
+      allow create: if isStaff() && isValidDocId(docId) && isValidCustomerRecord(request.resource.data, docId);
+      allow update: if isStaff() && isValidDocId(docId) && isValidCustomerRecord(request.resource.data, docId) &&
+                       areImmutableFieldsUnchanged(['id']);
+      allow delete: if isManager();
+    }
+
+    match /cp/{docId} {
+      allow read: if isStaff();
+      allow create: if isStaff() && isValidDocId(docId) && isValidNonNegativeAmountRecord(request.resource.data, docId);
+      allow update: if isStaff() && isValidDocId(docId) && isValidNonNegativeAmountRecord(request.resource.data, docId) &&
+                       areImmutableFieldsUnchanged(['id']);
+      allow delete: if isOwner(); // تحصيل (مالي): الحذف للمالك فقط
+    }
+
+    match /{col}/{docId} {
+      allow read: if isStaff() && col in ['pt', 'er', 'dr'];
+      allow create: if isStaff() && col in ['pt', 'er', 'dr'] &&
+                       isValidDocId(docId) && isValidSyncRecord(request.resource.data, docId);
+      allow update: if isStaff() && col in ['pt', 'er', 'dr'] &&
+                       isValidDocId(docId) && isValidSyncRecord(request.resource.data, docId) &&
+                       areImmutableFieldsUnchanged(['id']);
+      allow delete: if isOwner() && col in ['pt', 'er', 'dr']; // دفع/تحصيل/درج (مالي): الحذف للمالك فقط
+    }
+
+    match /{col}/{docId} {
+      allow read: if isStaff() && col in ['ep', 'em', 'sm'];
+      allow create: if isStaff() && col in ['ep', 'em', 'sm'] &&
+                       isValidDocId(docId) && isValidSyncRecord(request.resource.data, docId);
+      allow update: if isStaff() && col in ['ep', 'em', 'sm'] &&
+                       isValidDocId(docId) && isValidSyncRecord(request.resource.data, docId) &&
+                       areImmutableFieldsUnchanged(['id']);
+      allow delete: if isManager() && col in ['ep', 'em', 'sm'];
+    }
+
+    // ========================================================================
+    // 6) قالب مستقبلي للتوسع متعدد المحلات `shops/{shopId}/...` (مُعطّل حالياً)
+    //    تُترك هذه المسارات معلّقة عمداً لتبقى مغلقة تماماً (صفر سطح هجوم)
+    //    حتى يتم تفعيل بنية تعدد المحلات في التطبيق.
+    // ========================================================================
+    // match /shops/{shopId}/members/{uid} {
+    //   allow get: if isAuthenticated() && (request.auth.uid == uid ||
+    //                 (exists(/databases/$(database)/documents/shops/$(shopId)/members/$(request.auth.uid)) &&
+    //                  get(/databases/$(database)/documents/shops/$(shopId)/members/$(request.auth.uid)).data.role == 'owner' &&
+    //                  get(/databases/$(database)/documents/shops/$(shopId)/members/$(request.auth.uid)).data.active == true));
+    //   allow list, create, update, delete: if false;
+    // }
+    // match /shops/{shopId}/{col}/{docId} {
+    //   // كرر نفس مدققات المجموعات الـ24 مع التحقق من عضوية المستخدم داخل هذا المحل تحديداً
+    //   allow read, write: if false;
+    // }
+
+    // ========================================================================
+    // 7) الرفض الافتراضي لأي مسار آخر غير مذكور أعلاه (Default Deny)
+    // ========================================================================
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
