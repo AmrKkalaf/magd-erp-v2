@@ -139,5 +139,87 @@ test('Every tab in tabs[] is included in GR menu', () => {
   assert.deepEqual(missing, [], `tabs missing from GR menu: ${missing.join(', ')}`);
 });
 
+test('magd-analytics.js is cached in sw.js and all 8 analytics engines compute accurately', () => {
+  assert.ok(sw.includes("'./magd-analytics.js'"), 'magd-analytics.js missing from sw.js CORE');
+  const ctx = { window: {}, console, Date, Math, Object, Array, Number, String, isFinite };
+  ctx.window = ctx;
+  vm.runInNewContext(fs.readFileSync(path.join(root, 'magd-analytics.js'), 'utf8'), ctx);
+  const A = ctx.mdxAnalytics;
+  assert.ok(A, 'mdxAnalytics not exported');
+
+  const now = Date.now();
+  const DAY = 86400000;
+  const data = {
+    shop: 'Test Shop',
+    products: [
+      { id: 'p1', name: 'Charger', price: 250, cost: 150, stock: 2, min: 5 },
+      { id: 'p2', name: 'Cable', price: 80, cost: 30, stock: 20, min: 5 },
+      { id: 'p3', name: 'DeadItem', price: 100, cost: 50, stock: 10, min: 2 }
+    ],
+    customers: [{ id: 'c1', name: 'Ali', bal: 0 }],
+    sales: [
+      { id: 's1', iv: 'INV1', pid: 'p1', name: 'Charger', qty: 1, price: 250, cost: 150, cid: 'c1', date: now - DAY, u: 'Ahmed' },
+      { id: 's2', iv: 'INV1', pid: 'p2', name: 'Cable', qty: 1, price: 80, cost: 30, cid: 'c1', date: now - DAY, u: 'Ahmed' },
+      { id: 's3', iv: 'INV2', pid: 'p1', name: 'Charger', qty: 2, price: 250, cost: 150, disc: 20, cid: 'c1', date: now - 2 * DAY, u: 'Sara' },
+      { id: 's4', iv: 'INV3', pid: 'p1', name: 'Charger', qty: 1, price: 120, cost: 150, date: now - 3 * DAY, u: 'Sara' },
+      { id: 's5', iv: 'INV4', pid: 'p2', name: 'Cable', qty: -1, price: 80, cost: 30, r: true, date: now - 3 * DAY, u: 'Sara' }
+    ],
+    dbt: [{ id: 'd1', cid: 'c1', amt: 500, date: now - 45 * DAY }],
+    pay: [{ id: 'py1', cid: 'c1', amt: 100, date: now - 10 * DAY }],
+    epd: [{ id: 'e1', pid: 'ep1', amt: 300, date: now - 12 * DAY }],
+    epp: [],
+    sp: [{ id: 'sp1', name: 'Noor' }],
+    sl: [{ id: 'sl1', sid: 'sp1', amt: 1000, date: now - 20 * DAY }],
+    pinv: [
+      { id: 'pi1', sid: 'sp1', date: now - 30 * DAY, items: [{ pid: 'p1', name: 'Charger', cost: 120 }] },
+      { id: 'pi2', sid: 'sp1', date: now - 5 * DAY, items: [{ pid: 'p1', name: 'Charger', cost: 150 }] }
+    ],
+    expenses: [{ id: 'x1', amt: 100, date: now - 2 * DAY }],
+    pt: [{ id: 'pt1', amt: 500, fee: 10, cost: 2, date: now - 2 * DAY }],
+    log: [{ id: 'l1', t: now - DAY, x: 'تعديل فاتورة', u: 'Sara' }]
+  };
+
+  const mb = A.calcMarketBasket(data, now);
+  assert.equal(mb.pairs.length, 1);
+  assert.equal(mb.pairs[0].aName, 'Charger');
+  assert.equal(mb.bundles.length, 1);
+  assert.equal(mb.bundles[0].dead, 'DeadItem');
+
+  const pr = A.calcPromoRoi(data);
+  assert.equal(pr.promo.count, 1);
+  assert.equal(pr.full.count, 3);
+
+  const la = A.calcLossAudit(data);
+  assert.equal(la.belowCost.length, 1);
+  assert.equal(la.returnsTotal, 80);
+
+  const ag = A.calcArApAging(data, now);
+  assert.equal(ag.arTotal, 400);
+  assert.equal(ag.ar.d31_60, 400);
+  assert.equal(ag.ep.d8_30, 300);
+  assert.equal(ag.ap.d8_30, 1000);
+  assert.ok(ag.custScores[0].score < 100);
+
+  const si = A.calcSuppliersAndInflation(data, now);
+  assert.equal(si.inflation.length, 1);
+  assert.equal(si.inflation[0].chgPct, 25);
+
+  const reo = A.calcSmartReorder(data, { leadDays: 5, safetyDays: 4 }, now);
+  assert.ok(reo.rows.length >= 1);
+  assert.ok(reo.totalBudget > 0);
+
+  const brief = A.buildWeeklyBrief(data, now);
+  assert.ok(brief.includes('ملخص الأسبوع') && brief.includes('400'));
+
+  const ans = A.answerArabicQuestion('مين أكتر صنف بيكسب؟', data, now);
+  assert.ok(ans.includes('أعلى الأصناف ربحاً'));
+});
+
+test('magd-profit.js no longer hardcodes ملابس بنات and exposes cogs30', () => {
+  const pf = fs.readFileSync(path.join(root, 'magd-profit.js'), 'utf8');
+  assert.ok(!pf.includes('ملابس بنات'), 'hardcoded ملابس بنات still in magd-profit.js');
+  assert.ok(pf.includes('cogs30:cogs30'), 'cogs30 missing from monthMetrics return');
+});
+
 console.log(`\nSummary: ${passed} passed, ${failed} failed`);
 if (failed > 0) process.exit(1);

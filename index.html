@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Magd ERP v2.0.0</title>
+<title>Magd ERP v2.1.0</title>
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://apis.google.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://*.googleapis.com https://generativelanguage.googleapis.com https://*.google.com https://*.firebaseio.com wss://*.firebaseio.com https://*.firebaseapp.com https://*.workers.dev https://*.cloudfunctions.net; frame-src https://*.firebaseapp.com; worker-src 'self'; manifest-src 'self'; media-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
@@ -187,7 +187,7 @@ nav button span{font-size:20px;line-height:1.1}nav button small{font-size:11px;f
 #dashExtraCard .card{border-radius:16px;box-shadow:0 1px 3px rgba(0,0,0,.04)}
 #dashExtraCard table th{font-size:11px;color:#64748b}
 #dashExtraCard .chip{font-size:12px;padding:6px 10px}
-/* === v2.0.0 UI Polish: Clean Header, Scrollbar-free Nav, Mobile Spacing === */
+/* === v2.1.0 UI Polish: Clean Header, Scrollbar-free Nav, Mobile Spacing === */
 body{padding-bottom:58px}
 .wrap{max-width:1180px;margin:0 auto;padding:10px 14px}
 .top{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:2px 0 6px}
@@ -218,7 +218,7 @@ nav#nav button:hover{border-color:var(--pri)}
 </head>
 <body>
 <div class="wrap">
-<div class="top"><h1>🛍️ Magd ERP <small style="font-size:10px;font-weight:400;opacity:.65;vertical-align:middle">v2.0.0</small></h1><div id="hb"></div></div>
+<div class="top"><h1>🛍️ Magd ERP <small style="font-size:10px;font-weight:400;opacity:.65;vertical-align:middle">v2.1.0</small></h1><div id="hb"></div></div>
 <nav id="nav"></nav>
 <div id="view"></div>
 </div>
@@ -3368,7 +3368,7 @@ function mergeRecs(K,remote,keepLocalOnly){
     if(!l){map[r.id]=r;out.push(r);return}
     if(ts(r)>ts(l)){map[r.id]=r;out.push(r)}else out.push(l);
   });
-  /* إصلاح حرج v2.0.0: الاحتفاظ بكل السجلات المحلية غير الموجودة في النسخة السحابية */
+  /* إصلاح حرج v2.1.0: الاحتفاظ بكل السجلات المحلية غير الموجودة في النسخة السحابية */
   if(keepLocalOnly!==false){
     loc.forEach(l=>{if(l&&l.id&&!seen[l.id])out.push(l)});
   }
@@ -4787,7 +4787,7 @@ function epCash(pid,opt){
 <script>
 /* ===== تثبيت التطبيق (PWA) ===== */
 if("serviceWorker" in navigator&&/^https?:$/i.test(location.protocol)){
-  navigator.serviceWorker.register("./sw.js?v=2000").catch(function(){});
+  navigator.serviceWorker.register("./sw.js?v=2100").catch(function(){});
 }
 var deferredPrompt=null;
 var pwaBtn=document.getElementById("pwaBtn");
@@ -7850,23 +7850,24 @@ function attModal(){
   try{ const _sv = window.save; if(typeof _sv==='function' && !_sv.__kdbWrapped){ const w=function(){ const r=_sv.apply(this, arguments); try{ if(typeof tab!=='undefined' && tab==='kdb' && typeof renderKdb==='function') renderKdb(); }catch(e){} return r; }; w.__kdbWrapped=true; w.__orig=_sv; window.save=w; } }catch(e){}
 })();
 </script>
-<script src="./magd-hooks.js?v=2000"></script>
-<script src="./magd-sec.js?v=2000"></script>
-<script src="./magd-health.js?v=2000"></script>
-<script src="./magd-barcode.js?v=2000"></script>
-<script src="./magd-aging.js?v=2000"></script>
-<script src="./magd-store.js?v=2000"></script>
-<script src="./magd-dash.js?v=2000"></script>
-<script src="./magd-profit.js?v=2000"></script>
-<script src="./magd-cash.js?v=2000"></script>
-<script src="./magd-epay.js?v=2000"></script>
-<script src="./magd-growth.js?v=2000"></script>
-<script src="./magd-expert.js?v=2000"></script>
-<script src="./magd-read.js?v=2000"></script>
-<script src="./magd-charts.js?v=2000"></script>
-<script src="./magd-vision.js?v=2000"></script>
-<script src="./magd-pro.js?v=2000"></script>
-<script src="./magd-scope.js?v=2000"></script>
-<script src="./magd-demo.js?v=2000"></script>
+<script src="./magd-hooks.js?v=2100"></script>
+<script src="./magd-sec.js?v=2100"></script>
+<script src="./magd-health.js?v=2100"></script>
+<script src="./magd-barcode.js?v=2100"></script>
+<script src="./magd-aging.js?v=2100"></script>
+<script src="./magd-store.js?v=2100"></script>
+<script src="./magd-dash.js?v=2100"></script>
+<script src="./magd-profit.js?v=2100"></script>
+<script src="./magd-cash.js?v=2100"></script>
+<script src="./magd-epay.js?v=2100"></script>
+<script src="./magd-growth.js?v=2100"></script>
+<script src="./magd-expert.js?v=2100"></script>
+<script src="./magd-read.js?v=2100"></script>
+<script src="./magd-charts.js?v=2100"></script>
+<script src="./magd-vision.js?v=2100"></script>
+<script src="./magd-pro.js?v=2100"></script>
+<script src="./magd-scope.js?v=2100"></script>
+<script src="./magd-analytics.js?v=2100"></script>
+<script src="./magd-demo.js?v=2100"></script>
 </body>
 </html>

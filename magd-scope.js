@@ -1,5 +1,5 @@
 /* ============================================================
-   Magd ERP v2.0.0 — magd-scope.js
+   Magd ERP v2.1.0 — magd-scope.js
    طبقة الشركة الموحّدة لكل أدوات التحليل + شريط قراءة سريع.
    قراءة فقط: تُفلتر نسخة مؤقتة من المصفوفات أثناء بناء التقرير ثم تُرجعها.
    ============================================================ */
@@ -15,7 +15,7 @@
   var PAL = ['#0f766e', '#2563eb', '#f59e0b', '#8b5cf6', '#ef4444', '#06b6d4', '#84cc16', '#f97316'];
 
   function n(x) { var v = +x; return isFinite(v) ? v : 0; }
-  function ar(x) { try { return Math.round(n(x)).toLocaleString('ar-EG'); } catch (e) { return String(Math.round(n(x))); } }
+  function ar(x) { try { return Math.round(n(x)).toLocaleString('en-US'); } catch (e) { return String(Math.round(n(x))); } }
   function money(x) { try { return fmt(x); } catch (e) { return ar(x) + ' ج'; } }
   function esc2(s) { try { return esc(s); } catch (e) { return String(s == null ? '' : s); } }
   function coList() {

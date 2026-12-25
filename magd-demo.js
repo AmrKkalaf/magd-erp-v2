@@ -1,6 +1,6 @@
 /* ============================================================
-   Magd ERP v2.0.0 — magd-demo.js
-   إضافات v2.0.0:
+   Magd ERP v2.1.0 — magd-demo.js
+   إضافات v2.1.0:
    - وضع بيانات تجريبية واقعية بضغطة زر (مع نسخة احتياطية قبلها واستعادة)
    - طباعة فاتورة حرارية تجريبية / سريعة (58mm / 80mm)
    - إقفال وردية سريع مع حساب العجز/الزيادة وتقرير واتساب للمالك
@@ -128,6 +128,77 @@
         { id: 'dm-w4', name: 'فوري', bal: 9200 }
       ];
 
+      // Add multi-item baskets (shared iv), discounts, returns & cashier tags for v2.1 analytics
+      var cashiers = ['أحمد', 'سارة', 'المالك'];
+      sales.forEach(function (s, idx) {
+        s.u = cashiers[idx % cashiers.length];
+        if (idx % 6 === 0) s.disc = 15;
+      });
+      // Co-purchased baskets: charger + cable, screen protector + case
+      for (var bi = 0; bi < 6; bi++) {
+        var bDay = now - (bi * 3 + 1) * DAY;
+        var bIv = 'DM-BASKET-' + bi;
+        sales.push({ id: 'dm-ba-' + bi, iv: bIv, co: co1, pid: 'dm-p1', name: products[0].name, qty: 1, price: products[0].price, cost: products[0].cost, date: bDay, cid: customers[bi % customers.length].id, pm: 'cash', u: 'أحمد' });
+        sales.push({ id: 'dm-bb-' + bi, iv: bIv, co: co1, pid: 'dm-p2', name: products[1].name, qty: 1, price: products[1].price, cost: products[1].cost, date: bDay, cid: customers[bi % customers.length].id, pm: 'cash', u: 'أحمد' });
+      }
+      for (var bi2 = 0; bi2 < 5; bi2++) {
+        var bDay2 = now - (bi2 * 4 + 2) * DAY;
+        var bIv2 = 'DM-BASKET2-' + bi2;
+        sales.push({ id: 'dm-bc-' + bi2, iv: bIv2, co: co1, pid: 'dm-p4', name: products[3].name, qty: 2, price: products[3].price, cost: products[3].cost, disc: 10, date: bDay2, cid: customers[(bi2 + 1) % customers.length].id, pm: 'cash', u: 'سارة' });
+        sales.push({ id: 'dm-bd-' + bi2, iv: bIv2, co: co1, pid: 'dm-p5', name: products[4].name, qty: 1, price: products[4].price, cost: products[4].cost, date: bDay2, cid: customers[(bi2 + 1) % customers.length].id, pm: 'cash', u: 'سارة' });
+      }
+      // Sample return & below-cost sale for Loss Prevention Audit
+      sales.push({ id: 'dm-ret1', co: co1, pid: 'dm-p3', name: products[2].name, qty: -1, price: products[2].price, cost: products[2].cost, date: now - 3 * DAY, r: true, u: 'سارة', pm: 'cash' });
+      sales.push({ id: 'dm-bcost1', co: co1, pid: 'dm-p6', name: products[5].name, qty: 1, price: 295, cost: products[5].cost, date: now - 5 * DAY, u: 'أحمد', pm: 'cash' });
+
+      // Aged customer debts across all buckets (0-7, 8-30, 31-60, +60)
+      dbt = [
+        { id: 'dm-d1', co: co1, cid: 'dm-c1', amt: 450, date: now - 5 * DAY, note: 'فاتورة آجل حديثة' },
+        { id: 'dm-d2', co: co1, cid: 'dm-c1', amt: 300, date: now - 22 * DAY, note: 'رصيد سابق' },
+        { id: 'dm-d3', co: co1, cid: 'dm-c3', amt: 1200, date: now - 45 * DAY, note: 'سماعات وشواحن' },
+        { id: 'dm-d4', co: co1, cid: 'dm-c5', amt: 650, date: now - 72 * DAY, note: 'دين متأخر' }
+      ];
+      // E-pay debtors
+      var ep = [
+        { id: 'dm-ep1', co: co2, name: 'عميل تحويل 1', phone: '01033334444' },
+        { id: 'dm-ep2', co: co2, name: 'عميل تحويل 2', phone: '01144445555' }
+      ];
+      var epd = [
+        { id: 'dm-epd1', co: co2, pid: 'dm-ep1', amt: 900, date: now - 12 * DAY },
+        { id: 'dm-epd2', co: co2, pid: 'dm-ep2', amt: 1500, date: now - 38 * DAY }
+      ];
+      var epp = [{ id: 'dm-epp1', co: co2, pid: 'dm-ep1', amt: 300, date: now - 4 * DAY }];
+
+      // Suppliers, ledger & purchase invoices with real unit cost inflation
+      var sp = [
+        { id: 'dm-sp1', co: co1, name: 'شركة النور للتوزيع', phone: '01055551111' },
+        { id: 'dm-sp2', co: co1, name: 'مؤسسة الشرق للإكسسوارات', phone: '01266662222' }
+      ];
+      var sl = [
+        { id: 'dm-sl1', co: co1, sid: 'dm-sp1', amt: 6500, date: now - 40 * DAY, note: 'فاتورة شراء #1' },
+        { id: 'dm-sl2', co: co1, sid: 'dm-sp1', amt: -3500, date: now - 25 * DAY, note: 'دفعة سداد' },
+        { id: 'dm-sl3', co: co1, sid: 'dm-sp1', amt: 4200, date: now - 8 * DAY, note: 'فاتورة شراء #2' },
+        { id: 'dm-sl4', co: co1, sid: 'dm-sp2', amt: 3800, date: now - 18 * DAY, note: 'فاتورة شراء #3' },
+        { id: 'dm-sl5', co: co1, sid: 'dm-sp2', amt: -1800, date: now - 6 * DAY, note: 'دفعة سداد' }
+      ];
+      var pinv = [
+        { id: 'dm-pi1', co: co1, sid: 'dm-sp1', date: now - 40 * DAY, items: [
+          { pid: 'dm-p1', name: products[0].name, qty: 20, cost: 135 },
+          { pid: 'dm-p3', name: products[2].name, qty: 10, cost: 250 }
+        ]},
+        { id: 'dm-pi2', co: co1, sid: 'dm-sp1', date: now - 8 * DAY, items: [
+          { pid: 'dm-p1', name: products[0].name, qty: 15, cost: 160 },
+          { pid: 'dm-p3', name: products[2].name, qty: 8, cost: 280 }
+        ]},
+        { id: 'dm-pi3', co: co1, sid: 'dm-sp2', date: now - 18 * DAY, items: [
+          { pid: 'dm-p4', name: products[3].name, qty: 50, cost: 9 },
+          { pid: 'dm-p5', name: products[4].name, qty: 40, cost: 20 }
+        ]},
+        { id: 'dm-pi4', co: co1, sid: 'dm-sp2', date: now - 3 * DAY, items: [
+          { pid: 'dm-p4', name: products[3].name, qty: 40, cost: 12 }
+        ]}
+      ];
+
       S.shop = 'Magd ERP (تجريبي)';
       S.ownerPhone = '01000000001';
       S.goal = 45000;
@@ -139,8 +210,14 @@
       S.expenses = expenses;
       S.pay = pay;
       S.dbt = dbt;
+      S.ep = ep; S.epd = epd; S.epp = epp;
+      S.sp = sp; S.sl = sl; S.pinv = pinv;
       S.wallets = wallets;
-      S.log = [{ id: 'dm-l1', t: now, x: 'تم تحميل بيانات تجريبية للاستكشاف (v2.0.0)' }];
+      S.log = [
+        { id: 'dm-l1', t: now, x: 'تم تحميل بيانات تجريبية للاستكشاف (v2.1.0)', u: 'المالك' },
+        { id: 'dm-l2', t: now - 2 * DAY, x: 'تعديل فاتورة بيع', u: 'سارة' },
+        { id: 'dm-l3', t: now - 3 * DAY, x: 'مرتجع: سماعة بلوتوث TWS', u: 'سارة' }
+      ];
       localStorage.setItem(DEMO_FLAG, '1');
       if (typeof save === 'function') save();
       if (typeof render === 'function') render();

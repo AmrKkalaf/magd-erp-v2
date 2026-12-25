@@ -1,5 +1,5 @@
 ﻿/* ============================================================
-   Magd ERP v2.0.0 — magd-dash.js
+   Magd ERP v2.1.0 — magd-dash.js
    مجموعة 1: داشبورد مؤشرات سريعة + رسومات + تنبيهات قابلة للتنفيذ.
    - لا يغيّر بيانات. يقرأ S فقط ويضيف قسمًا أسفل لوحة المتابعة.
    - يعمل عبر window.dashExtra (يستدعيه dash() بعد الرسم).
@@ -12,7 +12,7 @@
   var CHARTS = [];
 
   function n(x) { var v = +x; return isFinite(v) ? v : 0; }
-  function ar(x) { try { return (Math.round(n(x) * 100) / 100).toLocaleString('ar-EG'); } catch (e) { return String(Math.round(n(x))); } }
+  function ar(x) { try { return (Math.round(n(x) * 100) / 100).toLocaleString('en-US'); } catch (e) { return String(Math.round(n(x))); } }
   function money(x) { try { return fmt(x); } catch (e) { return ar(x) + ' ج'; } }
   function pct(x) { return ar(Math.round(n(x) * 10) / 10) + '%'; }
   function esc2(s) { try { return esc(s); } catch (e) { return String(s == null ? '' : s); } }
@@ -193,7 +193,7 @@
       '<div style="height:220px;position:relative"><canvas id="mdxCh4"></canvas></div></div>';
 
     var header = '<div class="card" style="margin-top:10px;background:linear-gradient(135deg,rgba(37,99,235,.06),rgba(15,118,110,.06))">' +
-      '<div class="row" style="justify-content:space-between;align-items:center"><b>📊 مؤشرات الربح السريعة (v2.0.0)</b><span class="mut" style="font-size:12px">' + esc2(R.label) + (R.pa == null ? '' : ' · مقارنة بـ ' + esc2(R.prev)) + '</span></div>' +
+      '<div class="row" style="justify-content:space-between;align-items:center"><b>📊 مؤشرات الربح السريعة (v2.1.0)</b><span class="mut" style="font-size:12px">' + esc2(R.label) + (R.pa == null ? '' : ' · مقارنة بـ ' + esc2(R.prev)) + '</span></div>' +
       '<div class="mut" style="font-size:12px;margin-top:4px">أرقام تساعدك تاخد قرار: تبيع إزاي، تشتري إيه، وتسيّل الراكد إمتى.</div>' +
       '</div>';
 

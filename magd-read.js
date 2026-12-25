@@ -1,5 +1,5 @@
 /* ============================================================
-   Magd ERP v2.0.0 — magd-read.js
+   Magd ERP v2.1.0 — magd-read.js
    أساس القراءة المالية: لغة ألوان موحّدة، كارت KPI غني،
    قاموس المعادلات، شجرة تفكيك، شارة ثقة، وسجل مصدر/تحذيرات.
    قراءة فقط — لا يغيّر بيانات الأعمال.
@@ -23,7 +23,7 @@
   var LIST_OF = { rev: 'sales', cost: 'products', gross: 'products', ep: 'pt', exp: 'expenses', net: 'days', margin: 'products', recv: 'due', inv: 'dead', cash: 'pt', runway: 'expenses', roi: 'products', dso: 'due', conv: 'customers' };
 
   function n(x) { var v = +x; return isFinite(v) ? v : 0; }
-  function ar(x) { try { return (Math.round(n(x) * 100) / 100).toLocaleString('ar-EG'); } catch (e) { return String(Math.round(n(x))); } }
+  function ar(x) { try { return (Math.round(n(x) * 100) / 100).toLocaleString('en-US'); } catch (e) { return String(Math.round(n(x))); } }
   function money(x) { try { return fmt(x); } catch (e) { return ar(x) + ' ج'; } }
   function pct(x) { return ar(Math.round(n(x) * 10) / 10) + '%'; }
   function esc2(s) { try { return esc(s); } catch (e) { return String(s == null ? '' : s); } }

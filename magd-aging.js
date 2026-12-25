@@ -1,5 +1,5 @@
 ﻿/* ============================================================
-   Magd ERP v2.0.0 — magd-aging.js
+   Magd ERP v2.1.0 — magd-aging.js
    تقرير «⏳ أعمار المخزون ورأس المال المحتجز» + تكلفة البضاعة المباعة.
    - يحسب عمر المخزون من آخر بيع لكل صنف (تقديري، بدون دفعات شراء).
    - قيمة المخزون بالتكلفة، توزيع الفئات العمرية، أيام التغطية.
@@ -14,7 +14,7 @@
 
   /* ---------- أدوات ---------- */
   function num(x) { var v = +x; return isFinite(v) ? v : 0; }
-  function ar(n) { try { return (Math.round(n * 100) / 100).toLocaleString('ar-EG'); } catch (e) { return String(n); } }
+  function ar(n) { try { return (Math.round(n * 100) / 100).toLocaleString('en-US'); } catch (e) { return String(n); } }
   function money(n) { try { return fmt(n); } catch (e) { return ar(n) + ' ج'; } }
   function pct(n) { return ar(Math.round(n * 10) / 10) + '%'; }
   function esc2(s) { try { return esc(s); } catch (e) { return String(s == null ? '' : s); } }
@@ -189,7 +189,7 @@
     }).join('');
 
     return '<div class="card">' +
-      '<div class="row" style="justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px"><b>⏳ أعمار المخزون ورأس المال المحتجز</b><span class="mut" style="font-size:12px">Magd ERP v2.0.0</span></div>' +
+      '<div class="row" style="justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px"><b>⏳ أعمار المخزون ورأس المال المحتجز</b><span class="mut" style="font-size:12px">Magd ERP v2.1.0</span></div>' +
       '<div class="mut" style="font-size:12px;margin-top:4px">تقدير عمر المخزون من آخر عملية بيع لكل صنف (لأن النظام لا يسجّل دفعات شراء منفصلة). يساعدك تعرف فلوسك واقفة فين.</div>' +
       '<div class="row" style="gap:14px;margin-top:12px;flex-wrap:wrap">' +
       '<div style="flex:1;min-width:150px"><div class="mut" style="font-size:12px">المخزون بالتكلفة</div><div style="font-size:22px;font-weight:800">' + money(A.totalValue) + '</div></div>' +

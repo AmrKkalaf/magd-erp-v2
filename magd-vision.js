@@ -16,7 +16,7 @@
   var PAL = ['#0f766e', '#2563eb', '#f59e0b', '#8b5cf6', '#ef4444', '#06b6d4', '#84cc16', '#f97316'];
 
   function n(x) { var v = +x; return isFinite(v) ? v : 0; }
-  function ar(x) { try { return (Math.round(n(x) * 100) / 100).toLocaleString('ar-EG'); } catch (e) { return String(Math.round(n(x))); } }
+  function ar(x) { try { return (Math.round(n(x) * 100) / 100).toLocaleString('en-US'); } catch (e) { return String(Math.round(n(x))); } }
   function money(x) { try { return fmt(x); } catch (e) { return ar(x) + ' ج'; } }
   function pct(x) { return ar(Math.round(n(x) * 10) / 10) + '%'; }
   function esc2(s) { try { return esc(s); } catch (e) { return String(s == null ? '' : s); } }
@@ -178,10 +178,10 @@
       expenses: rows(exps, function (x) { return x.cat || x.note || 'مصروف'; }, function (x) { return dt(x.date || x.d) + ' · ' + coName(recCo(x)); }, function (x) { return -n(x.amt); }, function (x) { return 'rec:e:' + x.__id; }),
       products: rows(products, function (x) { return x.name; }, function (x) { return 'ربح ' + money(x.profit) + ' · هامش ' + pct(x.margin); }, function (x) { return x.profit; }, function (x) { return 'product:' + x.key; }),
       customers: rows(customers, function (x) { return x.name; }, function (x) { return x.n + ' عملية · آخر نشاط ' + dt(x.last); }, function (x) { return x.profit; }, function (x) { return 'customer:' + x.key; }),
-      low: rows(low, function (x) { return x.name || x.id; }, function (x) { return 'الحد الأدنى ' + ar(n(x.min || 5)); }, function (x) { return n(x.qty != null ? x.qty : x.stock); }, null),
+      low: low.map(function (x) { var q = n(x.qty != null ? x.qty : x.stock); return { label: x.name || x.id, sub: 'الحد الأدنى ' + ar(n(x.min || 5)), val: q, valTxt: ar(q) + ' قطعة', vd: '' }; }),
       dead: rows(dead, function (x) { return x.name || x.id; }, function (x) { return 'لا مبيعات في الفترة'; }, function (x) { return n(x.qty != null ? x.qty : x.stock) * n(x.cost || x.price || 0); }, null),
       due: rows(dueRows, function (x) { return x.name; }, function (x) { return 'استحقاق ' + dt(x.due); }, function (x) { return x.val; }, function (x) { return 'customer:p:' + x.id; }),
-      alerts: alerts.map(function (x) { return { label: '[' + x.t + '] ' + x.v, sub: x.d, val: x.p, vd: x.vd }; }),
+      alerts: alerts.map(function (x) { return { label: '[' + x.t + '] ' + x.v, sub: x.d, val: x.p, valTxt: 'أولوية ' + x.p, vd: x.vd }; }),
       days: days.map(function (d, i) { return { label: d.label, sub: 'مبيعات ' + money(series.rev[i]) + ' · مصروف ' + money(series.exp[i]), val: series.profit[i], vd: 'day:' + d.ts }; }),
       unattributed: sales.concat(pts, exps, prod).filter(function (x) { return x && !x.co; }).map(function (x) { return { label: x.name || x.cat || x.prov || 'سجل', sub: (x.date || x.d ? dt(x.date || x.d) : 'صنف') + ' · بدون معرّف شركة', val: n(x.amt) || n(x.qty) * n(x.price) || 0, vd: '' }; }),
       missingcost: prod.filter(function (x) { return !(n(x.cost) > 0); }).map(function (x) { return { label: x.name || x.id || 'صنف', sub: 'التكلفة مفقودة أو صفر — الربح المعتبر غير مؤكد', val: n(x.qty != null ? x.qty : x.stock) * n(x.price), vd: '' }; })
@@ -298,7 +298,7 @@
     var arr = (rows || []).slice(0, limit || 8);
     if (!arr.length) return '<div class="mut" style="padding:8px 0">📭 لا توجد بيانات</div>';
     return '<div class="tw"><table><thead><tr><th>البند</th><th>التفاصيل</th><th style="text-align:left">القيمة</th></tr></thead><tbody>' + arr.map(function (r) {
-      return '<tr ' + (r.vd ? 'data-vd="' + esc2(r.vd) + '" style="cursor:pointer"' : '') + ' data-text="' + esc2(r.label + ' ' + r.sub) + '"><td><b style="font-size:12px">' + esc2(r.label) + '</b></td><td class="mut" style="font-size:11px">' + esc2(r.sub) + '</td><td style="text-align:left">' + num(money(r.val), r.vd ? r.vd + '' : null) + '</td></tr>';
+      return '<tr ' + (r.vd ? 'data-vd="' + esc2(r.vd) + '" style="cursor:pointer"' : '') + ' data-text="' + esc2(r.label + ' ' + r.sub) + '"><td><b style="font-size:12px">' + esc2(r.label) + '</b></td><td class="mut" style="font-size:11px">' + esc2(r.sub) + '</td><td style="text-align:left">' + num(r.valTxt || money(r.val), r.vd ? r.vd + '' : null) + '</td></tr>';
     }).join('') + '</tbody></table></div>' + ((rows || []).length > arr.length ? '<button class="btn g sm" style="margin-top:8px" data-vd="list:' + esc2(title) + '">عرض كل البيانات (' + ar(rows.length) + ')</button>' : '');
   }
   var CHART = {
@@ -496,7 +496,7 @@
     }).join('');
   }
   function rowsHtml(rows) { return '<div class="tw"><table><thead><tr><th>البند</th><th>التفاصيل</th><th style="text-align:left">القيمة</th></tr></thead><tbody>' + rows.map(function (r) {
-    return '<tr data-text="' + esc2(r.label + ' ' + r.sub) + '" ' + (r.vd ? 'data-vd="' + esc2(r.vd) + '" style="cursor:pointer"' : '') + '><td><b style="font-size:12px">' + esc2(r.label) + '</b></td><td class="mut" style="font-size:11px">' + esc2(r.sub) + '</td><td style="text-align:left">' + num(money(r.val), r.vd) + '</td></tr>';
+    return '<tr data-text="' + esc2(r.label + ' ' + r.sub) + '" ' + (r.vd ? 'data-vd="' + esc2(r.vd) + '" style="cursor:pointer"' : '') + '><td><b style="font-size:12px">' + esc2(r.label) + '</b></td><td class="mut" style="font-size:11px">' + esc2(r.sub) + '</td><td style="text-align:left">' + num(r.valTxt || money(r.val), r.vd) + '</td></tr>';
   }).join('') + '</tbody></table></div>'; }
 
   function metricHTML(key) {

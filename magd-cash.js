@@ -1,5 +1,5 @@
 ﻿/* ============================================================
-   Magd ERP v2.0.0 — magd-cash.js
+   Magd ERP v2.1.0 — magd-cash.js
    مجموعة: تقرير السيولة والتدفق النقدي + توقّع نفاد المخزون.
    قراءة فقط — لا يغيّر البيانات ولا صيغة التخزين.
    ============================================================ */
@@ -10,7 +10,7 @@
   var DAY = 86400000;
   var RANGE = 30;
   function n(x) { var v = +x; return isFinite(v) ? v : 0; }
-  function ar(x) { try { return (Math.round(n(x) * 100) / 100).toLocaleString('ar-EG'); } catch (e) { return String(Math.round(n(x))); } }
+  function ar(x) { try { return (Math.round(n(x) * 100) / 100).toLocaleString('en-US'); } catch (e) { return String(Math.round(n(x))); } }
   function money(x) { try { return fmt(x); } catch (e) { return ar(x) + ' ج'; } }
   function pct(x) { return ar(Math.round(n(x) * 10) / 10) + '%'; }
   function esc2(s) { try { return esc(s); } catch (e) { return String(s == null ? '' : s); } }
@@ -182,7 +182,7 @@
       return '<button class="btn ' + (RANGE === v ? '' : 'g') + ' sm" id="flow' + v + '">' + label + '</button>';
     };
     return '<div class="card"><div class="row" style="justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px">' +
-      '<b>💰 تقرير السيولة والتدفق النقدي</b><span class="mut" style="font-size:12px">Magd ERP v2.0.0</span></div>' +
+      '<b>💰 تقرير السيولة والتدفق النقدي</b><span class="mut" style="font-size:12px">Magd ERP v2.1.0</span></div>' +
       '<div class="mut" style="font-size:12px;margin-top:4px">إيه اللي دخل وإيه اللي خرج، وتوقّع الأصناف اللي هتخلص قبل ما تطلبها.</div>' +
       '<div class="full" style="margin-top:10px">' + rangeBtn(7, 'آخر 7 أيام') + rangeBtn(30, 'آخر 30 يوم') + rangeBtn(90, 'آخر 90 يوم') + '</div></div>' +
       '<div class="kpi2">' +

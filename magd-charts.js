@@ -1,5 +1,5 @@
 /* ============================================================
-   Magd ERP v2.0.0 — magd-charts.js
+   Magd ERP v2.1.0 — magd-charts.js
    موجة 2: رسوم تحليلية متقدمة (Pareto/RFM/Run-rate/شذوذ/Small multiples/Sankey/Cohort).
    قراءة فقط — لا يغيّر بيانات الأعمال.
    ============================================================ */
@@ -8,7 +8,7 @@
   if (typeof S === 'undefined') return;
   var DAY = 86400000;
   function n(x) { var v = +x; return isFinite(v) ? v : 0; }
-  function ar(x) { try { return (Math.round(n(x) * 100) / 100).toLocaleString('ar-EG'); } catch (e) { return String(Math.round(n(x))); } }
+  function ar(x) { try { return (Math.round(n(x) * 100) / 100).toLocaleString('en-US'); } catch (e) { return String(Math.round(n(x))); } }
   function money(x) { try { return fmt(x); } catch (e) { return ar(x) + ' ج'; } }
   function pct(x) { return ar(Math.round(n(x) * 10) / 10) + '%'; }
   function esc2(s) { try { return esc(s); } catch (e) { return String(s == null ? '' : s); } }

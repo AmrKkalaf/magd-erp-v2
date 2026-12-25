@@ -9,7 +9,7 @@
 
   var DAY = 86400000;
   function n(x) { var v = +x; return isFinite(v) ? v : 0; }
-  function ar(x) { try { return (Math.round(n(x) * 100) / 100).toLocaleString('ar-EG'); } catch (e) { return String(Math.round(n(x))); } }
+  function ar(x) { try { return (Math.round(n(x) * 100) / 100).toLocaleString('en-US'); } catch (e) { return String(Math.round(n(x))); } }
   function money(x) { try { return fmt(x); } catch (e) { return ar(x) + ' ج'; } }
   function pct(x) { return ar(Math.round(n(x) * 10) / 10) + '%'; }
   function esc2(s) { try { return esc(s); } catch (e) { return String(s == null ? '' : s); } }
@@ -127,7 +127,7 @@
   }
 
   function plan30() {
-    return '<div class="card"><b>🗓️ خطة 30 يوم لزيادة الربح (ملابس بنات)</b>' +
+    return '<div class="card"><b>🗓️ خطة 30 يوم لزيادة الربح</b>' +
       '<ol style="font-size:13px;margin:8px 0 0;padding-inline-start:18px;line-height:1.9">' +
       '<li><b>أسبوع 1 — قياس:</b> سجّل AOV وUPT والهامش. تأكد إن كل قطعة عليها باركود وسعر واضح.</li>' +
       '<li><b>أسبوع 2 — رفع السلة:</b> اعرض “قطعة مكملة” لكل فاتورة + جهّز 5 لوكات باقة (خصم بسيط على الباقة فقط).</li>' +

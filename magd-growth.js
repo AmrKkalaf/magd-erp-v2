@@ -1,5 +1,5 @@
 ﻿/* ============================================================
-   Magd ERP v2.0.0 — magd-growth.js
+   Magd ERP v2.1.0 — magd-growth.js
    مركز النمو والتحليل (50 اقتراح/مؤشر تنفيذي).
    قراءة فقط للبيانات + حفظ إعدادات أهداف بسيطة داخل S.mgdGrowthCfg.
    ============================================================ */
@@ -9,7 +9,7 @@
   var DAY=86400000, RANGE=30;
   function n(x){var v=+x;return isFinite(v)?v:0}
   function r2(x){return Math.round((n(x)+Number.EPSILON)*100)/100}
-  function ar(x){try{return (Math.round(n(x)*100)/100).toLocaleString('ar-EG')}catch(e){return String(Math.round(n(x)))}}
+  function ar(x){try{return (Math.round(n(x)*100)/100).toLocaleString('en-US')}catch(e){return String(Math.round(n(x)))}}
   function money(x){try{return fmt(x)}catch(e){return ar(x)+' ج'}}
   function pct(x){return ar(Math.round(n(x)*10)/10)+'%'}
   function esc2(s){try{return esc(s)}catch(e){return String(s==null?'':s)}}
@@ -133,7 +133,7 @@
 
     var html='';
     html += '<div class="card" style="background:linear-gradient(135deg,rgba(15,118,110,.10),rgba(37,99,235,.06));border:1px solid rgba(15,118,110,.15)">';
-    html += '<div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><div><b style="font-size:18px">🚀 مركز النمو والتحليل (50 قرار)</b><div class="mut" style="font-size:12px;margin-top:4px">تنفيذي + مالي + مخزون + عملاء + توسع — مبني على بياناتك الحالية.</div></div><span class="mut" style="font-size:12px">Magd ERP v2.0.0</span></div>';
+    html += '<div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><div><b style="font-size:18px">🚀 مركز النمو والتحليل (50 قرار)</b><div class="mut" style="font-size:12px;margin-top:4px">تنفيذي + مالي + مخزون + عملاء + توسع — مبني على بياناتك الحالية.</div></div><span class="mut" style="font-size:12px">Magd ERP v2.1.0</span></div>';
     html += '<div class="full" style="margin-top:10px;display:flex;gap:6px;flex-wrap:wrap">' + [7,30,90,0].map(function(v){var lbl=v===0?'الكل':'آخر '+v+' يوم'; return '<button class="btn '+(RANGE===v?'':'g')+' sm" id="grR'+v+'">'+lbl+'</button>';}).join('') + '<button class="btn g sm" id="grCsv">⬇️ CSV</button></div>';
     html += '<div class="kpi2" style="margin-top:10px">';
     html += kpi('صافي الفترة', money(net), (net>=revPrev?'▲ أفضل من الفترة السابقة':'▼ أقل من الفترة السابقة'), net>=0?'#10b981':'#ef4444');

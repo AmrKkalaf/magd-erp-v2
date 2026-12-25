@@ -1,5 +1,5 @@
 /* ============================================================
-   Magd ERP v2.0.0 — magd-pro.js
+   Magd ERP v2.1.0 — magd-pro.js
    موجات 3-5: بحث/مقارنة/What-if/سجل قرارات/ملخص تنفيذي/مصفوفة شركات/طباعة.
    قراءة فقط لبيانات الأعمال. الإعدادات المحلية فقط في localStorage.
    ============================================================ */
@@ -9,7 +9,7 @@
   var DAY = 86400000;
   var K = 'mdx_pro_cfg_v1';
   function n(x) { var v = +x; return isFinite(v) ? v : 0; }
-  function ar(x) { try { return (Math.round(n(x) * 100) / 100).toLocaleString('ar-EG'); } catch (e) { return String(Math.round(n(x))); } }
+  function ar(x) { try { return (Math.round(n(x) * 100) / 100).toLocaleString('en-US'); } catch (e) { return String(Math.round(n(x))); } }
   function money(x) { try { return fmt(x); } catch (e) { return ar(x) + ' ج'; } }
   function pct(x) { return ar(Math.round(n(x) * 10) / 10) + '%'; }
   function esc2(s) { try { return esc(s); } catch (e) { return String(s == null ? '' : s); } }

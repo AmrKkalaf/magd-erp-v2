@@ -1,5 +1,5 @@
 ﻿/* ============================================================
-   Magd ERP v2.0.0 — magd-epay.js
+   Magd ERP v2.1.0 — magd-epay.js
    لوحة CFO لعملاء الدفع الإلكتروني (20 تحليل).
    قراءة فقط — لا يغيّر البيانات.
    ============================================================ */
@@ -11,7 +11,7 @@
   var RANGE = 30; // 7/30/90/0(all)
   function n(x) { var v = +x; return isFinite(v) ? v : 0; }
   function r2(x) { return Math.round((n(x) + Number.EPSILON) * 100) / 100; }
-  function ar(x) { try { return (Math.round(n(x) * 100) / 100).toLocaleString('ar-EG'); } catch (e) { return String(Math.round(n(x))); } }
+  function ar(x) { try { return (Math.round(n(x) * 100) / 100).toLocaleString('en-US'); } catch (e) { return String(Math.round(n(x))); } }
   function money(x) { try { return fmt(x); } catch (e) { return ar(x) + ' ج'; } }
   function pct(x) { return ar(Math.round(n(x) * 10) / 10) + '%'; }
   function esc2(s) { try { return esc(s); } catch (e) { return String(s == null ? '' : s); } }
@@ -251,7 +251,7 @@
     html += '<div class="card" style="background:linear-gradient(135deg,rgba(15,118,110,.10),rgba(37,99,235,.06));border:1px solid rgba(15,118,110,.15)">' +
       '<div class="row" style="justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">' +
       '<div><b style="font-size:18px">📊 لوحة CFO لعملاء الدفع الإلكتروني</b><div class="mut" style="font-size:12px;margin-top:4px">20 تحليل بصري — مين بيربحك، مين بيخسرك، ومين ماسك فلوسك (تحويل/سحب/إيداع/فواتير).</div></div>' +
-      '<span class="mut" style="font-size:12px">Magd ERP v2.0.0</span></div>' +
+      '<span class="mut" style="font-size:12px">Magd ERP v2.1.0</span></div>' +
       '<div class="full" style="margin-top:10px;display:flex;gap:6px;flex-wrap:wrap">' +
       [7,30,90,0].map(function (v) { var lbl = v === 0 ? 'الكل' : 'آخر ' + v + ' يوم'; return '<button class="btn ' + (RANGE === v ? '' : 'g') + ' sm" id="epR' + v + '">' + lbl + '</button>'; }).join('') +
       '<button class="btn g sm" id="epCsv">⬇️ CSV</button></div></div>';

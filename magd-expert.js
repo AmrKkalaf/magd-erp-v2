@@ -1,5 +1,5 @@
 ﻿/* ============================================================
-   Magd ERP v2.0.0 — magd-expert.js
+   Magd ERP v2.1.0 — magd-expert.js
    وحدة "التفكير المالي/Tشغيلي" — 35 فكرة decision-grade.
    قراءة فقط + حفظ افتراضات محلية في S.mgdExpertCfg.
    ============================================================ */
@@ -9,7 +9,7 @@ if(typeof S==='undefined'||typeof TL2==='undefined') return;
 var DAY=86400000,RANGE=30;
 function n(x){var v=+x;return isFinite(v)?v:0}
 function r2(x){return Math.round((n(x)+Number.EPSILON)*100)/100}
-function ar(x){try{return (Math.round(n(x)*100)/100).toLocaleString('ar-EG')}catch(e){return String(Math.round(n(x)))}}
+function ar(x){try{return (Math.round(n(x)*100)/100).toLocaleString('en-US')}catch(e){return String(Math.round(n(x)))}}
 function money(x){try{return fmt(x)}catch(e){return ar(x)+' ج'}}
 function pct(x){return ar(Math.round(n(x)*10)/10)+'%'}
 function esc2(s){try{return esc(s)}catch(e){return String(s==null?'':s)}}
@@ -156,7 +156,7 @@ function build(){
 
  var html='';
  html+='<div class="card" style="background:linear-gradient(135deg,rgba(15,118,110,.10),rgba(37,99,235,.06));border:1px solid rgba(15,118,110,.15)">';
- html+='<div class="row" style="justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px"><div><b style="font-size:18px">🧠 العقل المالي والتشغيلي (35 قرار)</b><div class="mut" style="font-size:12px;margin-top:4px">مش عارض بيانات… ده ترتيب أولويات بمنطق CFO/مدير تشغيل.</div></div><span class="mut" style="font-size:12px">Magd ERP v2.0.0</span></div>';
+ html+='<div class="row" style="justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px"><div><b style="font-size:18px">🧠 العقل المالي والتشغيلي (35 قرار)</b><div class="mut" style="font-size:12px;margin-top:4px">مش عارض بيانات… ده ترتيب أولويات بمنطق CFO/مدير تشغيل.</div></div><span class="mut" style="font-size:12px">Magd ERP v2.1.0</span></div>';
  html+='<div class="full" style="margin-top:10px;display:flex;gap:6px;flex-wrap:wrap">'+[7,30,90,0].map(function(v){var l=v===0?'الكل':'آخر '+v+' يوم';return '<button class="btn '+(RANGE===v?'':'g')+' sm" id="exR'+v+'">'+l+'</button>'}).join('')+'<button class="btn g sm" id="exCsv">⬇️ CSV</button></div>';
  html+='<div class="kpi2" style="margin-top:10px">';
  html+=kpi('العائد على رأس المال',wc>0?pct(net/wc*100):'—','ربح ÷ (مخزون+مستحقات−موردين)',net>0?'#10b981':'#ef4444');
