@@ -218,7 +218,46 @@ test('magd-analytics.js is cached in sw.js and all 8 analytics engines compute a
 test('magd-profit.js no longer hardcodes ملابس بنات and exposes cogs30', () => {
   const pf = fs.readFileSync(path.join(root, 'magd-profit.js'), 'utf8');
   assert.ok(!pf.includes('ملابس بنات'), 'hardcoded ملابس بنات still in magd-profit.js');
-  assert.ok(pf.includes('cogs30:cogs30'), 'cogs30 missing from monthMetrics return');
+  assert.ok(/cogs30:\s*(r2\()?cogs30/.test(pf), 'cogs30 missing from calcMetrics return');
+  assert.ok(pf.includes('جسر الربح') && pf.includes('لو رفعت السعر'), 'Profit Bridge or Price Uplift missing');
+});
+
+test('v2.2.0 Phase 1/2/3 upgrades present and clean', () => {
+  assert.ok(sw.includes("'./magd-daily.js'"), 'magd-daily.js missing from sw.js CORE');
+  const ep = fs.readFileSync(path.join(root, 'magd-epay.js'), 'utf8');
+  assert.ok(ep.includes('data-eptab') && ep.includes('lowFeePct') && ep.includes('netAfterShortage'), 'epay upgrades missing');
+  const ca = fs.readFileSync(path.join(root, 'magd-cash.js'), 'utf8');
+  assert.ok(ca.includes('Runway') && ca.includes('stress14') && ca.includes('flOrderWa'), 'cash upgrades missing');
+  const ag = fs.readFileSync(path.join(root, 'magd-aging.js'), 'utf8');
+  assert.ok(ag.includes("k = 'new'") && ag.includes('ageChBar'), 'aging new-item fix or chart missing');
+  const da = fs.readFileSync(path.join(root, 'magd-dash.js'), 'utf8');
+  assert.ok(!da.includes('للملابس'), 'hardcoded للملابس still in magd-dash.js');
+  assert.ok(!html.includes("function money(n){ return (Number(n)||0).toLocaleString('ar-EG'"), 'kdb money still uses ar-EG');
+  assert.ok(!html.includes("function fx(v){try{if(typeof fmt==='function')return fmt(v);}catch(e){}return r2(v).toLocaleString('ar-EG'"), 'fx still uses ar-EG');
+  assert.ok(html.includes('window.mdxScopeAll(renderKdb)'), 'renderKdb not scoped via mdxScopeAll');
+  const dl = fs.readFileSync(path.join(root, 'magd-daily.js'), 'utf8');
+  const now = Date.now();
+  const ctx = {
+    window: { MDX: { shiftSummary: () => ({ expectedCash: 1000 }) } },
+    S: {
+      shop: 'T', ownerPhone: '01012345678', br: [{ id: 'main', name: 'Main' }],
+      products: [{ id: 'p1', name: 'Item', stock: 1, min: 3, cost: 50 }],
+      sales: [
+        { id: 's1', qty: 2, price: 200, cost: 100, date: now - 1000, u: 'Ali', br: 'main' },
+        { id: 's2', qty: -1, price: 100, cost: 50, date: now - 1000, r: true, u: 'Ali', br: 'main' }
+      ],
+      pt: [], expenses: [], mgdDailyCfg: { empTarget: 1000, commPct: 5, retPenalty: 2 }
+    },
+    TL2: [], toolBody: () => '', toolCtl: () => '', console, Date, Math, Object, Array, Number, String, isFinite,
+    fmt: (x) => `${x} ج`, esc: (x) => String(x)
+  };
+  ctx.window.mdxDaily = undefined;
+  vm.runInNewContext(dl, ctx);
+  const d = ctx.window.mdxDaily.calcDaily();
+  assert.equal(d.expectedDrawer, 1000);
+  assert.equal(d.branches.length, 1);
+  assert.equal(d.cashiers[0].netRev, 300);
+  assert.equal(d.cashiers[0].commission, 13); // 300*5% - 100*2% = 15 - 2 = 13
 });
 
 console.log(`\nSummary: ${passed} passed, ${failed} failed`);

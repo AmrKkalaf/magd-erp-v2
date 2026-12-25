@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Magd ERP v2.1.0</title>
+<title>Magd ERP v2.2.0</title>
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://apis.google.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://*.googleapis.com https://generativelanguage.googleapis.com https://*.google.com https://*.firebaseio.com wss://*.firebaseio.com https://*.firebaseapp.com https://*.workers.dev https://*.cloudfunctions.net; frame-src https://*.firebaseapp.com; worker-src 'self'; manifest-src 'self'; media-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
@@ -187,7 +187,7 @@ nav button span{font-size:20px;line-height:1.1}nav button small{font-size:11px;f
 #dashExtraCard .card{border-radius:16px;box-shadow:0 1px 3px rgba(0,0,0,.04)}
 #dashExtraCard table th{font-size:11px;color:#64748b}
 #dashExtraCard .chip{font-size:12px;padding:6px 10px}
-/* === v2.1.0 UI Polish: Clean Header, Scrollbar-free Nav, Mobile Spacing === */
+/* === v2.2.0 UI Polish: Clean Header, Scrollbar-free Nav, Mobile Spacing === */
 body{padding-bottom:58px}
 .wrap{max-width:1180px;margin:0 auto;padding:10px 14px}
 .top{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:2px 0 6px}
@@ -218,7 +218,7 @@ nav#nav button:hover{border-color:var(--pri)}
 </head>
 <body>
 <div class="wrap">
-<div class="top"><h1>🛍️ Magd ERP <small style="font-size:10px;font-weight:400;opacity:.65;vertical-align:middle">v2.1.0</small></h1><div id="hb"></div></div>
+<div class="top"><h1>🛍️ Magd ERP <small style="font-size:10px;font-weight:400;opacity:.65;vertical-align:middle">v2.2.0</small></h1><div id="hb"></div></div>
 <nav id="nav"></nav>
 <div id="view"></div>
 </div>
@@ -334,7 +334,7 @@ function shopFor(x){
 }
 function shopNameFor(x){var c=shopFor(x);return (c&&c.name)||S.shop||'Magd ERP';}
 function shopPhoneFor(x){var c=shopFor(x);return (c&&c.phone)||'';}
-function fmtWith(v,x){var c=shopFor(x);v=Number(v);if(!isFinite(v))v=0;return ((Math.round(v*100)/100)||0).toLocaleString('ar-EG')+' '+((c&&c.cur)||'ج');}
+function fmtWith(v,x){var c=shopFor(x);v=Number(v);if(!isFinite(v))v=0;return ((Math.round(v*100)/100)||0).toLocaleString('en-US',{maximumFractionDigits:2})+' '+((c&&c.cur)||'ج');}
 const debt=id=>S.sales.filter(s=>s.cid===id&&s.credit).reduce((a,s)=>a+s.qty*s.price,0)-S.pay.filter(x=>x.cid===id).reduce((a,x)=>a+x.amt,0)+S.dbt.filter(x=>x.cid===id).reduce((a,x)=>a+x.amt,0);
 const cn=id=>(S.customers.find(c=>c.id===id)||{}).name||'-';
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -449,7 +449,7 @@ function render(){
 if(!['dash','prod','sale','cust','ca','exp','pay','pl','cc','inv','sup','ops','tools','epd','pe','pdb','kdb'].includes(tab)||!tabOK(tab))tab='pdb';
 nav();
 try{if(typeof window.mdxRenderCoBar==='function')window.mdxRenderCoBar();}catch(e){}
-if(tab==='kdb'){ try{renderKdb();}catch(e){const _v=$('view'); if(_v)_v.innerHTML='<div class="card bad">خطأ في داشبورد KPI: '+esc(e.message||e)+'</div>'; console.error(e);} return; }
+if(tab==='kdb'){ try{if(window.mdxScopeAll){window.mdxScopeAll(renderKdb);}else{renderKdb();}}catch(e){const _v=$('view'); if(_v)_v.innerHTML='<div class="card bad">خطأ في داشبورد KPI: '+esc(e.message||e)+'</div>'; console.error(e);} return; }
 if(tab==='pdb'){
   if(typeof window.mdxDashboard==='function'){window.mdxDashboard();}
   else{const _v=$('view');if(_v)_v.innerHTML='<div class="card"><div class="empty">⏳ جاري تحميل لوحة التحكم…</div></div>';}
@@ -3368,7 +3368,7 @@ function mergeRecs(K,remote,keepLocalOnly){
     if(!l){map[r.id]=r;out.push(r);return}
     if(ts(r)>ts(l)){map[r.id]=r;out.push(r)}else out.push(l);
   });
-  /* إصلاح حرج v2.1.0: الاحتفاظ بكل السجلات المحلية غير الموجودة في النسخة السحابية */
+  /* إصلاح حرج v2.2.0: الاحتفاظ بكل السجلات المحلية غير الموجودة في النسخة السحابية */
   if(keepLocalOnly!==false){
     loc.forEach(l=>{if(l&&l.id&&!seen[l.id])out.push(l)});
   }
@@ -3530,7 +3530,7 @@ else if(!(await PW.verify(a,S.pw))){$('pe').textContent='كلمة السر غي�
 setRem(+$('prm').value||0);o.remove();bump();render()};
 o.addEventListener('keydown',e=>{if(e.key==='Enter')$('pok').click()})}
 addEventListener('storage',e=>{if(e.key===K&&e.newValue){try{const o=cleanState(JSON.parse(e.newValue));if(o){S=o;if(!$('ov')&&!document.activeElement.matches('input,select'))render()}}catch(_){}}});
-setInterval(()=>{if((tab==='dash'||tab==='pl'||tab==='cc')&&!$('ov')&&!document.querySelector('details[open]')&&!(document.activeElement&&document.activeElement.matches&&document.activeElement.matches('input,select,textarea')))render()},15000);
+let _lastFp='';setInterval(()=>{try{if((tab==='dash'||tab==='pl'||tab==='cc')&&!$('ov')&&!document.querySelector('details[open]')&&!(document.activeElement&&document.activeElement.matches&&document.activeElement.matches('input,select,textarea'))){const fp=[S.savedAt||0,(S.sales||[]).length,(S.pt||[]).length,(S.expenses||[]).length,(S.products||[]).length].join('|');if(fp!==_lastFp){_lastFp=fp;render()}}}catch(_e){}},15000);
 CU=S.users.length?sessGet():null;if(CU)UN=(CU.role==='owner'||CU.role==='manager');tab=(vt()[0]||[['sale']])[0][0];render();if(S.users.length&&!CU)askLogin();else if(S.emps.length&&!UN)askEmp();setTimeout(cldBoot,1500);setTimeout(syncBoot,900);
 /* شبكة أمان: لا نترك المستخدم أمام شاشة بيضاء عند خطأ غير متوقع */
 (function(){
@@ -4787,7 +4787,7 @@ function epCash(pid,opt){
 <script>
 /* ===== تثبيت التطبيق (PWA) ===== */
 if("serviceWorker" in navigator&&/^https?:$/i.test(location.protocol)){
-  navigator.serviceWorker.register("./sw.js?v=2100").catch(function(){});
+  navigator.serviceWorker.register("./sw.js?v=2200").catch(function(){});
 }
 var deferredPrompt=null;
 var pwaBtn=document.getElementById("pwaBtn");
@@ -5013,7 +5013,7 @@ function $(id){return document.getElementById(id);}
 function n(v){v=Number(v);return isFinite(v)?v:0;}
 function r2(v){return Math.round(n(v)*100)/100;}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
-function fx(v){try{if(typeof fmt==='function')return fmt(v);}catch(e){}return r2(v).toLocaleString('ar-EG')+' '+(window.__mdxCur||'ج');}
+function fx(v){try{if(typeof fmt==='function')return fmt(v);}catch(e){}return r2(v).toLocaleString('en-US',{maximumFractionDigits:2})+' '+(window.__mdxCur||'ج');}
 function fmtS(v){v=n(v);var a=Math.abs(v);if(a>=1e9)return (v/1e9).toFixed(1)+'B';if(a>=1e6)return (v/1e6).toFixed(1)+'M';if(a>=1e3)return (v/1e3).toFixed(1)+'K';return String(Math.round(v));}
 function toastSafe(m){try{if(typeof toast==='function'){toast(m);return;}}catch(e){}try{console.log(m);}catch(e){}}
 function uidSafe(){try{return 'co-'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);}catch(e){return 'co-'+Math.random().toString(36).slice(2,10);}}
@@ -7225,7 +7225,7 @@ function attModal(){
   function range(F){ const N=new Date(); let s,e; if(F.per==='today'){ s=new Date(N.getFullYear(),N.getMonth(),N.getDate()).getTime(); e=s+KD; } else if(F.per==='yesterday'){ e=new Date(N.getFullYear(),N.getMonth(),N.getDate()).getTime(); s=e-KD; } else if(F.per==='week'){ e=new Date(N.getFullYear(),N.getMonth(),N.getDate()+1).getTime(); s=e-7*KD; } else if(F.per==='month'){ s=new Date(N.getFullYear(),N.getMonth(),1).getTime(); e=new Date(N.getFullYear(),N.getMonth()+1,1).getTime(); } else if(F.per==='year'){ s=new Date(N.getFullYear(),0,1).getTime(); e=new Date(N.getFullYear()+1,0,1).getTime(); } else if(F.per==='all'){ s=0; e=Date.now()+KD; } else { const from=F.from?new Date(F.from+'T00:00:00').getTime():new Date(N.getFullYear(),N.getMonth(),1).getTime(); const to=F.to?new Date(F.to+'T23:59:59').getTime():Date.now(); s=from; e=to+1; } return {s,e}; }
   function prevRange(F){ const r=range(F); const len=Math.max(KD, r.e-r.s); return {s:r.s-len, e:r.s}; }
   function inR(t,r){ t=+t||0; return t>=r.s && t<r.e; }
-  function money(n){ return (Number(n)||0).toLocaleString('ar-EG',{maximumFractionDigits:2}) + ' ج'; }
+  function money(n){ return (Number(n)||0).toLocaleString('en-US',{maximumFractionDigits:2}) + ' ج'; }
   function pct(a,b){ if(!b) return a>0?100:0; return Math.max(0, Math.min(999, (a/b)*100)); }
   function escH(s){ return String(s??'').replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]}); }
   const KSECS=[['goals','الأهداف'],['money','الفلوس والديون'],['stats','كروت الإحصائيات'],['health','صحة البيانات + المهام'],['compare','المقارنة والشارت'],['ranks','ترتيب العملاء'],['products','تحليل المنتجات/الربح'],['extras','العمولة والتوقع']];
@@ -7850,24 +7850,25 @@ function attModal(){
   try{ const _sv = window.save; if(typeof _sv==='function' && !_sv.__kdbWrapped){ const w=function(){ const r=_sv.apply(this, arguments); try{ if(typeof tab!=='undefined' && tab==='kdb' && typeof renderKdb==='function') renderKdb(); }catch(e){} return r; }; w.__kdbWrapped=true; w.__orig=_sv; window.save=w; } }catch(e){}
 })();
 </script>
-<script src="./magd-hooks.js?v=2100"></script>
-<script src="./magd-sec.js?v=2100"></script>
-<script src="./magd-health.js?v=2100"></script>
-<script src="./magd-barcode.js?v=2100"></script>
-<script src="./magd-aging.js?v=2100"></script>
-<script src="./magd-store.js?v=2100"></script>
-<script src="./magd-dash.js?v=2100"></script>
-<script src="./magd-profit.js?v=2100"></script>
-<script src="./magd-cash.js?v=2100"></script>
-<script src="./magd-epay.js?v=2100"></script>
-<script src="./magd-growth.js?v=2100"></script>
-<script src="./magd-expert.js?v=2100"></script>
-<script src="./magd-read.js?v=2100"></script>
-<script src="./magd-charts.js?v=2100"></script>
-<script src="./magd-vision.js?v=2100"></script>
-<script src="./magd-pro.js?v=2100"></script>
-<script src="./magd-scope.js?v=2100"></script>
-<script src="./magd-analytics.js?v=2100"></script>
-<script src="./magd-demo.js?v=2100"></script>
+<script src="./magd-hooks.js?v=2200"></script>
+<script src="./magd-sec.js?v=2200"></script>
+<script src="./magd-health.js?v=2200"></script>
+<script src="./magd-barcode.js?v=2200"></script>
+<script src="./magd-aging.js?v=2200"></script>
+<script src="./magd-store.js?v=2200"></script>
+<script src="./magd-dash.js?v=2200"></script>
+<script src="./magd-profit.js?v=2200"></script>
+<script src="./magd-cash.js?v=2200"></script>
+<script src="./magd-epay.js?v=2200"></script>
+<script src="./magd-growth.js?v=2200"></script>
+<script src="./magd-expert.js?v=2200"></script>
+<script src="./magd-read.js?v=2200"></script>
+<script src="./magd-charts.js?v=2200"></script>
+<script src="./magd-vision.js?v=2200"></script>
+<script src="./magd-pro.js?v=2200"></script>
+<script src="./magd-scope.js?v=2200"></script>
+<script src="./magd-analytics.js?v=2200"></script>
+<script src="./magd-demo.js?v=2200"></script>
+<script src="./magd-daily.js?v=2200"></script>
 </body>
 </html>

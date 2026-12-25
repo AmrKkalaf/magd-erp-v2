@@ -1,5 +1,5 @@
 /* ============================================================
-   Magd ERP v2.1.0 — magd-analytics.js
+   Magd ERP v2.2.0 — magd-analytics.js
    مركز التحليلات المتقدمة ومساحات القرار الأربعة:
    1) 📅 اليوم: ملخص أسبوعي واتساب + اسأل بياناتك بالعربي (محلي/Proxy) + روابط سريعة
    2) 💹 الربح والتسعير: سلة الشراء (Market Basket/Bundles) + عائد العروض والخصومات (Promo ROI) + سجل القرارات المغلق (قبل/بعد)
@@ -768,7 +768,7 @@
     var links = [
       ['vision', '📊 لوحة القيادة البصرية'], ['profit', '💹 مركز الربح'], ['flow', '💰 السيولة'],
       ['epay', '📊 CFO الدفع'], ['age', '⏳ أعمار المخزون'], ['growth', '🚀 مركز النمو 50'],
-      ['expert', '🧠 العقل المالي 35'], ['health', '🩺 صحة البيانات']
+      ['expert', '🧠 العقل المالي 35'], ['health', '🩺 صحة البيانات'], ['daily60', '⏱️ مراجعة 60 ثانية']
     ];
     return '<div class="card" style="border-right:4px solid #0f766e">' +
       '<b>📲 ملخص المالك الأسبوعي (جاهز لواتساب)</b>' +
@@ -942,7 +942,7 @@
     var h = '<div class="card" style="background:linear-gradient(135deg,rgba(15,118,110,.10),rgba(37,99,235,.06));border:1px solid rgba(15,118,110,.18)">' +
       '<div class="row" style="justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px">' +
       '<div><b style="font-size:17px">🧠 مركز التحليلات والقرارات v2.1</b><div class="mut" style="font-size:11.5px">4 مساحات قرار موحّدة: سلة الشراء · عائد العروض · أعمار الديون والمخاطر · رقابة الكاشير · تضخم الموردين · إعادة الطلب الذكية.</div></div>' +
-      '<span class="mut" style="font-size:11px">Magd ERP v2.1.0</span></div>' +
+      '<span class="mut" style="font-size:11px">Magd ERP v2.2.0</span></div>' +
       '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px">' +
       tabs.map(function (t) {
         return '<button class="btn ' + (TAB === t[0] ? '' : 'g') + ' sm" data-antab="' + t[0] + '">' + esc2(t[1]) + '</button>';

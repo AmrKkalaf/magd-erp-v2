@@ -1,4 +1,4 @@
-﻿/* ============================================================
+/* ============================================================
    Magd ERP v2.1.0 — magd-dash.js
    مجموعة 1: داشبورد مؤشرات سريعة + رسومات + تنبيهات قابلة للتنفيذ.
    - لا يغيّر بيانات. يقرأ S فقط ويضيف قسمًا أسفل لوحة المتابعة.
@@ -157,9 +157,11 @@
     var deadExplain = st.deadPct > 20 ? '⚠️ رأس مال واقف — اعمل عرض/باقة لأقدم الأصناف.' : '✅ ضمن الحد المقبول.';
     var repExplain = rep.rate < 20 ? '⚠️ التكرار ضعيف — فعّل كوبون الزيارة الثانية/رسالة واتساب.' : '✅ جيد — حافظ على التواصل.';
 
+    var _tM = (S.mgdProfitCfg && +S.mgdProfitCfg.targetMargin) || 30;
+    var _missCost = (S.sales || []).filter(function (s) { return s && +s.qty > 0 && !(+s.cost > 0); }).length;
     var kpis = '<div class="kpi2" style="margin-top:10px">' +
-      kpiCard('مجمل الربح', money(cur.gross), 'بعد تكلفة البضاعة', D('gross'), 'var(--ok)', marginExplain) +
-      kpiCard('نسبة الهامش', pct(cur.margin), 'مجمل الربح ÷ صافي المبيعات', D('margin'), cur.margin < 30 ? 'var(--bad)' : 'var(--ok)', 'الهدف 45–60% للملابس.') +
+      kpiCard('مجمل الربح', money(cur.gross), _missCost ? ('⚠️ ' + _missCost + ' بيع بدون تكلفة') : 'بعد تكلفة البضاعة', D('gross'), _missCost ? 'var(--warn)' : 'var(--ok)', marginExplain) +
+      kpiCard('نسبة الهامش', pct(cur.margin), 'مجمل الربح ÷ صافي المبيعات', D('margin'), cur.margin < _tM ? 'var(--bad)' : 'var(--ok)', 'الهدف القابل للتعديل: ' + _tM + '% (من مركز الربح).') +
       kpiCard('متوسط الفاتورة (AOV)', money(cur.aov), 'صافي المبيعات ÷ عدد الفواتير', D('aov'), 'var(--pri)', aovExplain) +
       kpiCard('قطع/فاتورة (UPT)', ar(cur.upt), 'عدد القطع ÷ عدد الفواتير (هدف 1.6–2.0)', D('upt'), '#9333ea', cur.upt < 1.4 ? '⚠️ اعرض لوك كامل/قطعة مكملة.' : '✅ جيد.') +
       kpiCard('قيمة المخزون', money(st.total), ar(st.count) + ' صنف بمخزون', null, '#2563eb', 'فلوس محبوسة — راقب الدوران.') +
