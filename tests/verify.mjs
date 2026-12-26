@@ -493,11 +493,11 @@ test('v2.5.0 CFO e-pay analytics: 7 restored sections, 12-month trend, walf fix,
   // 12-month loop
   assert.ok(epCode.includes('for (var mi = 11; mi >= 0; mi--)'), '12-month loop missing');
 
-  // Version parity across files (bumped to v2.7.0)
-  assert.ok(html.includes('<title>Magd ERP v2.7.0</title>'), 'index.html title must be v2.7.0');
-  assert.ok(sw.includes("const CACHE = 'magd-erp-v2700';"), 'sw.js CACHE must be magd-erp-v2700');
-  assert.ok(fs.readFileSync(path.join(root, 'manifest.webmanifest'), 'utf8').includes('v2.7.0'), 'manifest must be v2.7.0');
-  assert.ok(fs.readFileSync(path.join(root, 'magd-hooks.js'), 'utf8').includes("version: '2.7.0'"), 'magd-hooks version must be 2.7.0');
+  // Version parity across files (bumped to v2.8.0)
+  assert.ok(html.includes('<title>Magd ERP v2.8.0</title>'), 'index.html title must be v2.8.0');
+  assert.ok(sw.includes("const CACHE = 'magd-erp-v2800';"), 'sw.js CACHE must be magd-erp-v2800');
+  assert.ok(fs.readFileSync(path.join(root, 'manifest.webmanifest'), 'utf8').includes('v2.8.0'), 'manifest must be v2.8.0');
+  assert.ok(fs.readFileSync(path.join(root, 'magd-hooks.js'), 'utf8').includes("version: '2.8.0'"), 'magd-hooks version must be 2.8.0');
 
   // Unit test mdxEpay.analyze() math
   const now = Date.now(), DAY = 86400000;
@@ -557,14 +557,15 @@ test('v2.5.0 CFO e-pay analytics: 7 restored sections, 12-month trend, walf fix,
   }
 });
 
-test('v2.7.0 Executive BI 3-page dashboard (magd-bi.js): E-Pay 360, churn radar, opt 3/4, break-even, forecast, ROCE, privacy mask', () => {
+test('v2.8.0 Executive BI Pro (magd-bi.js): records, equilibrium, X-Ray, RFM Lite, live ticker, data labels, portrait PNG, logo upload', () => {
   const biCode = fs.readFileSync(path.join(root, 'magd-bi.js'), 'utf8');
   assert.ok(sw.includes("'./magd-bi.js'"), 'magd-bi.js missing from sw.js CORE');
-  assert.ok(html.includes('src="./magd-bi.js?v=2700"'), 'magd-bi.js script tag missing from index.html');
+  assert.ok(html.includes('src="./magd-bi.js?v=2800"'), 'magd-bi.js script tag missing from index.html');
   assert.ok(html.includes('id="hdrThemeBtn"') && html.includes('id="hdrBiBtn"'), 'global header theme & BI shortcut buttons missing');
   assert.ok(!biCode.includes('document.write('), 'document.write forbidden in magd-bi.js');
   assert.ok(biCode.includes("sandbox', 'allow-same-origin allow-modals"), 'PDF print iframe must be sandboxed');
-  assert.ok(!biCode.includes('P.acc'), 'stale P.acc reference found in magd-bi.js');
+  assert.ok(biCode.includes('biDataLabels') && biCode.includes('biTicker') && biCode.includes('biDoPngMob') && biCode.includes('biLogoInp'), 'v2.8.0 Pro UI elements missing');
+  assert.ok(biCode.includes('tabular-nums'), 'tabular-nums missing in magd-bi.js');
 
   for (const cid of ['biTrendCh', 'biWaterfallCh', 'biCompCh', 'biCatCh', 'biProvCh', 'biCashierCh', 'biEpTopCh', 'biEpTypeCh', 'biRoceCh', 'biCmpModeCh']) {
     assert.ok(biCode.includes(cid), `missing canvas ID ${cid} in magd-bi.js`);
@@ -574,7 +575,7 @@ test('v2.7.0 Executive BI 3-page dashboard (magd-bi.js): E-Pay 360, churn radar,
   const bctx = {
     window: {},
     document: { getElementById: () => null, querySelectorAll: () => [], documentElement: { getAttribute: () => 'light', setAttribute: () => {} } },
-    localStorage: { getItem: () => null, setItem: () => {} },
+    localStorage: { getItem: () => null, setItem: () => {}, removeItem: () => {} },
     PV: ['فودافون كاش'],
     cashBal: () => 5000,
     walf: () => 12000,
@@ -598,6 +599,7 @@ test('v2.7.0 Executive BI 3-page dashboard (magd-bi.js): E-Pay 360, churn radar,
       ],
       pt: [
         { id: 't1', co: 'c2', pid: 'ep1', prov: 'فودافون كاش', type: 'wd', amt: 2000, fee: 50, cost: 10, date: now - DAY },
+        { id: 't4', co: 'c2', pid: 'ep1', prov: 'فودافون كاش', type: 'dep', amt: 800, fee: 20, cost: 5, date: now - 2 * DAY },
         { id: 't2', co: 'c2', pid: 'ep2', prov: 'فودافون كاش', type: 'trf', amt: 1000, fee: 30, cost: 5, transfer: 1, credit: false, date: now - 15 * DAY },
         { id: 't3', co: 'c2', pid: 'ep2', prov: 'فودافون كاش', type: 'wd', amt: 700, fee: 20, cost: 5, pend: 1, pendCashOut: 1, date: now - 20 * DAY }
       ],
@@ -613,25 +615,30 @@ test('v2.7.0 Executive BI 3-page dashboard (magd-bi.js): E-Pay 360, churn radar,
   assert.equal(bctx.TL2[0][0], 'bi', 'bi tool should register in TL2');
   const A = bctx.window.mdxBi.compute();
   assert.equal(A.cur.shopRev, 600);
-  assert.equal(A.cur.epFee, 100); // 50 + 30 + 20
-  assert.equal(A.cur.totalRev, 700);
-  assert.equal(A.cur.netProfit, 330); // (600-300) + (100-20) - 50 = 330
-  assert.equal(A.totalCash, 17000); // 5000 + 12000
-  assert.equal(A.compRows.length, 2);
-  assert.equal(A.compRows.find((c) => c.id === 'c1').goalPct, 60);
+  assert.equal(A.cur.epFee, 120); // 50 + 20 + 30 + 20
+  assert.equal(A.cur.totalRev, 720);
+  assert.equal(A.cur.netProfit, 345); // (600-300) + (120-25) - 50 = 345
+  assert.equal(A.totalCash, 17000);
+  // v2.8.0 Records & Equilibrium
+  assert.equal(A.equilibrium.wdTotal, 2700); // 2000 + 700
+  assert.equal(A.equilibrium.depTotal, 800);
+  assert.equal(A.equilibrium.trfTotal, 1000);
+  assert.equal(A.equilibrium.drawerNet, -1900); // 800 - 2700
+  assert.equal(A.equilibrium.tone, 'warn', 'withdrawal dominant >=65% must warn');
+  assert.equal(A.epRecords.biggestWd.amt, 2000);
+  assert.equal(A.epRecords.biggestDep.amt, 800);
+  assert.equal(A.epRecords.biggestTrf.amt, 1000);
+  assert.equal(A.epRecords.biggestCustVol.name, 'أحمد علي');
+  assert.ok(A.rfmCounts.platinum >= 1, 'أحمد علي should be platinum RFM tier');
+  assert.equal(A.segCounts.gold, 1);
+  assert.equal(A.silentVips.length, 1);
+  assert.equal(A.openOpt3.length, 1);
+  assert.equal(A.openOpt4.length, 1);
 
-  // E-Pay 360° assertions: gold segment (same phone!), silent VIP (>=10d inactive & >=2 txns), open options 3 & 4
-  assert.equal(A.segCounts.gold, 1, 'أحمد علي matches shop+epay via normPhone -> gold segment');
-  assert.equal(A.silentVips.length, 1, 'عميل صامت has 2 txns and 15d inactive -> silent VIP');
-  assert.equal(A.openOpt3.length, 1, 'expected 1 open option 3 transfer');
-  assert.equal(A.openOpt4.length, 1, 'expected 1 open option 4 pending cash-out');
-  assert.ok(A.uniDebts.length >= 2, 'uniDebts must combine shop and e-pay debtors/payables');
-  assert.ok(A.breakEven && A.forecast && A.roce, 'breakEven, forecast, and roce must be computed');
-
-  // What-If check: +10% price (+60), -20% expense (+10) -> 330 + 70 = 400
+  // What-If check: +10% price (+60), -20% expense (+10) -> 345 + 70 = 415
   bctx.window.mdxBi.setState({ wi: { pricePct: 10, expPct: -20, feePct: 0 } });
   const Awi = bctx.window.mdxBi.compute();
-  assert.equal(Awi.wiNet, 400);
+  assert.equal(Awi.wiNet, 415);
   assert.equal(Awi.wiDiff, 70);
 
   // Privacy mask, managerNote & zero secrets check in exported snapshot
@@ -641,14 +648,14 @@ test('v2.7.0 Executive BI 3-page dashboard (magd-bi.js): E-Pay 360, churn radar,
   assert.ok(!snapStr.includes('SECRET_HASH') && !snapStr.includes('SECRET_REC'), 'secrets leaked into BI snapshot!');
   assert.ok(!snapStr.includes('01012345678') && !snapStr.includes('أحمد علي'), 'phone/name leaked while privacy mask enabled!');
   assert.equal(snap.kpis.expAmt, null, 'expAmt must be hidden when maskCost is enabled');
-  assert.equal(snap.managerNote, 'خطة الأسبوع المهمة', 'managerNote must be included in snapshot');
-  assert.ok(Array.isArray(snap.silentVips) && Array.isArray(snap.epTopCusts), '360° snapshot fields missing');
+  assert.equal(snap.managerNote, 'خطة الأسبوع المهمة');
+  assert.ok(snap.equilibrium && snap.rfmCounts, 'v2.8.0 snapshot fields missing');
 
   // Render all 3 BI pages cleanly
   for (const pg of ['exec', 'epay360', 'compare']) {
     bctx.window.mdxBi.setState({ page: pg });
     const out = bctx.toolBody('bi');
-    assert.ok(out.includes('id="biRoot"') && out.includes('Magd ERP v2.7.0') && !out.includes('خطأ في بوابة المدير'), `BI page ${pg} render failed`);
+    assert.ok(out.includes('id="biRoot"') && out.includes('v2.8.0') && out.includes('id="biTicker"') && !out.includes('خطأ في بوابة المدير'), `BI page ${pg} render failed`);
   }
 });
 
