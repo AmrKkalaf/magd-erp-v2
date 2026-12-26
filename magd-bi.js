@@ -830,7 +830,7 @@
       '.bi-card{background:var(--bi-card);border:1px solid var(--bi-bd);border-radius:14px;padding:12px;min-width:0;max-width:100%;box-shadow:0 2px 10px rgba(0,0,0,.04)}' +
       '.bi-kpi{background:var(--bi-card);border:1px solid var(--bi-bd);border-radius:12px;padding:11px 12px;min-width:0;transition:transform .14s,box-shadow .14s}' +
       '.bi-kpi:hover{transform:translateY(-2px);box-shadow:0 6px 18px rgba(0,0,0,.08)}' +
-      '.bi-grid-kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(205px,1fr));gap:10px;margin-bottom:10px}' +
+      '.bi-grid-kpi{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:10px}' +
       '.bi-grid-2{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:10px;margin-bottom:10px}' +
       '.bi-mut{color:var(--bi-mut)}.bi-bar-bg{height:8px;background:var(--bi-bd);border-radius:999px;overflow:hidden}' +
       '.bi-btn{border:1px solid var(--bi-bd);background:var(--bi-card2);color:var(--bi-tx);border-radius:9px;padding:5px 10px;font-size:12px;font-weight:600;cursor:pointer;font-family:inherit;white-space:nowrap}' +
@@ -843,7 +843,7 @@
       '.bi-tw{overflow-x:auto;margin-top:8px}.bi-tw table{width:100%;border-collapse:collapse;font-size:12px}' +
       '.bi-tw th{color:var(--bi-mut);font-weight:700;text-align:right;padding:7px 8px;border-bottom:1px solid var(--bi-bd);white-space:nowrap}.bi-tw td{padding:7px 8px;border-bottom:1px solid var(--bi-bd);color:var(--bi-tx);white-space:nowrap}' +
       '.bi-swatch{width:20px;height:20px;border-radius:50%;cursor:pointer;border:2px solid transparent;display:inline-block;flex:0 0 auto}.bi-swatch.on{border-color:#fff;box-shadow:0 0 0 2px var(--bi-tx);transform:scale(1.12)}' +
-      '@media (max-width:480px){.bi-wrap{padding:8px}.bi-grid-kpi{grid-template-columns:repeat(2,minmax(0,1fr))}.bi-wrap .bi-sel,.bi-wrap .bi-inp{max-width:145px}.bi-ch{height:215px}}' +
+      '@media (max-width:680px){.bi-wrap{padding:8px}.bi-grid-kpi{grid-template-columns:repeat(2,minmax(0,1fr))}.bi-wrap .bi-sel,.bi-wrap .bi-inp{max-width:145px}.bi-ch{height:215px}}' +
       '</style>';
 
     var h = css + '<div id="biRoot" class="bi-wrap" style="' + vars + '">';
