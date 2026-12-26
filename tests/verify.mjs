@@ -469,10 +469,88 @@ test('v2.4.2 system audit: glossary drawer listeners, global Escape for all .ov,
   // Zero remaining epd/epp .filter(m=>m.id===...) typos
   assert.ok(!/(epd|epp|epm)\|\|\[\]\)\.filter\([^)]*\.id===/.test(html), 'remaining epd/epp/epm .id=== typo in index.html');
 
-  // Dark mode + version badge parity
-  assert.ok(fs.readFileSync(path.join(root, 'magd-cfo.js'), 'utf8').includes('Magd ERP v2.4.2'), 'magd-cfo.js badge should be v2.4.2');
+  // Dark mode + version badge parity (bumped to v2.5.0 in next test)
+  assert.ok(fs.readFileSync(path.join(root, 'magd-cfo.js'), 'utf8').includes('Magd ERP v2.5.0'), 'magd-cfo.js badge should be v2.5.0');
   const readCode = fs.readFileSync(path.join(root, 'magd-read.js'), 'utf8');
   assert.ok(readCode.includes('var(--surf-2)') && readCode.includes("toLocaleDateString('en-GB')"), 'magd-read.js dark mode & en-GB missing');
+});
+
+test('v2.5.0 CFO e-pay analytics: 7 restored sections, 12-month trend, walf fix, 10 Chart.js canvases', () => {
+  const epCode = fs.readFileSync(path.join(root, 'magd-epay.js'), 'utf8');
+  // Must fix old typeof wal === 'function' bug and use walf
+  assert.ok(!epCode.includes("typeof wal === 'function'"), 'magd-epay.js still has broken typeof wal check');
+  assert.ok(epCode.includes('window.walf'), 'magd-epay.js must call live window.walf');
+  assert.ok(epCode.includes('Magd ERP v2.5.0'), 'magd-epay.js badge must be v2.5.0');
+  assert.ok(epCode.includes('linear-gradient(270deg,'), 'DSO gauge gradient must be RTL (270deg)');
+  // All 10+ Chart.js canvas IDs present
+  for (const cid of ['epProvBar', 'epTypeDonut', 'epTypeBar', 'epTrend12Ch', 'epDayBar', 'epMatrixCh', 'epParetoCh', 'epCrossDonut', 'epCrossBar', 'epRetDonut', 'epPer1kCh', 'epDsoAgeCh', 'epWalEffCh']) {
+    assert.ok(epCode.includes(cid), `missing canvas ID ${cid} in magd-epay.js`);
+  }
+  // 12-month loop
+  assert.ok(epCode.includes('for (var mi = 11; mi >= 0; mi--)'), '12-month loop missing');
+
+  // Version parity across files
+  assert.ok(html.includes('<title>Magd ERP v2.5.0</title>'), 'index.html title must be v2.5.0');
+  assert.ok(sw.includes("const CACHE = 'magd-erp-v2500';"), 'sw.js CACHE must be magd-erp-v2500');
+  assert.ok(fs.readFileSync(path.join(root, 'manifest.webmanifest'), 'utf8').includes('v2.5.0'), 'manifest must be v2.5.0');
+  assert.ok(fs.readFileSync(path.join(root, 'magd-hooks.js'), 'utf8').includes("version: '2.5.0'"), 'magd-hooks version must be 2.5.0');
+
+  // Unit test mdxEpay.analyze() math
+  const now = Date.now(), DAY = 86400000;
+  const ectx = {
+    window: {},
+    document: { getElementById: () => null, querySelectorAll: () => [], documentElement: { getAttribute: () => 'light' } },
+    PV: ['فودافون كاش', 'إنستاباي'],
+    walf: (p) => (p === 'فودافون كاش' ? 10000 : 20000),
+    TL2: [], toolBody: () => '', toolCtl: () => '', console, Date, Math, Object, Array, Number, String, isFinite,
+    fmt: (x) => `${x} ج`, esc: (x) => String(x),
+    S: {
+      ep: [
+        { id: 'e1', name: 'علي', phone: '01011112222' },
+        { id: 'e2', name: 'منى', phone: '01122223333' },
+        { id: 'e3', name: 'كريم', phone: '01233334444' }
+      ],
+      pt: [
+        { id: 't1', pid: 'e1', prov: 'فودافون كاش', type: 'wd', amt: 5000, fee: 100, cost: 20, date: now - 2 * DAY },
+        { id: 't2', pid: 'e1', prov: 'إنستاباي', type: 'dep', amt: 4000, fee: 80, cost: 10, date: now - 3 * DAY },
+        { id: 't3', pid: 'e2', prov: 'فودافون كاش', type: 'bill', amt: 500, fee: 20, cost: 5, date: now - 4 * DAY },
+        { id: 't4', pid: 'e3', prov: 'إنستاباي', type: 'trf', amt: 2000, fee: 10, cost: 30, credit: true, date: now - 10 * DAY },
+        { id: 't5', pid: 'e1', prov: 'فودافون كاش', type: 'wd', amt: 1000, fee: 20, cost: 5, date: now - 65 * DAY }
+      ],
+      epd: [{ id: 'd1', pid: 'e3', amt: 500, date: now - 15 * DAY }],
+      epp: [{ id: 'p1', pid: 'e3', amt: 300, date: now - 5 * DAY }],
+      epm: [],
+      wr: [{ id: 'w1', prov: 'فودافون كاش', diff: -20, date: now - 2 * DAY }],
+      rt: { 'فودافون كاش': 2.5 },
+      wlim: { 'فودافون كاش': { d: 60000, m: 200000 } },
+      customers: []
+    }
+  };
+  ectx.window = ectx;
+  ectx.window.walf = ectx.walf;
+  vm.runInNewContext(epCode, ectx);
+  const A = ectx.window.mdxEpay.analyze();
+  assert.equal(A.months12.length, 12, 'months12 must have exactly 12 entries');
+  assert.equal(A.persons.length, 3, 'expected 3 distinct persons in last 30d');
+  assert.equal(A.typeRows.length, 4, 'expected 4 distinct transaction types');
+  assert.equal(A.provRows.length, 2, 'expected 2 providers');
+  assert.equal(A.crossRows.find((c) => c.key === 'multi').n, 1, 'e1 should be multi-service');
+  assert.equal(A.count80, 1, 'e1 delivers >=80% of positive profit');
+  assert.equal(A.retCount, 1, 'e1 had txn 65d ago so should be returning');
+  assert.equal(A.newCount, 2, 'e2 and e3 should be new');
+  assert.equal(A.avgDso, 5, 'e3 lastDebt was 10d ago, lastPay 5d ago -> DSO = 5 days');
+  assert.equal(A.persons.find((p) => p.pid === 'e3').quad, 'risk', 'e3 has negative profit -> risk quadrant');
+  assert.equal(A.persons.find((p) => p.pid === 'e1').quad, 'star', 'e1 has high volume & margin -> star quadrant');
+  assert.equal(A.walRows.find((w) => w.prov === 'فودافون كاش').bal, 10000, 'live walf balance must be used');
+  assert.equal(A.provRows.find((p) => p.prov === 'فودافون كاش').shortage, -20, 'reconciliation shortage must attach to provider');
+  assert.ok(A.rateRows.find((r) => r.prov === 'فودافون كاش').target === 2.5, 'target rate S.rt must match');
+  assert.ok(A.totalDue > 0, 'totalDue should reflect open credit/debt');
+  // Render HTML for all 5 tabs and confirm zero runtime throws
+  for (const t of ['summary', 'trends', 'customers', 'risk', 'wallets']) {
+    ectx.window.mdxEpay.setTab(t);
+    const out = ectx.toolBody('epay');
+    assert.ok(typeof out === 'string' && out.length > 200 && !out.startsWith('<div class="card bad">خطأ:'), `tab ${t} render failed: ${out.slice(0, 120)}`);
+  }
 });
 
 console.log(`\nSummary: ${passed} passed, ${failed} failed`);

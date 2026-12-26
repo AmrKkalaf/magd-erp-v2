@@ -1,5 +1,5 @@
 /* ============================================================
-   Magd ERP v2.4.2 — magd-cfo.js
+   Magd ERP v2.5.0 — magd-cfo.js
    🏛️ المكتب المالي للمالك:
    1) دفتر مسحوبات المالك وضخ رأس المال (منفصل تماماً عن المصروفات والربح)
    2) الميزانية العمومية المبسّطة (الأصول / الالتزامات / صافي حقوق الملكية)
@@ -158,7 +158,7 @@
     var h = '<div class="card" style="background:linear-gradient(135deg,rgba(15,118,110,.12),rgba(139,92,246,.08));border:1px solid rgba(15,118,110,.18)">' +
       '<div class="row" style="justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px">' +
       '<div><b style="font-size:18px">🏛️ المكتب المالي للمالك (CFO)</b><div class="mut" style="font-size:11.5px">ميزانية عمومية · مسحوبات ورأس مال · حاسبة الزكاة · متوسط التكلفة المرجّح (WAC) · العائد على رأس المال.</div></div>' +
-      '<span class="mut" style="font-size:11px">Magd ERP v2.3.0</span></div></div>';
+      '<span class="mut" style="font-size:11px">Magd ERP v2.5.0</span></div></div>';
 
     // 1) Balance Sheet
     h += '<div class="card"><b>📊 الميزانية العمومية المبسّطة (الآن)</b>' +
