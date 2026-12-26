@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Magd ERP v3.1.0</title>
+<title>Magd ERP v3.1.1</title>
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://apis.google.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://*.googleapis.com https://generativelanguage.googleapis.com https://*.google.com https://*.firebaseio.com wss://*.firebaseio.com https://*.firebaseapp.com https://*.workers.dev https://*.cloudfunctions.net; frame-src https://*.firebaseapp.com; worker-src 'self'; manifest-src 'self'; media-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
@@ -273,7 +273,7 @@ nav#nav button:hover{border-color:var(--pri)}
 </head>
 <body>
 <div class="wrap">
-<div class="top"><h1>🛍️ Magd ERP <small style="font-size:10px;font-weight:400;opacity:.65;vertical-align:middle">v3.1.0</small></h1><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end"><button type="button" class="btn g sm" id="hdrCbiBtn" title="مركز ذكاء العملاء BI" aria-label="ذكاء العملاء BI" style="padding:6px 10px">👥</button><button type="button" class="btn g sm" id="hdrBiBtn" title="بوابة المدير التنفيذية BI" aria-label="بوابة المدير BI" style="padding:6px 10px">📈</button><button type="button" class="btn g sm" id="hdrThemeBtn" title="تبديل الوضع الليلي/النهاري" aria-label="تبديل الوضع الليلي والنهاري" style="padding:6px 10px">🌙</button><div id="hb" style="display:flex;gap:6px;align-items:center;flex-wrap:nowrap"></div></div></div>
+<div class="top"><h1>🛍️ Magd ERP <small style="font-size:10px;font-weight:400;opacity:.65;vertical-align:middle">v3.1.1</small></h1><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end"><button type="button" class="btn g sm" id="hdrCbiBtn" title="مركز ذكاء العملاء BI" aria-label="ذكاء العملاء BI" style="padding:6px 10px">👥</button><button type="button" class="btn g sm" id="hdrBiBtn" title="بوابة المدير التنفيذية BI" aria-label="بوابة المدير BI" style="padding:6px 10px">📈</button><button type="button" class="btn g sm" id="hdrThemeBtn" title="تبديل الوضع الليلي/النهاري" aria-label="تبديل الوضع الليلي والنهاري" style="padding:6px 10px">🌙</button><div id="hb" style="display:flex;gap:6px;align-items:center;flex-wrap:nowrap"></div></div></div>
 <nav id="nav" aria-label="التنقل الرئيسي"></nav>
 <div id="view"></div>
 </div>
@@ -3992,10 +3992,6 @@ const sale1=window.sale,payv1=window.payv,cust1=window.cust,prod1=window.prod,re
 window.render=function(){S.dc=Array.isArray(S.dc)?S.dc:[];S.wlim=S.wlim||{};return render1.apply(this,arguments)};
 window.sale=function(){sale1();const q=$('pq');if(q&&!$('scanCam')&&!$('scanb')){q.insertAdjacentHTML('afterend','<button class="btn g sm" id="scanb" style="white-space:nowrap;flex:0 0 auto">📷 مسح</button>');$('scanb').onclick=()=>scan(onScanPos)}};
 window.payv=function(){payv1();const v=$('view');if(!v)return;
- document.querySelectorAll('.card.stat').forEach(c=>{const sl=c.querySelector('small'),n=(c.getAttribute('data-wal')||(sl&&sl.textContent.startsWith('رصيد محفظة ')?sl.textContent.slice(11):'')).trim();if(!n)return;const L=L0(n);if(!L.inD&&!L.inM&&!L.outD&&!L.outM)return;
-  const iD=usedD(n,'in'),iM=usedM(n,'in'),oD=usedD(n,'out'),oM=usedM(n,'out');
-  const meter=(lbl,u,l)=>l?`<div style="margin-top:4px"><div style="display:flex;justify-content:space-between;font-size:10px" class="${cls(u,l)}"><span>${lbl}</span><b>${fmt(u)} / ${fmt(l)}</b></div><div style="height:4px;border-radius:999px;background:var(--bd);overflow:hidden;margin-top:2px"><div style="height:100%;width:${Math.min(100,u/l*100).toFixed(1)}%;background:${u>=l?'#ef4444':u>=l*.8?'#f59e0b':'#10b981'}"></div></div></div>`:'';
-  c.insertAdjacentHTML('beforeend',`<div style="margin-top:6px;text-align:right">${meter('📥 استلام يومي',iD,L.inD)}${meter('📥 استلام شهري',iM,L.inM)}${meter('📤 إرسال يومي',oD,L.outD)}${meter('📤 إرسال شهري',oM,L.outM)}</div>`)});
  const yf=$('yf');if(yf){yf.insertAdjacentHTML('afterbegin','<div id="lmn" class="full mut" style="font-size:11.5px"></div>');const upd=()=>{const f=new FormData(yf),n=f.get('prov'),dir=walDir(f.get('type')),a=+f.get('amt')||0,L=L0(n),ld=dir==='in'?L.inD:L.outD,lm=dir==='in'?L.inM:L.outM,ud=usedD(n,dir),um=usedM(n,dir),el=$('lmn');if(!el)return;if(!ld&&!lm){el.textContent='';return}const lbl=dir==='in'?'📥 حد الاستلام (سحب/وارد)':'📤 حد الإرسال (إيداع/تحويل)';let t=lbl+' — ';if(ld)t+='متبقي اليوم: '+fmt(Math.max(0,ld-ud-a))+' ';if(lm)t+='· متبقي الشهر: '+fmt(Math.max(0,lm-um-a));el.textContent=t;el.className='full '+((ld&&ud+a>ld)||(lm&&um+a>lm)?'bad':(ld&&ud+a>=ld*.8)||(lm&&um+a>=lm*.8)?'warn':'mut')};yf.addEventListener('input',upd);yf.addEventListener('change',upd);upd()}
  if(UN){v.insertAdjacentHTML('afterbegin','<div id="paytop" class="full" style="flex-wrap:wrap;align-items:center;margin-bottom:10px"><button class="btn" id="dcgo">📅 تقفيل اليوم</button></div>');$('dcgo').onclick=dcOpen;
    const _pt=$('paytop');if(_pt)['psecorg','psecrst'].forEach(id=>{const b=$(id);if(b)_pt.appendChild(b)});
@@ -5078,7 +5074,7 @@ function epCash(pid,opt){
 <script>
 /* ===== تثبيت التطبيق (PWA) ===== */
 if("serviceWorker" in navigator&&/^https?:$/i.test(location.protocol)){
-  navigator.serviceWorker.register("./sw.js?v=3100").catch(function(){});
+  navigator.serviceWorker.register("./sw.js?v=3110").catch(function(){});
 }
 var deferredPrompt=null;
 var pwaBtn=document.getElementById("pwaBtn");
@@ -8313,29 +8309,29 @@ function attModal(){
   try{ const _sv = window.save; if(typeof _sv==='function' && !_sv.__kdbWrapped){ const w=function(){ const r=_sv.apply(this, arguments); try{ if(typeof tab!=='undefined' && tab==='kdb' && typeof renderKdb==='function') renderKdb(); }catch(e){} return r; }; w.__kdbWrapped=true; w.__orig=_sv; window.save=w; } }catch(e){}
 })();
 </script>
-<script src="./magd-hooks.js?v=3100"></script>
-<script src="./magd-sec.js?v=3100"></script>
-<script src="./magd-health.js?v=3100"></script>
-<script src="./magd-barcode.js?v=3100"></script>
-<script src="./magd-aging.js?v=3100"></script>
-<script src="./magd-store.js?v=3100"></script>
-<script src="./magd-dash.js?v=3100"></script>
-<script src="./magd-profit.js?v=3100"></script>
-<script src="./magd-cash.js?v=3100"></script>
-<script src="./magd-epay.js?v=3100"></script>
-<script src="./magd-growth.js?v=3100"></script>
-<script src="./magd-expert.js?v=3100"></script>
-<script src="./magd-read.js?v=3100"></script>
-<script src="./magd-charts.js?v=3100"></script>
-<script src="./magd-vision.js?v=3100"></script>
-<script src="./magd-pro.js?v=3100"></script>
-<script src="./magd-scope.js?v=3100"></script>
-<script src="./magd-analytics.js?v=3100"></script>
-<script src="./magd-demo.js?v=3100"></script>
-<script src="./magd-daily.js?v=3100"></script>
-<script src="./magd-cfo.js?v=3100"></script>
-<script src="./magd-bi.js?v=3100"></script>
-<script src="./magd-cust-bi.js?v=3100"></script>
+<script src="./magd-hooks.js?v=3110"></script>
+<script src="./magd-sec.js?v=3110"></script>
+<script src="./magd-health.js?v=3110"></script>
+<script src="./magd-barcode.js?v=3110"></script>
+<script src="./magd-aging.js?v=3110"></script>
+<script src="./magd-store.js?v=3110"></script>
+<script src="./magd-dash.js?v=3110"></script>
+<script src="./magd-profit.js?v=3110"></script>
+<script src="./magd-cash.js?v=3110"></script>
+<script src="./magd-epay.js?v=3110"></script>
+<script src="./magd-growth.js?v=3110"></script>
+<script src="./magd-expert.js?v=3110"></script>
+<script src="./magd-read.js?v=3110"></script>
+<script src="./magd-charts.js?v=3110"></script>
+<script src="./magd-vision.js?v=3110"></script>
+<script src="./magd-pro.js?v=3110"></script>
+<script src="./magd-scope.js?v=3110"></script>
+<script src="./magd-analytics.js?v=3110"></script>
+<script src="./magd-demo.js?v=3110"></script>
+<script src="./magd-daily.js?v=3110"></script>
+<script src="./magd-cfo.js?v=3110"></script>
+<script src="./magd-bi.js?v=3110"></script>
+<script src="./magd-cust-bi.js?v=3110"></script>
 <script>(function(){
   function syncBtn(){
     var b=document.getElementById('hdrThemeBtn');

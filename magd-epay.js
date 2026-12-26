@@ -484,11 +484,18 @@
           Object.keys(S.wlim).forEach(function (lk) { if (nProv(lk) === v) lim = S.wlim[lk] || lim; });
         }
       }
-      var dLim = Math.max(n(lim.inD || lim.d || lim.ld), n(lim.outD || lim.d || lim.ld)), mLim = Math.max(n(lim.inM || lim.m || lim.lm), n(lim.outM || lim.m || lim.lm));
-      var usedD = sum((S.pt || []).filter(function (x) { return x && nProv(x.prov) === v && n(x.date) >= s0; }), amtPT);
-      var usedM = sum((S.pt || []).filter(function (x) { return x && nProv(x.prov) === v && n(x.date) >= ms.getTime(); }), amtPT);
-      var paceHr = usedD / elapsedHrs;
-      var hrsLeft = (dLim > 0 && paceHr > 0 && usedD < dLim) ? ((dLim - usedD) / paceHr) : null;
+      var inLimD = n(lim.inD || lim.d || lim.ld), outLimD = n(lim.outD || lim.d || lim.ld);
+      var inLimM = n(lim.inM || lim.m || lim.lm), outLimM = n(lim.outM || lim.m || lim.lm);
+      var dLim = Math.max(inLimD, outLimD), mLim = Math.max(inLimM, outLimM);
+      var isInOp = function (x) { var tk = nType(x.type || x.kind); return tk === 'wd' || tk === 'trin'; };
+      var ptDay = (S.pt || []).filter(function (x) { return x && nProv(x.prov) === v && n(x.date) >= s0; });
+      var ptMon = (S.pt || []).filter(function (x) { return x && nProv(x.prov) === v && n(x.date) >= ms.getTime(); });
+      var usedInD = sum(ptDay.filter(isInOp), amtPT), usedOutD = sum(ptDay.filter(function (x) { return !isInOp(x); }), amtPT);
+      var usedInM = sum(ptMon.filter(isInOp), amtPT), usedOutM = sum(ptMon.filter(function (x) { return !isInOp(x); }), amtPT);
+      var usedD = usedInD + usedOutD, usedM = usedInM + usedOutM;
+      var inHrs = (inLimD > 0 && usedInD > 0 && usedInD < inLimD) ? ((inLimD - usedInD) / (usedInD / elapsedHrs)) : null;
+      var outHrs = (outLimD > 0 && usedOutD > 0 && usedOutD < outLimD) ? ((outLimD - usedOutD) / (usedOutD / elapsedHrs)) : null;
+      var hrsLeft = (inHrs != null && outHrs != null) ? Math.min(inHrs, outHrs) : (inHrs != null ? inHrs : outHrs);
       var bal = liveWalBal(v);
       var pRow = byProv[v] || { amt: 0, profit: 0, n: 0 };
       var absBal = Math.abs(bal);
@@ -497,6 +504,10 @@
       var idleScore = (bal > 0 && pRow.amt < bal * 0.25) ? 'راكد' : (turnover >= 2 ? 'ممتاز' : (pRow.n > 0 ? 'متوازن' : 'بلا حركة'));
       return {
         prov: v, bal: bal, usedD: usedD, dLim: dLim, pctD: dLim > 0 ? (usedD / dLim) * 100 : 0,
+        usedInD: usedInD, inLimD: inLimD, pctInD: inLimD > 0 ? (usedInD / inLimD) * 100 : 0,
+        usedOutD: usedOutD, outLimD: outLimD, pctOutD: outLimD > 0 ? (usedOutD / outLimD) * 100 : 0,
+        usedInM: usedInM, inLimM: inLimM, pctInM: inLimM > 0 ? (usedInM / inLimM) * 100 : 0,
+        usedOutM: usedOutM, outLimM: outLimM, pctOutM: outLimM > 0 ? (usedOutM / outLimM) * 100 : 0,
         usedM: usedM, mLim: mLim, pctM: mLim > 0 ? (usedM / mLim) * 100 : 0, hrsLeft: hrsLeft,
         pAmt: pRow.amt, pProfit: pRow.profit, pCount: pRow.n, turnover: turnover,
         profitPer1kBal: profitPer1kBal, idleScore: idleScore, periodDays: periodDays
@@ -926,13 +937,15 @@
           '<span style="background:' + col + '22;color:' + col + ';padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700">' + w.idleScore + '</span>'];
       })) + '</div></div>';
 
-    h += '<div class="card"><b>👛 رادار حدود المحافظ اليومية والشهرية</b>' +
-      '<div class="mut" style="font-size:11.5px;margin:4px 0 8px">يحسب الوقت المتبقي المتوقع قبل امتلاء الحد اليومي حسب سرعة اليوم.</div>' +
-      table(['المحفظة', 'الرصيد', 'استخدام اليوم', 'متوقع للامتلاء', 'استخدام الشهر'], A.walRows.map(function (w) {
+    h += '<div class="card"><b>👛 رادار حدود المحافظ اليومية والشهرية (نظام فودافون كاش)</b>' +
+      '<div class="mut" style="font-size:11.5px;margin:4px 0 8px">📥 <b>استلام (داخل المحفظة):</b> سحب كاش عميل + تحويل وارد · 📤 <b>إرسال (خارج من المحفظة):</b> إيداع لعميل + تحويل صادر + فواتير.</div>' +
+      table(['المحفظة', 'الرصيد', '📥 استلام اليوم', '📤 إرسال اليوم', 'متوقع للامتلاء', '📥 / 📤 الشهر'], A.walRows.map(function (w) {
         var eta = w.hrsLeft == null ? '—' : (w.hrsLeft < 2 ? '<b class="bad">~' + w.hrsLeft.toFixed(1) + ' ساعة ⚠️</b>' : '~' + w.hrsLeft.toFixed(1) + ' ساعة');
-        var dTxt = w.dLim > 0 ? (money(w.usedD) + ' / ' + money(w.dLim) + ' (' + pct(w.pctD) + ')') : money(w.usedD);
-        var mTxt = w.mLim > 0 ? (money(w.usedM) + ' / ' + money(w.mLim) + ' (' + pct(w.pctM) + ')') : money(w.usedM);
-        return ['<b>' + esc2(w.prov) + '</b>', money(w.bal), dTxt, eta, mTxt];
+        var inDTxt = w.inLimD > 0 ? (money(w.usedInD) + ' / ' + money(w.inLimD) + ' (' + pct(w.pctInD) + ')') : money(w.usedInD);
+        var outDTxt = w.outLimD > 0 ? (money(w.usedOutD) + ' / ' + money(w.outLimD) + ' (' + pct(w.pctOutD) + ')') : money(w.usedOutD);
+        var mTxt = '📥 ' + (w.inLimM > 0 ? (money(w.usedInM) + '/' + money(w.inLimM)) : money(w.usedInM)) +
+          '<br>📤 ' + (w.outLimM > 0 ? (money(w.usedOutM) + '/' + money(w.outLimM)) : money(w.usedOutM));
+        return ['<b>' + esc2(w.prov) + '</b>', money(w.bal), inDTxt, outDTxt, eta, mTxt];
       })) + '</div>';
 
     h += '<div class="card"><b>⚖️ ملخص تسويات وفروقات المحافظ</b>' +
