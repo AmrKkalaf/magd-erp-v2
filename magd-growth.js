@@ -1,4 +1,4 @@
-﻿/* ============================================================
+/* ============================================================
    Magd ERP v2.1.0 — magd-growth.js
    مركز النمو والتحليل (50 اقتراح/مؤشر تنفيذي).
    قراءة فقط للبيانات + حفظ إعدادات أهداف بسيطة داخل S.mgdGrowthCfg.
@@ -103,7 +103,7 @@
 
     // wallets
     var providers=(typeof PV!=='undefined'&&PV&&PV.length)?PV:uniq((S.pt||[]).map(function(x){return x&&x.prov}).filter(Boolean));
-    var walRows=providers.map(function(v){var bal=0; try{bal=typeof wal==='function'?n(wal(v)):0}catch(e){bal=0} var lim=(S.wlim&&S.wlim[v])||{}; var usedD=sum((S.pt||[]).filter(function(x){return x&&x.prov===v&&n(x.date)>=sodTs(now())}),function(x){return n(x.amt)}); var d=new Date(); var ms=new Date(d.getFullYear(),d.getMonth(),1).getTime(); var usedM=sum((S.pt||[]).filter(function(x){return x&&x.prov===v&&n(x.date)>=ms}),function(x){return n(x.amt)}); return {v:v,bal:bal,dLim:n(lim.d),mLim:n(lim.m),usedD:usedD,usedM:usedM}});
+    var walRows=providers.map(function(v){var bal=0; try{bal=typeof wal==='function'?n(wal(v)):0}catch(e){bal=0} var lim=(S.wlim&&S.wlim[v])||{}; var usedD=sum((S.pt||[]).filter(function(x){return x&&x.prov===v&&n(x.date)>=sodTs(now())}),function(x){return n(x.amt)}); var d=new Date(); var ms=new Date(d.getFullYear(),d.getMonth(),1).getTime(); var usedM=sum((S.pt||[]).filter(function(x){return x&&x.prov===v&&n(x.date)>=ms}),function(x){return n(x.amt)}); return {v:v,bal:bal,dLim:n(lim.d||lim.ld),mLim:n(lim.m||lim.lm),usedD:usedD,usedM:usedM}});
     var nearLimit=walRows.filter(function(w){return (w.dLim>0&&w.usedD/w.dLim>=0.8)||(w.mLim>0&&w.usedM/w.mLim>=0.8)});
 
     // cash/expenses

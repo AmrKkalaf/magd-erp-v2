@@ -484,7 +484,7 @@
           Object.keys(S.wlim).forEach(function (lk) { if (nProv(lk) === v) lim = S.wlim[lk] || lim; });
         }
       }
-      var dLim = n(lim.d), mLim = n(lim.m);
+      var dLim = n(lim.d || lim.ld), mLim = n(lim.m || lim.lm);
       var usedD = sum((S.pt || []).filter(function (x) { return x && nProv(x.prov) === v && n(x.date) >= s0; }), amtPT);
       var usedM = sum((S.pt || []).filter(function (x) { return x && nProv(x.prov) === v && n(x.date) >= ms.getTime(); }), amtPT);
       var paceHr = usedD / elapsedHrs;

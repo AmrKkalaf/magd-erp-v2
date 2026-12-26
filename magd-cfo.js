@@ -116,8 +116,8 @@
       draws: r2(draws), capitalIn: r2(capitalIn),
       nisab: r2(nisab), zakatBase: r2(zakatBase), zakatDue: zakatDue,
       shopRoce: shopRoce, epRoce: epRoce,
-      shopShare: (invCost + wallets) > 0 ? r2((invCost / (invCost + wallets)) * 100) : 0,
-      epShare: (invCost + wallets) > 0 ? r2((wallets / (invCost + wallets)) * 100) : 0
+      shopShare: (Math.max(0, invCost) + Math.max(0, wallets)) > 0 ? r2((Math.max(0, invCost) / (Math.max(0, invCost) + Math.max(0, wallets))) * 100) : 0,
+      epShare: (Math.max(0, invCost) + Math.max(0, wallets)) > 0 ? r2((Math.max(0, wallets) / (Math.max(0, invCost) + Math.max(0, wallets))) * 100) : 0
     };
   }
 

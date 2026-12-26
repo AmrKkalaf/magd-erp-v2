@@ -1,4 +1,4 @@
-﻿/* ============================================================
+/* ============================================================
    Magd ERP v2.1.0 — magd-expert.js
    وحدة "التفكير المالي/Tشغيلي" — 35 فكرة decision-grade.
    قراءة فقط + حفظ افتراضات محلية في S.mgdExpertCfg.
@@ -94,7 +94,7 @@ function build(){
  var wrBy={};shortWr.forEach(function(x){wrBy[x.prov||'?']=(wrBy[x.prov||'?']||0)+1});
  // wallet float
  var provs=(typeof PV!=='undefined'&&PV)?PV:[];var walletBal=0;try{walletBal=sum(provs,function(v){return typeof wal==='function'?n(wal(v)):0})}catch(e){walletBal=0}
- var nearLimit=provs.filter(function(v){var l=(S.wlim&&S.wlim[v])||{};var used=sum((S.pt||[]).filter(function(x){return x&&x.prov===v&&n(x.date)>=t0}),function(x){return n(x.amt)});return n(l.d)>0&&used/n(l.d)>=0.8});
+ var nearLimit=provs.filter(function(v){var l=(S.wlim&&S.wlim[v])||{};var dl=n(l.d||l.ld);var used=sum((S.pt||[]).filter(function(x){return x&&x.prov===v&&n(x.date)>=t0}),function(x){return n(x.amt)});return dl>0&&used/dl>=0.8});
  // month gap
  var fixedSoon=sum(EX30.filter(function(x){return /ايجار|إيجار|راتب|مرتب|كهرب|انترنت/i.test(String(x.cat||x.note||x.name||''))}),function(x){return n(x.amt)});
  // operators
