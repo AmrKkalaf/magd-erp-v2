@@ -22,7 +22,7 @@
   function esc2(s) { try { return esc(s); } catch (e) { return String(s == null ? '' : s); } }
   function g(id) { return document.getElementById(id); }
   function sum(a, f) { var t = 0; (a || []).forEach(function (x) { t += f(x); }); return t; }
-  function dt(ts) { try { return ts ? new Date(n(ts)).toLocaleDateString('ar-EG') : '—'; } catch (e) { return '—'; } }
+  function dt(ts) { try { return ts ? new Date(n(ts)).toLocaleDateString('en-GB') : '—'; } catch (e) { return '—'; } }
   function dayKey(ts) { var d = new Date(n(ts)); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
   function inR(x, a, b) { var d = n(x && (x.date || x.d)); return d >= a && d < b; }
   function sod(ts) { var d = new Date(n(ts)); d.setHours(0, 0, 0, 0); return d.getTime(); }
@@ -92,7 +92,7 @@
       var d1 = sales.filter(function (x) { return dayKey(x.date || x.d) === ke; });
       var d2 = pts.filter(function (x) { return dayKey(x.date || x.d) === ke; });
       var d3 = exps.filter(function (x) { return dayKey(x.date || x.d) === ke; });
-      days.push({ ts: ts, label: new Date(ts).toLocaleDateString('ar-EG', { day: 'numeric', month: 'short' }) });
+      days.push({ ts: ts, label: new Date(ts).getDate() + '/' + (new Date(ts).getMonth() + 1) });
       series.rev.push(sum(d1, function (x) { return n(x.qty) * n(x.price); }));
       series.ep.push(sum(d2, profitPt));
       series.exp.push(sum(d3, function (x) { return n(x.amt); }));
@@ -432,6 +432,7 @@
     document.head.appendChild(s);
   }
   function ensureOv() {
+    ensureListeners();
     injectStyle();
     var o = g('vdOv');
     if (o) return o;
@@ -455,6 +456,8 @@
     var head = '<div class="vd-crumb">' + DRILL.map(function (x, i) { return (i ? ' / ' : '') + '<button data-vd="nav:' + i + '">' + esc2(x.label || titleOf(x.t, x.k)) + '</button>'; }).join('') + '</div>' +
       '<div class="row" style="justify-content:space-between;align-items:center"><b style="font-size:15px">' + esc2(titleOf(f.t, f.k)) + '</b><div><button class="btn g sm" data-act="vdback">↩ رجوع</button> <button class="btn d sm" data-act="vdclose">إغلاق ✕</button></div></div>';
     g('vdHead').innerHTML = head;
+    var _vb = g('vdHead').querySelector('[data-act="vdback"]'); if (_vb) _vb.onclick = function (e) { e.preventDefault(); e.stopPropagation(); backDrill(); };
+    var _vc = g('vdHead').querySelector('[data-act="vdclose"]'); if (_vc) _vc.onclick = function (e) { e.preventDefault(); e.stopPropagation(); closeDrill(); };
     g('vdBody').innerHTML = drillHTML(f);
     var se = g('vdSearch');
     if (se) se.oninput = function () {
@@ -622,11 +625,7 @@
     if (t === 'export') { openDrill('export', k, titleOf(t, k), true); return; }
     openDrill(t, k, titleOf(t, k));
   }
-  function bind() {
-    var sel = g('vCo');
-    if (sel) sel.onchange = function () { VSCOPE = sel.value; try { if (window.mdxToolCo) window.mdxToolCo('vision', VSCOPE); } catch (e) { } try { render(); } catch (e) { } };
-    document.querySelectorAll('[data-act="range"]').forEach(function (b) { b.onclick = function () { RANGE = Number(b.getAttribute('data-v')); try { render(); } catch (e) { } }; });
-    document.querySelectorAll('[data-act="adopt"]').forEach(function (b) { b.onclick = function () { adopt(mkScope().id); }; });
+  function ensureListeners() {
     if (BOUND) return;
     BOUND = true;
     document.addEventListener('click', function (e) {
@@ -635,14 +634,22 @@
       var act = e.target && e.target.closest ? e.target.closest('[data-act]') : null;
       if (!act || !g('vdOv')) return;
       var a = act.getAttribute('data-act');
-      if (a === 'vdback') backDrill();
-      if (a === 'vdclose') closeDrill();
+      if (a === 'vdback') { e.preventDefault(); backDrill(); }
+      if (a === 'vdclose') { e.preventDefault(); closeDrill(); }
       if (a === 'switchco') { adopt(act.getAttribute('data-v')); closeDrill(); }
     });
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape' && g('vdOv')) { e.stopPropagation(); backDrill(); }
     }, true);
   }
+  function bind() {
+    ensureListeners();
+    var sel = g('vCo');
+    if (sel) sel.onchange = function () { VSCOPE = sel.value; try { if (window.mdxToolCo) window.mdxToolCo('vision', VSCOPE); } catch (e) { } try { render(); } catch (e) { } };
+    document.querySelectorAll('[data-act="range"]').forEach(function (b) { b.onclick = function () { RANGE = Number(b.getAttribute('data-v')); try { render(); } catch (e) { } }; });
+    document.querySelectorAll('[data-act="adopt"]').forEach(function (b) { b.onclick = function () { adopt(mkScope().id); }; });
+  }
+  ensureListeners();
 
   try { if (!TL2.some(function (t) { return t && t[0] === 'vision'; })) TL2.push(['vision', '📊', 'لوحة القيادة البصرية']); } catch (e) { }
   try { var _tb = toolBody; toolBody = function (k) { if (k === 'vision') { try { return build(); } catch (e) { return '<div class="card bad">خطأ: ' + esc2(e && e.message || e) + '</div>'; } } return _tb.apply(this, arguments); }; } catch (e) { }

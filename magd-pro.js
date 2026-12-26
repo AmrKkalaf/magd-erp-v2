@@ -13,7 +13,7 @@
   function money(x) { try { return fmt(x); } catch (e) { return ar(x) + ' ج'; } }
   function pct(x) { return ar(Math.round(n(x) * 10) / 10) + '%'; }
   function esc2(s) { try { return esc(s); } catch (e) { return String(s == null ? '' : s); } }
-  function dt(ts) { try { return ts ? new Date(n(ts)).toLocaleDateString('ar-EG') : '—'; } catch (e) { return '—'; } }
+  function dt(ts) { try { return ts ? new Date(n(ts)).toLocaleDateString('en-GB') : '—'; } catch (e) { return '—'; } }
   function sum(a, f) { var t = 0; (a || []).forEach(function (x) { t += f(x); }); return t; }
   function load() { try { return JSON.parse(localStorage.getItem(K) || '{}') || {}; } catch (e) { return {}; } }
   function saveCfg(o) { try { localStorage.setItem(K, JSON.stringify(o || {})); } catch (e) { } }

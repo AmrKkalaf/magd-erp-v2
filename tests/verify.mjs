@@ -455,5 +455,25 @@ test('v2.4.1 fixes: POS grid overflow, injectSaleCustBar, CFO/Cash live balances
   assert.equal(ag.epPayable, 1000); // e2: 1000 owed to customer
 });
 
+test('v2.4.2 system audit: glossary drawer listeners, global Escape for all .ov, zero epd m.id typos', () => {
+  const visCode = fs.readFileSync(path.join(root, 'magd-vision.js'), 'utf8');
+  assert.ok(visCode.includes('function ensureListeners()'), 'ensureListeners missing in magd-vision.js');
+  assert.ok(visCode.includes('ensureListeners();\n  }\n  ensureListeners();') || (visCode.match(/ensureListeners\(\)/g) || []).length >= 3, 'ensureListeners must be called immediately on load');
+  assert.ok(visCode.includes('data-act="vdback"') && visCode.includes('_vb.onclick'), 'direct vdback binding missing in drawDrill');
+  assert.ok(visCode.includes('data-act="vdclose"') && visCode.includes('_vc.onclick'), 'direct vdclose binding missing in drawDrill');
+
+  // Global Escape & backdrop handle ALL .ov modals (not just #ov)
+  assert.ok(html.includes('var ovs=document.querySelectorAll(".ov");'), 'global Escape must handle all .ov modals');
+  assert.ok(html.includes('t.classList.contains("ov")'), 'global backdrop click close missing');
+
+  // Zero remaining epd/epp .filter(m=>m.id===...) typos
+  assert.ok(!/(epd|epp|epm)\|\|\[\]\)\.filter\([^)]*\.id===/.test(html), 'remaining epd/epp/epm .id=== typo in index.html');
+
+  // Dark mode + version badge parity
+  assert.ok(fs.readFileSync(path.join(root, 'magd-cfo.js'), 'utf8').includes('Magd ERP v2.4.2'), 'magd-cfo.js badge should be v2.4.2');
+  const readCode = fs.readFileSync(path.join(root, 'magd-read.js'), 'utf8');
+  assert.ok(readCode.includes('var(--surf-2)') && readCode.includes("toLocaleDateString('en-GB')"), 'magd-read.js dark mode & en-GB missing');
+});
+
 console.log(`\nSummary: ${passed} passed, ${failed} failed`);
 if (failed > 0) process.exit(1);

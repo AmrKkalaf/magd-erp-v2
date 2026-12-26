@@ -37,7 +37,7 @@
   function epInfoSafe(pid){try{return typeof epInfo==='function'?epInfo(pid):{net:0,pending:0,pendIn:0,pendOut:0,due:null,open:[]}}catch(e){return {net:0,pending:0,pendIn:0,pendOut:0,due:null,open:[]}}}
   function personKey(x){if(x&&x.pid) return 'p:'+x.pid; var ref=String((x&&(x.ref||x.name||x.cust||x.customer))||'').trim(); return ref?('r:'+ref.toLowerCase()):'u:__unknown__'}
   function personName(x){if(x&&x.pid) return nameOf(x.pid)||x.pid; var ref=String((x&&(x.ref||x.name||x.cust||x.customer))||'').trim(); return ref||'غير محدد'}
-  function fmtDate(ts){try{return ts?new Date(ts).toLocaleDateString('ar-EG'):'—'}catch(e){return '—'}}
+  function fmtDate(ts){try{return ts?new Date(ts).toLocaleDateString('en-GB'):'—'}catch(e){return '—'}}
   function daysAgo(ts){return Math.floor((now()-n(ts))/DAY)}
   function status(ok,warn){return ok?'ok':(warn?'warn':'bad')}
   function badge(st,txt){var col=st==='ok'?'#10b981':st==='warn'?'#f59e0b':'#ef4444'; return '<span style="background:'+col+'22;color:'+col+';padding:3px 8px;border-radius:999px;font-size:11px;font-weight:700;white-space:nowrap">'+esc2(txt)+'</span>'}

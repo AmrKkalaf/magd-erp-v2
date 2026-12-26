@@ -13,7 +13,7 @@
   /* ---------- أدوات مساعدة ---------- */
   function num(x) { var v = +x; return isFinite(v) ? v : 0; }
   function norm(s) { return String(s == null ? '' : s).trim().replace(/\s+/g, ' ').toLowerCase(); }
-  function ar(n) { try { return (Math.round(n * 100) / 100).toLocaleString('ar-EG'); } catch (e) { return String(n); } }
+  function ar(n) { try { return (Math.round(n * 100) / 100).toLocaleString('en-US'); } catch (e) { return String(n); } }
   function money(n) { try { return fmt(n); } catch (e) { return ar(n) + ' ج'; } }
   function pct(n) { return ar(Math.round(n * 10) / 10) + '%'; }
   function dl(name, blob) {
@@ -221,7 +221,7 @@
       row('قيمة المخزون', money(A.stockValue)) +
       row('مبيعات آخر 90 يوم', money(A.revenue90)) +
       '</div></div>' +
-      '<div class="mut" style="font-size:11px;margin-top:8px">آخر نسخة احتياطية: ' + (lastBk ? new Date(lastBk).toLocaleString('ar-EG') : 'غير معروفة') + '</div>' +
+      '<div class="mut" style="font-size:11px;margin-top:8px">آخر نسخة احتياطية: ' + (lastBk ? new Date(lastBk).toLocaleString('en-GB') : 'غير معروفة') + '</div>' +
       '<div class="row" style="gap:8px;margin-top:12px;flex-wrap:wrap">' +
       '<button class="btn sm" id="hcRef">🔄 تحديث</button>' +
       '<button class="btn g sm" id="hcBk">⬇️ نسخة احتياطية</button>' +
@@ -352,7 +352,7 @@
           var parts = [];
           if (I.hasRecord) {
             parts.push('<span class="ok">مفعّلة</span>');
-            if (I.lastAt || I.lastSavedAt) parts.push('آخر حفظ: ' + new Date(I.lastAt || I.lastSavedAt).toLocaleString('ar-EG'));
+            if (I.lastAt || I.lastSavedAt) parts.push('آخر حفظ: ' + new Date(I.lastAt || I.lastSavedAt).toLocaleString('en-GB'));
             if (I.bytes) parts.push('حجم النسخة: ' + sz(I.bytes));
           } else {
             parts.push('<span class="warn">لا توجد نسخة بعد</span>');
@@ -491,7 +491,7 @@
         var d = custDebt(c.id), l = last[c.id] || 0;
         return '<tr data-cid="' + esc(c.id) + '">' +
           '<td><b>' + esc(c.name || 'عميل') + '</b><div class="mut" style="font-size:11px;direction:ltr">' + esc(waPhone(c)) + '</div></td>' +
-          '<td style="font-size:12px">' + (l ? new Date(l).toLocaleDateString('ar-EG') : '—') + '</td>' +
+          '<td style="font-size:12px">' + (l ? new Date(l).toLocaleDateString('en-GB') : '—') + '</td>' +
           '<td class="' + (d > 0 ? 'warn' : 'mut') + '">' + (d > 0 ? money(d) : '—') + '</td>' +
           '<td><button class="btn g sm" type="button" data-cwasend="' + esc(c.id) + '">📲 إرسال</button></td>' +
           '</tr>';

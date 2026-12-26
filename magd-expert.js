@@ -183,7 +183,7 @@ function build(){
  return html;
 }
 function fld(l,id,v){return '<label style="font-size:12px">'+esc2(l)+'<input id="'+id+'" type="number" step="any" value="'+esc2(v)+'" style="width:100%"></label>'}
-function fmtDate(ts){try{return ts?new Date(ts).toLocaleDateString('ar-EG'):'—'}catch(e){return'—'}}
+function fmtDate(ts){try{return ts?new Date(ts).toLocaleDateString('en-GB'):'—'}catch(e){return'—'}}
 function bind(){
  [7,30,90,0].forEach(function(v){var b=g('exR'+v);if(b)b.onclick=function(){RANGE=v;try{render()}catch(e){}}});
  var s=g('exSaveCfg');if(s)s.onclick=function(){saveCfg({capitalPct:g('x_cap').value,minMargin:g('x_margin').value,concentrationCap:g('x_conc').value,convTarget:g('x_conv').value,minuteCost:g('x_min').value,payMinutes:g('x_pay').value,fixedMonthly:g('x_fixed').value,newCustSpend:g('x_spend').value});try{render()}catch(e){}};

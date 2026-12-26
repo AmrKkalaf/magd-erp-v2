@@ -304,7 +304,7 @@
   }
 
   window.MDX = {
-    version: '2.4.1',
+    version: '2.4.2',
     logErr: logErr,
     getErrors: getErrors,
     clearErrors: clearErrors,

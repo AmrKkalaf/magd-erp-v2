@@ -27,7 +27,7 @@
   function money(x) { try { return fmt(x); } catch (e) { return ar(x) + ' ج'; } }
   function pct(x) { return ar(Math.round(n(x) * 10) / 10) + '%'; }
   function esc2(s) { try { return esc(s); } catch (e) { return String(s == null ? '' : s); } }
-  function dt(ts) { try { return ts ? new Date(n(ts)).toLocaleDateString('ar-EG') : '—'; } catch (e) { return '—'; } }
+  function dt(ts) { try { return ts ? new Date(n(ts)).toLocaleDateString('en-GB') : '—'; } catch (e) { return '—'; } }
   function coOf(x) { var A = (S.companies || []).filter(function (c) { return c && c.active !== false; }); return (x && x.co) || (A[0] && A[0].id) || 'co-main'; }
   function model() { try { return window.mdxVision && window.mdxVision.getModel ? window.mdxVision.getModel() : null; } catch (e) { return null; } }
   function metricDefs() { return (window.mdxVision && window.mdxVision.metricDefs) || {}; }
@@ -72,7 +72,7 @@
     return '<div style="margin-top:8px">' + pp.map(function (x) {
       var v = n(x[1]), w = Math.max(2, Math.abs(v) / mx * 100), col = v >= 0 ? PAL.good : PAL.risk;
       return '<div ' + (x[2] ? 'data-vd="' + esc2(x[2]) + '" style="cursor:pointer"' : '') + '><div class="row" style="justify-content:space-between"><span style="font-size:11px">' + esc2(x[0]) + '</span><b style="font-size:11px;color:' + (v >= 0 ? PAL.good : PAL.risk) + '">' + esc2(money(v)) + '</b></div>' +
-        '<div style="background:#e5e7eb;border-radius:999px;height:8px;overflow:hidden;margin:4px 0"><div style="width:' + w.toFixed(1) + '%;height:100%;background:' + col + ';border-radius:999px"></div></div></div>';
+        '<div style="background:var(--bd);border-radius:999px;height:8px;overflow:hidden;margin:4px 0"><div style="width:' + w.toFixed(1) + '%;height:100%;background:' + col + ';border-radius:999px"></div></div></div>';
     }).join('') + '</div>';
   }
 
@@ -115,7 +115,7 @@
       { t: 'تكرار محتمل', v: ar(dup) + ' عملية', c: dup ? PAL.profit : PAL.good, rd: null, note: 'نفس اليوم/الصنف/المبلغ — مراجعة بس' },
       { t: 'آخر عملية', v: last ? dt(last) : '—', c: PAL.cash, rd: null, note: 'حداثة البيانات' }
     ];
-    var h = '<div class="card" style="background:#f8fafc;border-right:4px solid ' + PAL.info + '"><div class="row" style="justify-content:space-between;flex-wrap:wrap"><b style="font-size:13px">🛡️ شريط الثقة وجودة البيانات</b><span class="mut" style="font-size:10px">اضغط أي عنصر تعرف إيه وراه — قراءة فقط</span></div>' +
+    var h = '<div class="card" style="background:var(--surf-2);border-right:4px solid ' + PAL.info + '"><div class="row" style="justify-content:space-between;flex-wrap:wrap"><b style="font-size:13px">🛡️ شريط الثقة وجودة البيانات</b><span class="mut" style="font-size:10px">اضغط أي عنصر تعرف إيه وراه — قراءة فقط</span></div>' +
       '<div class="full" style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap">' + items.map(function (o) {
         var attr = o.rd ? ' data-rd="' + esc2(o.rd) + '" style="cursor:pointer"' : '';
         return '<div ' + attr + ' title="' + esc2(o.note) + '" style="border:1px solid var(--bd);border-radius:10px;padding:6px 9px;min-width:105px;background:var(--card)"><div class="mut" style="font-size:10px">' + esc2(o.t) + '</div><b style="font-size:12px;color:' + o.c + '">' + esc2(o.v) + '</b></div>';
