@@ -493,11 +493,11 @@ test('v2.5.0 CFO e-pay analytics: 7 restored sections, 12-month trend, walf fix,
   // 12-month loop
   assert.ok(epCode.includes('for (var mi = 11; mi >= 0; mi--)'), '12-month loop missing');
 
-  // Version parity across files (bumped to v2.8.0)
-  assert.ok(html.includes('<title>Magd ERP v2.8.0</title>'), 'index.html title must be v2.8.0');
-  assert.ok(sw.includes("const CACHE = 'magd-erp-v2800';"), 'sw.js CACHE must be magd-erp-v2800');
-  assert.ok(fs.readFileSync(path.join(root, 'manifest.webmanifest'), 'utf8').includes('v2.8.0'), 'manifest must be v2.8.0');
-  assert.ok(fs.readFileSync(path.join(root, 'magd-hooks.js'), 'utf8').includes("version: '2.8.0'"), 'magd-hooks version must be 2.8.0');
+  // Version parity across files (bumped to v2.9.0)
+  assert.ok(html.includes('<title>Magd ERP v2.9.0</title>'), 'index.html title must be v2.9.0');
+  assert.ok(sw.includes("const CACHE = 'magd-erp-v2900';"), 'sw.js CACHE must be magd-erp-v2900');
+  assert.ok(fs.readFileSync(path.join(root, 'manifest.webmanifest'), 'utf8').includes('v2.9.0'), 'manifest must be v2.9.0');
+  assert.ok(fs.readFileSync(path.join(root, 'magd-hooks.js'), 'utf8').includes("version: '2.9.0'"), 'magd-hooks version must be 2.9.0');
 
   // Unit test mdxEpay.analyze() math
   const now = Date.now(), DAY = 86400000;
@@ -557,15 +557,19 @@ test('v2.5.0 CFO e-pay analytics: 7 restored sections, 12-month trend, walf fix,
   }
 });
 
-test('v2.8.0 Executive BI Pro (magd-bi.js): records, equilibrium, X-Ray, RFM Lite, live ticker, data labels, portrait PNG, logo upload', () => {
+test('v2.9.0 Executive BI Visual Studio (magd-bi.js): records, equilibrium, X-Ray, RFM Lite, radial gauge, glow orbs, halo labels, responsive polish', () => {
   const biCode = fs.readFileSync(path.join(root, 'magd-bi.js'), 'utf8');
   assert.ok(sw.includes("'./magd-bi.js'"), 'magd-bi.js missing from sw.js CORE');
-  assert.ok(html.includes('src="./magd-bi.js?v=2800"'), 'magd-bi.js script tag missing from index.html');
+  assert.ok(html.includes('src="./magd-bi.js?v=2900"'), 'magd-bi.js script tag missing from index.html');
   assert.ok(html.includes('id="hdrThemeBtn"') && html.includes('id="hdrBiBtn"'), 'global header theme & BI shortcut buttons missing');
   assert.ok(!biCode.includes('document.write('), 'document.write forbidden in magd-bi.js');
   assert.ok(biCode.includes("sandbox', 'allow-same-origin allow-modals"), 'PDF print iframe must be sandboxed');
-  assert.ok(biCode.includes('biDataLabels') && biCode.includes('biTicker') && biCode.includes('biDoPngMob') && biCode.includes('biLogoInp'), 'v2.8.0 Pro UI elements missing');
+  assert.ok(biCode.includes('biDataLabels') && biCode.includes('biTicker') && biCode.includes('biDoPngMob') && biCode.includes('biLogoInp'), 'BI Pro UI elements missing');
   assert.ok(biCode.includes('tabular-nums'), 'tabular-nums missing in magd-bi.js');
+  // v2.9.0 Visual Studio Polish static guards
+  for (const tok of ['gaugeSvg', 'bi-dot', 'biPulse', 'biFadeUp', 'bi-kpi-glow', 'color-scheme', 'strokeText', 'bi-eq-grid']) {
+    assert.ok(biCode.includes(tok), `v2.9.0 visual token missing: ${tok}`);
+  }
 
   for (const cid of ['biTrendCh', 'biWaterfallCh', 'biCompCh', 'biCatCh', 'biProvCh', 'biCashierCh', 'biEpTopCh', 'biEpTypeCh', 'biRoceCh', 'biCmpModeCh']) {
     assert.ok(biCode.includes(cid), `missing canvas ID ${cid} in magd-bi.js`);
@@ -655,7 +659,8 @@ test('v2.8.0 Executive BI Pro (magd-bi.js): records, equilibrium, X-Ray, RFM Lit
   for (const pg of ['exec', 'epay360', 'compare']) {
     bctx.window.mdxBi.setState({ page: pg });
     const out = bctx.toolBody('bi');
-    assert.ok(out.includes('id="biRoot"') && out.includes('v2.8.0') && out.includes('id="biTicker"') && !out.includes('خطأ في بوابة المدير'), `BI page ${pg} render failed`);
+    assert.ok(out.includes('id="biRoot"') && out.includes('v2.9.0') && out.includes('id="biTicker"') && out.includes('bi-dot') && !out.includes('خطأ في بوابة المدير'), `BI page ${pg} render failed`);
+    if (pg === 'exec') assert.ok(out.includes('bi-kpi-glow') && out.includes('<svg direction="ltr" width="92"'), 'exec page missing KPI glow orb or radial Break-Even gauge SVG');
   }
 });
 

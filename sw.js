@@ -1,7 +1,7 @@
-// Service Worker — Magd ERP v2.8.0
+// Service Worker — Magd ERP v2.9.0
 // الشبكة أولاً للصفحة والأكواد، والكاش عند انقطاع الإنترنت.
 // xlsx.full.min.js (881KB) يُخزّن وقت الطلب الأول (runtime cache) لتسريع التثبيت.
-const CACHE = 'magd-erp-v2800';
+const CACHE = 'magd-erp-v2900';
 const CORE = [
   './',
   './index.html',

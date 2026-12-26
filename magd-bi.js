@@ -1,16 +1,14 @@
 /* ============================================================
-   Magd ERP v2.8.0 — magd-bi.js
-   📈 بوابة المدير التنفيذية — Power BI Pro Edition
+   Magd ERP v2.9.0 — magd-bi.js
+   📈 بوابة المدير التنفيذية — Power BI Visual Studio Edition
    - 3 صفحات مترابطة (النظرة التنفيذية + عملاء الدفع 360° + المقارنة والقرارات)
-   - جديد v2.8.0:
-     * شريط الأرقام القياسية (أكبر/أصغر عميل دفع، أكبر سحب/إيداع/تحويل، إجمالي كل خدمة + صافي الدرج)
-     * ميزان السحب × الإيداع (Cash Equilibrium Meter) مع توصية تجهيز كاش/شحن محافظ
-     * بطاقة «أشعة X» للعميل (Customer X-Ray Modal): تفصيل سحب/إيداع/تحويل/فواتير + ساعة الذروة + ربح/1000ج
-     * تصنيف RFM Lite التلقائي للعملاء (بلاتيني / صاعد / مستنزف سيولة / خامل) + جدد vs عائدين
-     * مظهر Power BI Pro: هيدر موحّد مدمج، Live Ticker نبض اليوم، tabular-nums، دوائر أيقونات + Soft Glow،
-       Gradient Fill تحت خطوط الربح، و Data Labels مباشرة فوق الأعمدة (بدون مكتبات خارجية!)
-     * لوجو المحل (مضغوط محلياً في localStorage) يظهر في الداش بورد وPNG وPDF وHTML
-     * بوستر PNG طولي لواتساب الموبايل (1080×1920) بجانب البوستر العريض (1440×1220)
+   - جديد v2.9.0 (تحسين بصري خالص بدون المساس بالبيانات أو الحسابات):
+     * توهج محيطي ناعم للوضع الليلي (Ambient Glow) + لمعان زجاجي للهيدر + نقطة نبض حية متحركة في Live Ticker
+     * بطاقات KPI بتوهج لوني رقيق في الزاوية + دوائر أيقونات مضيئة + Sparklines بتعبئة متدرجة (Gradient Area)
+     * عدّاد قوس دائري لنقطة التعادل اليومية (Radial Gauge SVG) + أشرطة حصة الشركات المصغّرة داخل الجدول
+     * ميزان السحب × الإيداع بثلاث بطاقات قياس داخلية + خط توازن 50% + انتقال ناعم ومتجاوب للموبايل
+     * أرقام Data Labels بهالة تباين (Contrast Halo) + Tooltip مخصّص متناغم مع الثيم وحواف أعمدة ناعمة
+     * ألوان متناسقة للأيقونات والتقويم (color-scheme) + رؤوس جداول ثابتة وتظليل عند المرور
    - أمان: صفر document.write، صفر أسرار في أي ملف مصدَّر، Privacy Mask، و Escape لكل النوافذ.
    ============================================================ */
 (function () {
@@ -612,18 +610,32 @@
   /* ---------- UI Helpers (Power BI Pro Polish) ---------- */
   function sparkSvg(vals, color) {
     var arr = (vals || []).slice(-14); if (arr.length < 2) return '';
-    var W = 68, H = 22, pad = 2, min = Math.min.apply(null, arr), max = Math.max.apply(null, arr); if (max === min) max = min + 1;
+    var W = 74, H = 26, pad = 2, min = Math.min.apply(null, arr), max = Math.max.apply(null, arr); if (max === min) max = min + 1;
     var pts = arr.map(function (v, i) { return (pad + (i / (arr.length - 1)) * (W - pad * 2)).toFixed(1) + ',' + (H - pad - ((v - min) / (max - min)) * (H - pad * 2)).toFixed(1); });
-    return '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" style="display:block;flex-shrink:0"><polyline fill="none" stroke="' + color + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" points="' + pts.join(' ') + '"/></svg>';
+    var gid = 'sp' + String(color).replace(/[^a-z0-9]/gi, '');
+    return '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" style="display:block;flex-shrink:0">' +
+      '<defs><linearGradient id="' + gid + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="' + color + '" stop-opacity=".35"/><stop offset="100%" stop-color="' + color + '" stop-opacity="0"/></linearGradient></defs>' +
+      '<polygon fill="url(#' + gid + ')" points="' + pad + ',' + (H - pad) + ' ' + pts.join(' ') + ' ' + (W - pad) + ',' + (H - pad) + '"/>' +
+      '<polyline fill="none" stroke="' + color + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" points="' + pts.join(' ') + '"/></svg>';
+  }
+  function gaugeSvg(valPct, color) {
+    var clamped = Math.max(0, Math.min(100, n(valPct)));
+    var r = 34, cx = 44, cy = 44, circ = Math.PI * r;
+    var dash = (clamped / 100) * circ;
+    return '<svg direction="ltr" width="92" height="54" viewBox="0 0 88 52" style="display:block;flex-shrink:0">' +
+      '<path d="M ' + (cx - r) + ' ' + cy + ' A ' + r + ' ' + r + ' 0 0 1 ' + (cx + r) + ' ' + cy + '" fill="none" stroke="var(--bi-bd)" stroke-width="8" stroke-linecap="round"/>' +
+      '<path d="M ' + (cx - r) + ' ' + cy + ' A ' + r + ' ' + r + ' 0 0 1 ' + (cx + r) + ' ' + cy + '" fill="none" stroke="' + color + '" stroke-width="8" stroke-linecap="round" stroke-dasharray="' + dash.toFixed(1) + ' ' + circ.toFixed(1) + '" style="transition:stroke-dasharray .4s ease"/>' +
+      '<text x="' + cx + '" y="' + (cy - 4) + '" text-anchor="middle" font-family="system-ui,Tahoma,Arial" font-size="13" font-weight="900" fill="' + color + '">' + Math.round(n(valPct)) + '%</text></svg>';
   }
   function kpiCard(title, val, sub, delta, color, icon, sparkVals) {
-    var dHtml = delta == null ? '' : '<span style="font-size:10.5px;font-weight:700;white-space:nowrap;padding:1px 6px;border-radius:999px;background:' + hexToRgba(delta >= 0 ? '#10b981' : '#ef4444', 0.14) + ';color:' + (delta >= 0 ? '#10b981' : '#ef4444') + '">' + (delta >= 0 ? '▲' : '▼') + pct(Math.abs(delta)) + '</span>';
-    return '<div class="bi-kpi" style="--kc:' + color + '">' +
-      '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px">' +
-      '<div style="display:flex;align-items:center;gap:6px;min-width:0"><span class="bi-kpi-ico" style="background:' + hexToRgba(color, 0.16) + ';color:' + color + '">' + (icon || '📊') + '</span>' +
-      '<small class="bi-mut" style="font-size:11px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc2(title) + '</small></div>' + dHtml + '</div>' +
-      '<div style="display:flex;justify-content:space-between;align-items:end;gap:6px;margin-top:8px"><b class="bi-num" style="font-size:19px;line-height:1.1;color:var(--bi-tx);white-space:nowrap">' + val + '</b>' + (sparkVals ? sparkSvg(sparkVals, color) : '') + '</div>' +
-      (sub ? '<div class="bi-mut bi-num" style="font-size:10.5px;margin-top:5px">' + sub + '</div>' : '') + '</div>';
+    var dHtml = delta == null ? '' : '<span style="font-size:10.5px;font-weight:700;white-space:nowrap;padding:2px 7px;border-radius:999px;background:' + hexToRgba(delta >= 0 ? '#10b981' : '#ef4444', 0.15) + ';color:' + (delta >= 0 ? '#10b981' : '#ef4444') + '">' + (delta >= 0 ? '▲' : '▼') + pct(Math.abs(delta)) + '</span>';
+    return '<div class="bi-kpi" style="--kc:' + color + ';--kc-soft:' + hexToRgba(color, 0.14) + '">' +
+      '<div class="bi-kpi-glow"></div>' +
+      '<div style="position:relative;display:flex;justify-content:space-between;align-items:center;gap:6px">' +
+      '<div style="display:flex;align-items:center;gap:7px;min-width:0"><span class="bi-kpi-ico" style="background:' + hexToRgba(color, 0.18) + ';color:' + color + ';box-shadow:0 0 0 1px ' + hexToRgba(color, 0.25) + '">' + (icon || '📊') + '</span>' +
+      '<small class="bi-mut" style="font-size:11px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc2(title) + '</small></div>' + dHtml + '</div>' +
+      '<div style="position:relative;display:flex;justify-content:space-between;align-items:end;gap:8px;margin-top:10px"><b class="bi-num" style="font-size:21px;font-weight:900;letter-spacing:-0.02em;line-height:1.1;color:var(--bi-tx);white-space:nowrap">' + val + '</b>' + (sparkVals ? sparkSvg(sparkVals, color) : '') + '</div>' +
+      (sub ? '<div class="bi-mut bi-num" style="position:relative;font-size:10.5px;margin-top:6px;line-height:1.4">' + sub + '</div>' : '') + '</div>';
   }
   function hasAnyXf() { var x = STATE.xf; return !!(x.co || x.cat || x.prov || x.cashier || x.bucket || x.epType || x.epCust); }
 
@@ -685,10 +697,11 @@
       '</div>';
 
     h += '<div class="bi-grid-2">' +
-      '<div class="bi-card" style="border-right:4px solid var(--bi-acc);background:linear-gradient(90deg,var(--bi-card),var(--bi-soft))"><b style="font-size:12.5px">📝 ملخص المدير الآلي</b><div style="font-size:12.5px;margin-top:4px;line-height:1.65">' + esc2(A.story) + '</div></div>' +
-      '<div class="bi-card" style="border-right:4px solid ' + beCol + '"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:12.5px">🎯 نقطة التعادل اليومية</b><b class="bi-num" style="color:' + beCol + '">' + pct(A.breakEven.pct) + '</b></div>' +
-      '<div class="bi-bar-bg" style="margin:6px 0"><div style="width:' + Math.min(100, Math.max(2, A.breakEven.pct)).toFixed(1) + '%;height:100%;background:' + beCol + ';border-radius:999px"></div></div>' +
-      '<div class="bi-mut bi-num" style="font-size:11px">ربح اليوم: <b>' + money(A.breakEven.todayGross) + '</b> / مصروف يومي: <b>' + money(A.breakEven.dailyBurn) + '</b> · توقع الشهر: <b>' + moneyShort(A.forecast.projRev) + '</b></div></div></div>';
+      '<div class="bi-card bi-anim" style="border-right:4px solid var(--bi-acc);background:linear-gradient(120deg,var(--bi-card) 30%,var(--bi-soft) 100%)"><b style="font-size:13px">📝 ملخص المدير الآلي</b><div style="font-size:12.5px;margin-top:6px;line-height:1.7">' + esc2(A.story) + '</div></div>' +
+      '<div class="bi-card bi-anim" style="border-right:4px solid ' + beCol + ';display:flex;align-items:center;gap:14px;justify-content:space-between;flex-wrap:wrap">' +
+      '<div style="flex:1;min-width:170px"><b style="font-size:13px">🎯 نقطة التعادل اليومية</b>' +
+      '<div class="bi-mut bi-num" style="font-size:11.5px;margin-top:5px;line-height:1.6">ربح اليوم: <b style="color:var(--bi-tx)">' + money(A.breakEven.todayGross) + '</b><br>مصروف يومي تقديري: <b style="color:var(--bi-tx)">' + money(A.breakEven.dailyBurn) + '</b><br>🔮 توقع الشهر: <b style="color:' + P.pri + '">' + moneyShort(A.forecast.projRev) + '</b> (متبقي ' + A.forecast.daysLeft + 'ي)</div></div>' +
+      gaugeSvg(A.breakEven.pct, beCol) + '</div></div>';
 
     h += '<div class="bi-grid-2">' +
       '<div class="bi-card"><b>📊 اتجاه الإيرادات والربح <small class="bi-mut" style="font-weight:400">(اضغط للفلترة)</small></b><div class="bi-ch"><canvas id="biTrendCh"></canvas></div></div>' +
@@ -713,7 +726,7 @@
       '<div class="bi-grid-2" style="margin-bottom:0;margin-top:6px"><div class="bi-ch" style="height:215px"><canvas id="biCompCh"></canvas></div>' +
       '<div class="bi-tw"><table><thead><tr><th>الشركة</th><th>الإيرادات</th><th>الصافي</th><th>هامش%</th><th>الحصة%</th></tr></thead><tbody>' +
       A.compRows.map(function (c) {
-        return '<tr data-bicorow="' + esc2(c.id) + '" style="cursor:pointer;' + (STATE.xf.co === c.id ? 'background:var(--bi-soft);font-weight:700' : '') + '"><td><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:' + c.color + ';margin-left:5px"></span><b>' + esc2(c.name) + '</b></td><td class="bi-num">' + money(c.rev) + '</td><td class="bi-num" style="color:' + (c.net >= 0 ? P.ok : P.bad) + '"><b>' + money(c.net) + '</b></td><td class="bi-num">' + pct(c.margin) + '</td><td class="bi-num">' + pct(c.share) + '</td></tr>';
+        return '<tr data-bicorow="' + esc2(c.id) + '" style="cursor:pointer;' + (STATE.xf.co === c.id ? 'background:var(--bi-soft);font-weight:700' : '') + '"><td><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:' + c.color + ';margin-left:6px;box-shadow:0 0 0 2px ' + hexToRgba(c.color, 0.25) + '"></span><b>' + esc2(c.name) + '</b></td><td class="bi-num">' + money(c.rev) + '</td><td class="bi-num" style="color:' + (c.net >= 0 ? P.ok : P.bad) + '"><b>' + money(c.net) + '</b></td><td class="bi-num">' + pct(c.margin) + '</td><td class="bi-num"><div style="display:flex;align-items:center;gap:6px;min-width:90px"><div class="bi-bar-bg" style="flex:1;height:6px"><div style="width:' + Math.min(100, c.share).toFixed(1) + '%;height:100%;background:' + c.color + ';border-radius:999px"></div></div><span>' + pct(c.share) + '</span></div></td></tr>';
       }).join('') + '</tbody></table></div></div></div>';
 
     h += '<div class="bi-grid-2">' +
@@ -745,26 +758,28 @@
       '</div>';
 
     // Cash Equilibrium Meter (Withdrawal vs Deposit!)
-    h += '<div class="bi-card" style="margin-bottom:10px;border-right:4px solid ' + (eq.tone === 'warn' ? P.warn : P.ok) + '">' +
-      '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px">' +
-      '<b>⚖️ ميزان السحب × الإيداع (صافي الدرج النقدي)</b>' +
-      '<b class="bi-num" style="color:' + (eq.drawerNet >= 0 ? P.ok : P.bad) + '">صافي الدرج: ' + (eq.drawerNet >= 0 ? '+' : '') + money(eq.drawerNet) + '</b></div>' +
-      '<div style="display:flex;justify-content:space-between;font-size:11.5px;margin:8px 0 4px" class="bi-num">' +
-      '<span style="color:#ef4444"><b>⬇️ سحب ' + pct(eq.wdPct) + '</b> (' + money(eq.wdTotal) + ')</span>' +
-      '<span style="color:#10b981"><b>⬆️ إيداع ' + pct(eq.depPct) + '</b> (' + money(eq.depTotal) + ')</span></div>' +
-      '<div style="height:14px;border-radius:999px;overflow:hidden;display:flex;background:var(--bi-bd)">' +
-      '<div style="width:' + eq.wdPct + '%;background:linear-gradient(90deg,#ef4444,#f97316)"></div>' +
-      '<div style="width:' + eq.depPct + '%;background:linear-gradient(90deg,#10b981,#0f766e)"></div></div>' +
-      '<div class="bi-mut" style="font-size:11.5px;margin-top:6px">' + esc2(eq.msg) + '</div></div>';
+    h += '<div class="bi-card bi-anim" style="margin-bottom:10px;border-right:4px solid ' + (eq.tone === 'warn' ? P.warn : P.ok) + '">' +
+      '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:8px">' +
+      '<b style="font-size:13.5px">⚖️ ميزان السحب × الإيداع (صافي الدرج النقدي)</b>' +
+      '<span class="bi-num" style="font-size:11.5px;padding:3px 10px;border-radius:999px;font-weight:700;background:' + hexToRgba(eq.drawerNet >= 0 ? P.ok : P.bad, 0.14) + ';color:' + (eq.drawerNet >= 0 ? P.ok : P.bad) + '">صافي الدرج: ' + (eq.drawerNet >= 0 ? '+' : '') + money(eq.drawerNet) + '</span></div>' +
+      '<div class="bi-eq-grid bi-num">' +
+      '<div style="background:var(--bi-card2);border:1px solid var(--bi-bd);border-radius:10px;padding:7px 10px"><small class="bi-mut">⬇️ إجمالي السحب</small><div style="font-size:14.5px;font-weight:800;color:#ef4444">' + money(eq.wdTotal) + ' <small>(' + pct(eq.wdPct) + ')</small></div></div>' +
+      '<div style="background:var(--bi-card2);border:1px solid var(--bi-bd);border-radius:10px;padding:7px 10px"><small class="bi-mut">⬆️ إجمالي الإيداع</small><div style="font-size:14.5px;font-weight:800;color:#10b981">' + money(eq.depTotal) + ' <small>(' + pct(eq.depPct) + ')</small></div></div>' +
+      '<div style="background:var(--bi-card2);border:1px solid var(--bi-bd);border-radius:10px;padding:7px 10px"><small class="bi-mut">🔁 التحويلات</small><div style="font-size:14.5px;font-weight:800;color:#8b5cf6">' + money(eq.trfTotal) + ' <small>(' + ar(eq.trfCnt) + ')</small></div></div></div>' +
+      '<div style="position:relative;height:16px;border-radius:999px;overflow:hidden;display:flex;background:var(--bi-bd)">' +
+      '<div style="width:' + eq.wdPct + '%;background:linear-gradient(90deg,#ef4444,#f97316);transition:width .4s"></div>' +
+      '<div style="width:' + eq.depPct + '%;background:linear-gradient(90deg,#10b981,#0f766e);transition:width .4s"></div>' +
+      '<div title="خط التوازن 50%" style="position:absolute;top:0;bottom:0;left:50%;width:2px;background:#fff;opacity:.85;box-shadow:0 0 6px rgba(0,0,0,.5)"></div></div>' +
+      '<div style="display:flex;justify-content:space-between;font-size:11px;margin-top:6px"><span class="bi-mut">' + esc2(eq.msg) + '</span><span class="bi-mut" style="white-space:nowrap">│ خط التوازن 50%</span></div></div>';
 
     // Records & Extremes Strip (Biggest / Smallest Customer + Biggest Withdraw/Deposit/Transfer!)
     h += '<div class="bi-grid-kpi" style="margin-bottom:10px">' +
-      '<div class="bi-card" style="border-top:3px solid #f59e0b"><small class="bi-mut">🏆 أكبر عميل دفع (حركة)</small><div style="font-size:14.5px;font-weight:800;margin-top:4px">' + (rec.biggestCustVol ? esc2(dispName(rec.biggestCustVol.name, 0)) : '—') + '</div><div class="bi-num" style="font-size:12px;color:#f59e0b">' + (rec.biggestCustVol ? (money(rec.biggestCustVol.epVol) + ' · ربح ' + money(rec.biggestCustVol.epProfit)) : 'لا بيانات') + '</div></div>' +
-      '<div class="bi-card" style="border-top:3px solid #ef4444"><small class="bi-mut">🔻 أصغر عميل دفع (ربحاً)</small><div style="font-size:14.5px;font-weight:800;margin-top:4px">' + (rec.smallestCust ? esc2(dispName(rec.smallestCust.name, 0)) : '—') + '</div><div class="bi-num" style="font-size:12px;color:#ef4444">' + (rec.smallestCust ? (money(rec.smallestCust.epProfit) + ' · حركة ' + money(rec.smallestCust.epVol)) : 'لا بيانات') + '</div></div>' +
-      '<div class="bi-card" style="border-top:3px solid #2563eb"><small class="bi-mut">⬇️ أكبر عملية سحب</small><div style="font-size:16px;font-weight:800;margin-top:4px" class="bi-num">' + (rec.biggestWd ? money(rec.biggestWd.amt) : '—') + '</div><div class="bi-mut" style="font-size:11px">' + (rec.biggestWd ? (esc2(rec.biggestWd.prov) + ' · ' + dtStr(rec.biggestWd.date)) : 'لا يوجد') + '</div></div>' +
-      '<div class="bi-card" style="border-top:3px solid #10b981"><small class="bi-mut">⬆️ أكبر عملية إيداع</small><div style="font-size:16px;font-weight:800;margin-top:4px" class="bi-num">' + (rec.biggestDep ? money(rec.biggestDep.amt) : '—') + '</div><div class="bi-mut" style="font-size:11px">' + (rec.biggestDep ? (esc2(rec.biggestDep.prov) + ' · ' + dtStr(rec.biggestDep.date)) : 'لا يوجد') + '</div></div>' +
-      '<div class="bi-card" style="border-top:3px solid #8b5cf6"><small class="bi-mut">🔁 أكبر عملية تحويل</small><div style="font-size:16px;font-weight:800;margin-top:4px" class="bi-num">' + (rec.biggestTrf ? money(rec.biggestTrf.amt) : '—') + '</div><div class="bi-mut" style="font-size:11px">' + (rec.biggestTrf ? (esc2(rec.biggestTrf.prov) + ' · ' + dtStr(rec.biggestTrf.date)) : 'لا يوجد') + '</div></div>' +
-      '<div class="bi-card" style="border-top:3px solid #06b6d4"><small class="bi-mut">⏰ ذروة عمليات الدفع</small><div style="font-size:16px;font-weight:800;margin-top:4px" class="bi-num">' + esc2(rec.epPeakHour) + '</div><div class="bi-mut" style="font-size:11px">' + ar(rec.epPeakN) + ' عملية في هذه الساعة</div></div>' +
+      '<div class="bi-kpi" style="--kc:#f59e0b"><div class="bi-kpi-glow"></div><small class="bi-mut">🏆 أكبر عميل دفع (حركة)</small><div style="font-size:15px;font-weight:900;margin-top:5px">' + (rec.biggestCustVol ? esc2(dispName(rec.biggestCustVol.name, 0)) : '—') + '</div><div class="bi-num" style="font-size:12px;color:#f59e0b;font-weight:700">' + (rec.biggestCustVol ? (money(rec.biggestCustVol.epVol) + ' · ربح ' + money(rec.biggestCustVol.epProfit)) : 'لا بيانات') + '</div></div>' +
+      '<div class="bi-kpi" style="--kc:#ef4444"><div class="bi-kpi-glow"></div><small class="bi-mut">🔻 أصغر عميل دفع (ربحاً)</small><div style="font-size:15px;font-weight:900;margin-top:5px">' + (rec.smallestCust ? esc2(dispName(rec.smallestCust.name, 0)) : '—') + '</div><div class="bi-num" style="font-size:12px;color:#ef4444;font-weight:700">' + (rec.smallestCust ? (money(rec.smallestCust.epProfit) + ' · حركة ' + money(rec.smallestCust.epVol)) : 'لا بيانات') + '</div></div>' +
+      '<div class="bi-kpi" style="--kc:#2563eb"><div class="bi-kpi-glow"></div><small class="bi-mut">⬇️ أكبر عملية سحب</small><div style="font-size:17px;font-weight:900;margin-top:5px" class="bi-num">' + (rec.biggestWd ? money(rec.biggestWd.amt) : '—') + '</div><div class="bi-mut" style="font-size:11px">' + (rec.biggestWd ? (esc2(rec.biggestWd.prov) + ' · ' + dtStr(rec.biggestWd.date)) : 'لا يوجد') + '</div></div>' +
+      '<div class="bi-kpi" style="--kc:#10b981"><div class="bi-kpi-glow"></div><small class="bi-mut">⬆️ أكبر عملية إيداع</small><div style="font-size:17px;font-weight:900;margin-top:5px" class="bi-num">' + (rec.biggestDep ? money(rec.biggestDep.amt) : '—') + '</div><div class="bi-mut" style="font-size:11px">' + (rec.biggestDep ? (esc2(rec.biggestDep.prov) + ' · ' + dtStr(rec.biggestDep.date)) : 'لا يوجد') + '</div></div>' +
+      '<div class="bi-kpi" style="--kc:#8b5cf6"><div class="bi-kpi-glow"></div><small class="bi-mut">🔁 أكبر عملية تحويل</small><div style="font-size:17px;font-weight:900;margin-top:5px" class="bi-num">' + (rec.biggestTrf ? money(rec.biggestTrf.amt) : '—') + '</div><div class="bi-mut" style="font-size:11px">' + (rec.biggestTrf ? (esc2(rec.biggestTrf.prov) + ' · ' + dtStr(rec.biggestTrf.date)) : 'لا يوجد') + '</div></div>' +
+      '<div class="bi-kpi" style="--kc:#06b6d4"><div class="bi-kpi-glow"></div><small class="bi-mut">⏰ ذروة عمليات الدفع</small><div style="font-size:17px;font-weight:900;margin-top:5px" class="bi-num">' + esc2(rec.epPeakHour) + '</div><div class="bi-mut" style="font-size:11px">' + ar(rec.epPeakN) + ' عملية في هذه الساعة</div></div>' +
       '</div>';
 
     // Charts
@@ -838,40 +853,47 @@
     var P = activePalette(), cfg = getCfg(), logo = getLogo();
     var vars = '--bi-acc:' + P.pri + ';--bi-acc2:' + P.pri2 + ';--bi-soft:' + P.soft + ';--bi-bg:' + P.bg + ';--bi-card:' + P.card + ';--bi-card2:' + P.card2 + ';--bi-tx:' + P.tx + ';--bi-mut:' + P.mut + ';--bi-bd:' + P.bd + ';';
     var css = '<style id="biStyle">' +
-      '.bi-wrap{background:var(--bi-bg);color:var(--bi-tx);border-radius:18px;padding:10px;border:1px solid var(--bi-bd);max-width:100%;overflow-x:hidden}' +
-      '.bi-num{font-variant-numeric:tabular-nums}' +
-      '.bi-hero{background:linear-gradient(135deg,' + P.priSolid + ' 0%,' + P.pri2 + ' 100%);color:#fff;border-radius:14px;padding:10px 14px;margin-bottom:8px;box-shadow:0 10px 26px rgba(0,0,0,.18)}' +
-      '.bi-ticker{display:flex;align-items:center;gap:14px;overflow-x:auto;background:var(--bi-card);border:1px solid var(--bi-bd);border-radius:10px;padding:6px 12px;margin-bottom:8px;font-size:11.5px;white-space:nowrap}' +
-      '.bi-card{background:var(--bi-card);border:1px solid var(--bi-bd);border-radius:14px;padding:12px;min-width:0;max-width:100%;box-shadow:' + (P.dk ? '0 4px 18px rgba(0,0,0,.28)' : '0 2px 10px rgba(15,23,42,.04)') + '}' +
-      '.bi-kpi{position:relative;background:' + (P.dk ? 'linear-gradient(160deg,#121f36 0%,#0e182b 100%)' : 'var(--bi-card)') + ';border:1px solid var(--bi-bd);border-radius:14px;padding:11px 12px;min-width:0;overflow:hidden;transition:transform .14s,border-color .14s,box-shadow .14s}' +
+      '@keyframes biPulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.45;transform:scale(.85)}}' +
+      '@keyframes biFadeUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}' +
+      '.bi-wrap{position:relative;color-scheme:' + (P.dk ? 'dark' : 'light') + ';background:radial-gradient(900px 260px at 85% -40px,' + hexToRgba(P.pri, P.dk ? 0.14 : 0.08) + ',transparent 70%),var(--bi-bg);color:var(--bi-tx);border-radius:20px;padding:12px;border:1px solid var(--bi-bd);max-width:100%;overflow-x:hidden}' +
+      '.bi-num{font-variant-numeric:tabular-nums}.bi-anim{animation:biFadeUp .28s ease both}' +
+      '.bi-hero{position:relative;overflow:hidden;background:linear-gradient(135deg,' + P.priSolid + ' 0%,' + P.pri2 + ' 100%);color:#fff;border-radius:16px;padding:12px 16px;margin-bottom:9px;box-shadow:0 12px 30px ' + hexToRgba(P.priSolid, 0.32) + ',inset 0 1px 0 rgba(255,255,255,.25)}' +
+      '.bi-hero::after{content:"";position:absolute;top:-50%;inset-inline-start:-10%;width:45%;height:200%;background:linear-gradient(120deg,rgba(255,255,255,.14),transparent 65%);pointer-events:none;transform:rotate(12deg)}' +
+      '.bi-ticker{display:flex;align-items:center;gap:14px;overflow-x:auto;background:var(--bi-card);border:1px solid var(--bi-bd);border-radius:12px;padding:7px 14px;margin-bottom:9px;font-size:11.5px;white-space:nowrap;box-shadow:' + (P.dk ? 'inset 0 1px 0 rgba(255,255,255,.04)' : '0 1px 4px rgba(15,23,42,.03)') + '}' +
+      '.bi-dot{width:8px;height:8px;border-radius:50%;background:#10b981;display:inline-block;flex:0 0 auto;box-shadow:0 0 0 3px rgba(16,185,129,.22);animation:biPulse 1.8s infinite}' +
+      '.bi-card{background:' + (P.dk ? 'linear-gradient(180deg,#111d33 0%,#0d1729 100%)' : 'var(--bi-card)') + ';border:1px solid var(--bi-bd);border-radius:15px;padding:13px 14px;min-width:0;max-width:100%;box-shadow:' + (P.dk ? '0 6px 22px rgba(0,0,0,.32),inset 0 1px 0 rgba(255,255,255,.03)' : '0 3px 14px rgba(15,23,42,.05)') + '}' +
+      '.bi-kpi{position:relative;background:' + (P.dk ? 'linear-gradient(155deg,#13223b 0%,#0e182a 100%)' : 'linear-gradient(155deg,#ffffff 0%,#f8fafc 100%)') + ';border:1px solid var(--bi-bd);border-radius:15px;padding:12px 13px;min-width:0;overflow:hidden;transition:transform .16s ease,border-color .16s ease,box-shadow .16s ease}' +
       '.bi-kpi::before{content:"";position:absolute;top:0;inset-inline:0;height:3px;background:var(--kc,var(--bi-acc))}' +
-      '.bi-kpi:hover{transform:translateY(-2px);border-color:var(--kc,var(--bi-acc));box-shadow:0 8px 22px rgba(0,0,0,' + (P.dk ? '.36' : '.09') + ')}' +
-      '.bi-kpi-ico{width:24px;height:24px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;font-size:13px;flex:0 0 auto}' +
-      '.bi-grid-kpi{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-bottom:9px}' +
-      '.bi-grid-2{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:9px;margin-bottom:9px}' +
+      '.bi-kpi-glow{position:absolute;top:-28px;inset-inline-start:-24px;width:96px;height:96px;border-radius:50%;background:radial-gradient(circle,var(--kc-soft,rgba(37,99,235,.15)),transparent 70%);pointer-events:none}' +
+      '.bi-kpi:hover{transform:translateY(-2px);border-color:var(--kc,var(--bi-acc));box-shadow:0 10px 26px rgba(0,0,0,' + (P.dk ? '.42' : '.10') + ')}' +
+      '.bi-kpi-ico{width:28px;height:28px;border-radius:9px;display:inline-flex;align-items:center;justify-content:center;font-size:14px;flex:0 0 auto}' +
+      '.bi-grid-kpi{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:10px}' +
+      '.bi-grid-2{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:10px;margin-bottom:10px}' +
+      '.bi-eq-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:10px}' +
       '.bi-mut{color:var(--bi-mut)}.bi-bar-bg{height:8px;background:var(--bi-bd);border-radius:999px;overflow:hidden}' +
-      '.bi-btn{border:1px solid var(--bi-bd);background:var(--bi-card2);color:var(--bi-tx);border-radius:9px;padding:4px 10px;font-size:11.5px;font-weight:600;cursor:pointer;font-family:inherit;white-space:nowrap}' +
-      '.bi-btn:hover{border-color:var(--bi-acc)}.bi-btn.on{background:var(--bi-acc);color:' + (P.dk ? '#06141a' : '#fff') + ';border-color:var(--bi-acc)}' +
-      '.bi-btn-w{border:1px solid rgba(255,255,255,.32);background:rgba(255,255,255,.15);color:#fff;border-radius:8px;padding:4px 9px;font-size:11.5px;font-weight:700;cursor:pointer;font-family:inherit;white-space:nowrap}' +
-      '.bi-btn-w.on{background:#fff;color:' + P.priSolid + '}' +
-      '.bi-wrap .bi-sel,.bi-wrap .bi-inp{width:auto!important;max-width:160px;min-width:0;flex:0 1 auto;margin:0;border:1px solid var(--bi-bd);background:var(--bi-card2);color:var(--bi-tx);border-radius:8px;padding:4px 7px;font-size:11.5px;font-family:inherit}' +
+      '.bi-btn{border:1px solid var(--bi-bd);background:var(--bi-card2);color:var(--bi-tx);border-radius:9px;padding:5px 11px;font-size:11.5px;font-weight:600;cursor:pointer;font-family:inherit;white-space:nowrap;transition:all .14s}' +
+      '.bi-btn:hover{border-color:var(--bi-acc);transform:translateY(-1px)}.bi-btn.on{background:var(--bi-acc);color:' + (P.dk ? '#06141a' : '#fff') + ';border-color:var(--bi-acc);box-shadow:0 4px 12px ' + hexToRgba(P.pri, 0.30) + '}' +
+      '.bi-btn-w{position:relative;z-index:1;border:1px solid rgba(255,255,255,.32);background:rgba(255,255,255,.14);color:#fff;border-radius:9px;padding:5px 10px;font-size:11.5px;font-weight:700;cursor:pointer;font-family:inherit;white-space:nowrap;transition:all .14s;backdrop-filter:blur(4px)}' +
+      '.bi-btn-w:hover{background:rgba(255,255,255,.26)}.bi-btn-w.on{background:#fff;color:' + P.priSolid + ';box-shadow:0 4px 12px rgba(0,0,0,.18)}' +
+      '.bi-wrap .bi-sel,.bi-wrap .bi-inp{width:auto!important;max-width:162px;min-width:0;flex:0 1 auto;margin:0;border:1px solid var(--bi-bd);background:var(--bi-card2);color:var(--bi-tx);border-radius:9px;padding:5px 8px;font-size:11.5px;font-family:inherit;color-scheme:' + (P.dk ? 'dark' : 'light') + '}' +
       '.bi-wrap #biMgrNote{width:100%!important;max-width:100%!important}.bi-wrap #biCustomColor{width:24px!important;height:20px!important;flex:0 0 auto;margin:0}.bi-wrap input[type="range"]{width:auto!important;margin:0}' +
-      '.bi-chip{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;background:var(--bi-soft);color:var(--bi-acc);font-size:11px;font-weight:700;cursor:pointer;border:1px solid ' + hexToRgba(P.pri, 0.35) + '}' +
-      '.bi-ch{position:relative;height:235px;width:100%;max-width:100%;min-width:0;margin-top:6px}' +
-      '.bi-tw{overflow-x:auto;margin-top:8px}.bi-tw table{width:100%;border-collapse:collapse;font-size:12px}' +
-      '.bi-tw th{color:var(--bi-mut);font-weight:700;text-align:right;padding:7px 8px;border-bottom:1px solid var(--bi-bd);white-space:nowrap}.bi-tw td{padding:6px 8px;border-bottom:1px solid var(--bi-bd);color:var(--bi-tx);white-space:nowrap}' +
-      '.bi-swatch{width:18px;height:18px;border-radius:50%;cursor:pointer;border:2px solid transparent;display:inline-block;flex:0 0 auto}.bi-swatch.on{border-color:#fff;box-shadow:0 0 0 2px var(--bi-tx);transform:scale(1.12)}' +
-      '@media (max-width:680px){.bi-wrap{padding:7px}.bi-grid-kpi{grid-template-columns:repeat(2,minmax(0,1fr))}.bi-wrap .bi-sel,.bi-wrap .bi-inp{max-width:140px}.bi-ch{height:210px}}' +
+      '.bi-chip{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:999px;background:var(--bi-soft);color:var(--bi-acc);font-size:11px;font-weight:700;cursor:pointer;border:1px solid ' + hexToRgba(P.pri, 0.35) + '}' +
+      '.bi-ch{position:relative;height:240px;width:100%;max-width:100%;min-width:0;margin-top:8px}' +
+      '.bi-tw{overflow-x:auto;margin-top:8px;border-radius:10px;border:1px solid var(--bi-bd)}.bi-tw table{width:100%;border-collapse:collapse;font-size:12px}' +
+      '.bi-tw th{position:sticky;top:0;background:var(--bi-card2);color:var(--bi-mut);font-weight:700;text-align:right;padding:8px 9px;border-bottom:1px solid var(--bi-bd);white-space:nowrap}' +
+      '.bi-tw td{padding:7px 9px;border-bottom:1px solid var(--bi-bd);color:var(--bi-tx);white-space:nowrap;transition:background .12s}.bi-tw tbody tr:hover td{background:var(--bi-soft)}.bi-tw tbody tr:last-child td{border-bottom:0}' +
+      '.bi-swatch{position:relative;z-index:1;width:19px;height:19px;border-radius:50%;cursor:pointer;border:2px solid transparent;display:inline-block;flex:0 0 auto;transition:transform .14s}.bi-swatch.on{border-color:#fff;box-shadow:0 0 0 2px rgba(255,255,255,.45);transform:scale(1.15)}' +
+      '@media (max-width:680px){.bi-wrap{padding:8px}.bi-grid-kpi{grid-template-columns:repeat(2,minmax(0,1fr))}.bi-eq-grid{grid-template-columns:1fr}.bi-wrap .bi-sel,.bi-wrap .bi-inp{max-width:140px}.bi-ch{height:212px}}' +
       '</style>';
 
     var h = css + '<div id="biRoot" class="bi-wrap" style="' + vars + '">';
     // COMPACT UNIFIED HERO (Title + Logo + 3 Page Tabs + Actions!)
     h += '<div class="bi-hero">' +
-      '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">' +
+      '<div style="position:relative;z-index:1;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">' +
       '<div style="display:flex;align-items:center;gap:10px">' +
-      (logo ? '<img src="' + logo + '" alt="logo" style="width:36px;height:36px;border-radius:9px;object-fit:cover;border:1px solid rgba(255,255,255,.4)">' : '') +
-      '<div><div style="font-size:17px;font-weight:900;line-height:1.2">📈 ' + esc2(S.shop || 'Magd ERP') + ' — بوابة المدير BI</div>' +
-      '<div style="font-size:10.5px;opacity:.9">' + esc2(A.R.label) + ' · v2.8.0 · ' + esc2(nowStr()) + '</div></div></div>' +
+      (logo ? '<img src="' + logo + '" alt="logo" style="width:38px;height:38px;border-radius:10px;object-fit:cover;border:1.5px solid rgba(255,255,255,.45);box-shadow:0 4px 12px rgba(0,0,0,.2)">' : '') +
+      '<div><div style="font-size:18px;font-weight:900;line-height:1.2;letter-spacing:-0.01em">📈 ' + esc2(S.shop || 'Magd ERP') + ' — بوابة المدير BI</div>' +
+      '<div style="font-size:10.5px;opacity:.92;margin-top:1px">' + esc2(A.R.label) + ' · v2.9.0 · ' + esc2(nowStr()) + '</div></div></div>' +
       '<div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center">' +
       [['exec', '🏢 التنفيذية'], ['epay360', '💳 الدفع 360°' + (A.silentVips.length ? ' (' + A.silentVips.length + ')' : '')], ['compare', '⚖️ المقارنة']].map(function (pg) {
         return '<button class="bi-btn-w ' + (STATE.page === pg[0] ? 'on' : '') + '" data-bipage="' + pg[0] + '">' + pg[1] + '</button>';
@@ -880,16 +902,16 @@
       '<button class="bi-btn-w" id="biViewsBtn" title="العروض المحفوظة">💾</button>' +
       '<button class="bi-btn-w" id="biTvBtn" title="وضع TV">📺</button>' +
       '<button class="bi-btn-w on" id="biExportBtn">📤 تصدير</button></div></div>' +
-      '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:8px;padding-top:6px;border-top:1px solid rgba(255,255,255,.18)">' +
+      '<div style="position:relative;z-index:1;display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:9px;padding-top:7px;border-top:1px solid rgba(255,255,255,.20)">' +
       '<span style="font-size:10.5px;opacity:.9">🎨</span>' +
       Object.keys(PALETTES).map(function (k) { return '<span class="bi-swatch ' + (P.key === k ? 'on' : '') + '" data-biacc="' + k + '" title="' + PALETTES[k].label + '" style="background:' + PALETTES[k].pri + '"></span>'; }).join('') +
       '<input id="biCustomColor" type="color" value="' + safeHex(PALETTES[P.key] ? PALETTES[P.key].pri : P.key) + '">' +
-      '<span style="font-size:10.5px;opacity:.85;margin-inline-start:auto">اضغط على أي عمود للفلترة أو 🔬 لبطاقة أشعة X للعميل</span></div></div>';
+      '<span style="font-size:10.5px;opacity:.88;margin-inline-start:auto">اضغط على أي عمود للفلترة أو 🔬 لبطاقة أشعة X للعميل</span></div></div>';
 
-    // Live Pulse Ticker
+    // Live Pulse Ticker with pulsing dot
     var bToday = A.epRecords.biggestTodayOp;
     h += '<div id="biTicker" class="bi-ticker bi-num">' +
-      '<span>⚡ <b>نبض اليوم:</b> تعادل <b style="color:' + (A.breakEven.pct >= 100 ? P.ok : P.warn) + '">' + pct(A.breakEven.pct) + '</b></span>' +
+      '<span style="display:inline-flex;align-items:center;gap:6px"><span class="bi-dot"></span><b>نبض اليوم:</b> تعادل <b style="color:' + (A.breakEven.pct >= 100 ? P.ok : P.warn) + '">' + pct(A.breakEven.pct) + '</b></span>' +
       '<span>💰 ربح اليوم: <b style="color:' + P.ok + '">' + money(A.breakEven.todayGross) + '</b></span>' +
       '<span>⚖️ سحب/إيداع: <b>' + pct(A.equilibrium.wdPct) + ' / ' + pct(A.equilibrium.depPct) + '</b></span>' +
       (bToday ? '<span>🔥 أكبر دفع اليوم: <b>' + money(bToday.amt) + '</b> (' + esc2(bToday.prov) + ')</span>' : '') +
@@ -957,21 +979,27 @@
   }
 
   /* ---------- Chart.js Inline DataLabels Plugin + Gradient Helper ---------- */
-  function dataLabelsPlugin(col) {
+  function dataLabelsPlugin(col, bgCol) {
     return {
       id: 'biDataLabels',
       afterDatasetsDraw: function (chart) {
         if (!chart || chart.config.type === 'doughnut' || chart.config.type === 'pie') return;
         var ctx = chart.ctx, isHor = chart.options && chart.options.indexAxis === 'y';
         ctx.save(); ctx.font = 'bold 10px system-ui,Tahoma,Arial'; ctx.fillStyle = col;
+        ctx.strokeStyle = bgCol || 'rgba(15,23,42,0.75)'; ctx.lineWidth = 3; ctx.lineJoin = 'round';
         var ds = chart.data.datasets[0]; if (!ds || !ds.data || ds.data.length > 14) { ctx.restore(); return; }
         var meta = chart.getDatasetMeta(0);
         if (!meta || !meta.data) { ctx.restore(); return; }
         meta.data.forEach(function (el, i) {
           var raw = ds.data[i]; if (raw == null || Array.isArray(raw)) return;
           var txt = moneyShort(raw);
-          if (isHor) { ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(txt, Math.min(chart.width - 28, el.x + 4), el.y); }
-          else { ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; ctx.fillText(txt, el.x, Math.max(12, el.y - 4)); }
+          if (isHor) {
+            var tx = Math.min(chart.width - 28, el.x + 5);
+            ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.strokeText(txt, tx, el.y); ctx.fillText(txt, tx, el.y);
+          } else {
+            var ty = Math.max(12, el.y - 5);
+            ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; ctx.strokeText(txt, el.x, ty); ctx.fillText(txt, el.x, ty);
+          }
         });
         ctx.restore();
       }
@@ -987,8 +1015,16 @@
     destroyCharts(); if (typeof Chart === 'undefined') return;
     var P = activePalette(), leg = { labels: { color: P.tx, font: { size: 11 }, boxWidth: 11 } };
     var scale = function (t) { return { ticks: { color: P.mut, font: { size: 10.5 } }, grid: { color: P.grid }, title: t ? { display: true, text: t, color: P.mut, font: { size: 10 } } : { display: false } }; };
-    var dl = dataLabelsPlugin(P.tx);
-    function mk(k, id, cfg) { var el = g(id); if (!el) return; cfg.plugins = (cfg.plugins || []).concat([dl]); try { CHARTS[k] = new Chart(el.getContext('2d'), cfg); } catch (e) {} }
+    var ttBase = { backgroundColor: P.dk ? '#0f172a' : '#ffffff', titleColor: P.tx, bodyColor: P.tx, borderColor: P.bd, borderWidth: 1, cornerRadius: 10, padding: 10, boxPadding: 5, rtl: true, textDirection: 'rtl' };
+    var dl = dataLabelsPlugin(P.tx, P.dk ? '#0e192c' : '#ffffff');
+    function mk(k, id, cfg) {
+      var el = g(id); if (!el) return;
+      cfg.options = cfg.options || {};
+      cfg.options.plugins = cfg.options.plugins || {};
+      cfg.options.plugins.tooltip = Object.assign({}, ttBase, cfg.options.plugins.tooltip || {});
+      cfg.plugins = (cfg.plugins || []).concat([dl]);
+      try { CHARTS[k] = new Chart(el.getContext('2d'), cfg); } catch (e) {}
+    }
 
     if (STATE.page === 'exec') {
       var tLabels = A.series.map(function (s) { return s.label; }), tRev = A.series.map(function (s) { return r2(s.rev); }), tNet = A.series.map(function (s) { return r2(s.net); });
@@ -997,28 +1033,28 @@
       mk('trend', 'biTrendCh', {
         type: 'bar',
         data: { labels: tLabels, datasets: [
-          { type: 'bar', label: 'الإيرادات', data: tRev, backgroundColor: tLabels.map(function (l) { return l === 'متوقع' ? hexToRgba(P.warn, 0.48) : hexToRgba(P.pri, 0.40); }), borderColor: tLabels.map(function (l) { return l === 'متوقع' ? P.warn : P.pri; }), borderWidth: 1, borderRadius: 5 },
+          { type: 'bar', label: 'الإيرادات', data: tRev, backgroundColor: tLabels.map(function (l) { return l === 'متوقع' ? hexToRgba(P.warn, 0.48) : hexToRgba(P.pri, 0.40); }), borderColor: tLabels.map(function (l) { return l === 'متوقع' ? P.warn : P.pri; }), borderWidth: 1, borderRadius: 7 },
           { type: 'line', label: 'صافي الربح', data: tNet, borderColor: P.ok, backgroundColor: trFill, fill: true, borderWidth: 2.5, tension: 0.34, pointRadius: 3 }
         ] },
         options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, onClick: function (_e, els) { if (!els || !els.length) return; var lbl = tLabels[els[0].index]; if (lbl === 'متوقع') return; STATE.xf.bucket = (STATE.xf.bucket === lbl) ? '' : lbl; renderBi(); }, plugins: { legend: leg }, scales: { x: scale(), y: scale('ج') } }
       });
       var sRev = A.cur.shopRev, sCost = -A.cur.shopCost, sEp = A.cur.epProfit, sExp = -A.cur.expAmt, sSh = A.cur.shortage;
       var wf = [{ l: 'مبيعات', v: sRev, c: P.pri, b: 0, e: sRev }, { l: 'تكلفة', v: sCost, c: P.bad, b: sRev, e: sRev + sCost }, { l: 'دفع', v: sEp, c: '#0284c7', b: sRev + sCost, e: sRev + sCost + sEp }, { l: 'مصروف', v: sExp, c: P.warn, b: sRev + sCost + sEp, e: sRev + sCost + sEp + sExp }, { l: 'عجز', v: sSh, c: '#dc2626', b: sRev + sCost + sEp + sExp, e: sRev + sCost + sEp + sExp + sSh }, { l: 'الصافي', v: A.cur.netProfit, c: A.cur.netProfit >= 0 ? P.ok : P.bad, b: 0, e: A.cur.netProfit }];
-      mk('wf', 'biWaterfallCh', { type: 'bar', data: { labels: wf.map(function (w) { return w.l; }), datasets: [{ data: wf.map(function (w) { return [r2(Math.min(w.b, w.e)), r2(Math.max(w.b, w.e))]; }), backgroundColor: wf.map(function (w) { return w.c; }), borderRadius: 6 }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: { callbacks: { label: function (c) { return money(wf[c.dataIndex].v); } } } }, scales: { x: scale(), y: scale('ج') } } });
-      mk('comp', 'biCompCh', { type: 'bar', data: { labels: A.compRows.map(function (c) { return c.name; }), datasets: [{ label: 'الإيرادات', data: A.compRows.map(function (c) { return c.rev; }), backgroundColor: hexToRgba(P.pri, 0.78), borderRadius: 6 }, { label: 'صافي الربح', data: A.compRows.map(function (c) { return c.net; }), backgroundColor: A.compRows.map(function (c) { return c.net >= 0 ? P.ok : P.bad; }), borderRadius: 6 }] }, options: { responsive: true, maintainAspectRatio: false, onClick: function (_e, els) { if (!els || !els.length) return; var id = A.compRows[els[0].index].id; STATE.xf.co = (STATE.xf.co === id) ? '' : id; renderBi(); }, plugins: { legend: leg }, scales: { x: scale(), y: scale('ج') } } });
-      if (A.catRows.length) mk('cat', 'biCatCh', { type: 'bar', data: { labels: A.catRows.map(function (c) { return c.name; }), datasets: [{ data: A.catRows.map(function (c) { return r2(c.profit); }), backgroundColor: A.catRows.map(function (_, i) { return P.series[i % P.series.length]; }), borderRadius: 5 }] }, options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, onClick: function (_e, els) { if (!els || !els.length) return; var nm = A.catRows[els[0].index].name; STATE.xf.cat = (STATE.xf.cat === nm) ? '' : nm; renderBi(); }, plugins: { legend: { display: false } }, scales: { x: scale('ج'), y: scale() } } });
+      mk('wf', 'biWaterfallCh', { type: 'bar', data: { labels: wf.map(function (w) { return w.l; }), datasets: [{ data: wf.map(function (w) { return [r2(Math.min(w.b, w.e)), r2(Math.max(w.b, w.e))]; }), backgroundColor: wf.map(function (w) { return w.c; }), borderRadius: 7 }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: { callbacks: { label: function (c) { return money(wf[c.dataIndex].v); } } } }, scales: { x: scale(), y: scale('ج') } } });
+      mk('comp', 'biCompCh', { type: 'bar', data: { labels: A.compRows.map(function (c) { return c.name; }), datasets: [{ label: 'الإيرادات', data: A.compRows.map(function (c) { return c.rev; }), backgroundColor: hexToRgba(P.pri, 0.78), borderRadius: 7 }, { label: 'صافي الربح', data: A.compRows.map(function (c) { return c.net; }), backgroundColor: A.compRows.map(function (c) { return c.net >= 0 ? P.ok : P.bad; }), borderRadius: 7 }] }, options: { responsive: true, maintainAspectRatio: false, onClick: function (_e, els) { if (!els || !els.length) return; var id = A.compRows[els[0].index].id; STATE.xf.co = (STATE.xf.co === id) ? '' : id; renderBi(); }, plugins: { legend: leg }, scales: { x: scale(), y: scale('ج') } } });
+      if (A.catRows.length) mk('cat', 'biCatCh', { type: 'bar', data: { labels: A.catRows.map(function (c) { return c.name; }), datasets: [{ data: A.catRows.map(function (c) { return r2(c.profit); }), backgroundColor: A.catRows.map(function (_, i) { return P.series[i % P.series.length]; }), borderRadius: 7 }] }, options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, onClick: function (_e, els) { if (!els || !els.length) return; var nm = A.catRows[els[0].index].name; STATE.xf.cat = (STATE.xf.cat === nm) ? '' : nm; renderBi(); }, plugins: { legend: { display: false } }, scales: { x: scale('ج'), y: scale() } } });
       if (A.provRows.length) {
         var isD = STATE.provMode === 'doughnut';
-        mk('prov', 'biProvCh', { type: isD ? 'doughnut' : 'bar', data: { labels: A.provRows.map(function (p) { return p.name; }), datasets: [{ data: A.provRows.map(function (p) { return r2(isD ? p.amt : p.profit); }), backgroundColor: A.provRows.map(function (_, i) { return P.series[i % P.series.length]; }), borderRadius: isD ? 0 : 6 }] }, options: { responsive: true, maintainAspectRatio: false, cutout: isD ? '56%' : undefined, onClick: function (_e, els) { if (!els || !els.length) return; var nm = A.provRows[els[0].index].name; STATE.xf.prov = (STATE.xf.prov === nm) ? '' : nm; renderBi(); }, plugins: { legend: isD ? { position: 'bottom', labels: { color: P.tx, font: { size: 11 } } } : { display: false } }, scales: isD ? undefined : { x: scale(), y: scale('ج') } } });
+        mk('prov', 'biProvCh', { type: isD ? 'doughnut' : 'bar', data: { labels: A.provRows.map(function (p) { return p.name; }), datasets: [{ data: A.provRows.map(function (p) { return r2(isD ? p.amt : p.profit); }), backgroundColor: A.provRows.map(function (_, i) { return P.series[i % P.series.length]; }), borderRadius: isD ? 0 : 7 }] }, options: { responsive: true, maintainAspectRatio: false, cutout: isD ? '58%' : undefined, onClick: function (_e, els) { if (!els || !els.length) return; var nm = A.provRows[els[0].index].name; STATE.xf.prov = (STATE.xf.prov === nm) ? '' : nm; renderBi(); }, plugins: { legend: isD ? { position: 'bottom', labels: { color: P.tx, font: { size: 11 } } } : { display: false } }, scales: isD ? undefined : { x: scale(), y: scale('ج') } } });
       }
-      if (A.cashierRows.length) mk('cashier', 'biCashierCh', { type: 'bar', data: { labels: A.cashierRows.map(function (c) { return c.name; }), datasets: [{ data: A.cashierRows.map(function (c) { return r2(c.rev); }), backgroundColor: A.cashierRows.map(function (_, i) { return P.series[(i + 1) % P.series.length]; }), borderRadius: 5 }] }, options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, onClick: function (_e, els) { if (!els || !els.length) return; var nm = A.cashierRows[els[0].index].name; STATE.xf.cashier = (STATE.xf.cashier === nm) ? '' : nm; renderBi(); }, plugins: { legend: { display: false } }, scales: { x: scale('ج'), y: scale() } } });
+      if (A.cashierRows.length) mk('cashier', 'biCashierCh', { type: 'bar', data: { labels: A.cashierRows.map(function (c) { return c.name; }), datasets: [{ data: A.cashierRows.map(function (c) { return r2(c.rev); }), backgroundColor: A.cashierRows.map(function (_, i) { return P.series[(i + 1) % P.series.length]; }), borderRadius: 7 }] }, options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, onClick: function (_e, els) { if (!els || !els.length) return; var nm = A.cashierRows[els[0].index].name; STATE.xf.cashier = (STATE.xf.cashier === nm) ? '' : nm; renderBi(); }, plugins: { legend: { display: false } }, scales: { x: scale('ج'), y: scale() } } });
     } else if (STATE.page === 'epay360') {
       var topE = A.epTopCusts.slice(0, 8);
-      if (topE.length) mk('epTop', 'biEpTopCh', { type: 'bar', data: { labels: topE.map(function (u, i) { return dispName(u.name, i).slice(0, 12); }), datasets: [{ label: 'صافي الربح (ج)', data: topE.map(function (u) { return r2(u.epProfit); }), backgroundColor: topE.map(function (u) { return u.epProfit >= 0 ? P.ok : P.bad; }), borderRadius: 5 }] }, options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, onClick: function (_e, els) { if (!els || !els.length) return; openCustomerXray(topE[els[0].index].key); }, plugins: { legend: { display: false } }, scales: { x: scale('ج'), y: scale() } } });
-      if (A.epTypeRows.length) mk('epType', 'biEpTypeCh', { type: 'doughnut', data: { labels: A.epTypeRows.map(function (t) { return t.name; }), datasets: [{ data: A.epTypeRows.map(function (t) { return Math.max(0, r2(t.amt)); }), backgroundColor: A.epTypeRows.map(function (_, i) { return P.series[i % P.series.length]; }), borderWidth: 1, borderColor: P.dk ? '#111b2e' : '#fff' }] }, options: { responsive: true, maintainAspectRatio: false, cutout: '56%', onClick: function (_e, els) { if (!els || !els.length) return; var t = A.epTypeRows[els[0].index].type; STATE.xf.epType = (STATE.xf.epType === t) ? '' : t; renderBi(); }, plugins: { legend: { position: 'bottom', labels: { color: P.tx, font: { size: 11 } } } } } });
-      mk('roce', 'biRoceCh', { type: 'bar', data: { labels: ['المحل (المخزون)', 'الدفع (المحافظ)'], datasets: [{ label: 'رأس المال (ج)', data: [A.roce.shopCap, A.roce.epCap], backgroundColor: hexToRgba(P.pri, 0.55), borderRadius: 6 }, { label: 'عائد ROCE سنوي %', data: [A.roce.shopRoce, A.roce.epRoce], backgroundColor: P.ok, borderRadius: 6, yAxisID: 'y2' }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: leg }, scales: { x: scale(), y: scale('رأس المال'), y2: { position: 'right', ticks: { color: P.ok, font: { size: 10 } }, grid: { drawOnChartArea: false }, title: { display: true, text: 'ROCE %', color: P.ok, font: { size: 10 } } } } } });
+      if (topE.length) mk('epTop', 'biEpTopCh', { type: 'bar', data: { labels: topE.map(function (u, i) { return dispName(u.name, i).slice(0, 12); }), datasets: [{ label: 'صافي الربح (ج)', data: topE.map(function (u) { return r2(u.epProfit); }), backgroundColor: topE.map(function (u) { return u.epProfit >= 0 ? P.ok : P.bad; }), borderRadius: 7 }] }, options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, onClick: function (_e, els) { if (!els || !els.length) return; openCustomerXray(topE[els[0].index].key); }, plugins: { legend: { display: false } }, scales: { x: scale('ج'), y: scale() } } });
+      if (A.epTypeRows.length) mk('epType', 'biEpTypeCh', { type: 'doughnut', data: { labels: A.epTypeRows.map(function (t) { return t.name; }), datasets: [{ data: A.epTypeRows.map(function (t) { return Math.max(0, r2(t.amt)); }), backgroundColor: A.epTypeRows.map(function (_, i) { return P.series[i % P.series.length]; }), borderWidth: 1, borderColor: P.dk ? '#111b2e' : '#fff' }] }, options: { responsive: true, maintainAspectRatio: false, cutout: '58%', onClick: function (_e, els) { if (!els || !els.length) return; var t = A.epTypeRows[els[0].index].type; STATE.xf.epType = (STATE.xf.epType === t) ? '' : t; renderBi(); }, plugins: { legend: { position: 'bottom', labels: { color: P.tx, font: { size: 11 } } } } } });
+      mk('roce', 'biRoceCh', { type: 'bar', data: { labels: ['المحل (المخزون)', 'الدفع (المحافظ)'], datasets: [{ label: 'رأس المال (ج)', data: [A.roce.shopCap, A.roce.epCap], backgroundColor: hexToRgba(P.pri, 0.55), borderRadius: 7 }, { label: 'عائد ROCE سنوي %', data: [A.roce.shopRoce, A.roce.epRoce], backgroundColor: P.ok, borderRadius: 7, yAxisID: 'y2' }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: leg }, scales: { x: scale(), y: scale('رأس المال'), y2: { position: 'right', ticks: { color: P.ok, font: { size: 10 } }, grid: { drawOnChartArea: false }, title: { display: true, text: 'ROCE %', color: P.ok, font: { size: 10 } } } } } });
     } else if (STATE.page === 'compare') {
-      mk('cmpMode', 'biCmpModeCh', { type: 'bar', data: { labels: ['الإيرادات', 'المحل', 'ربح الدفع', 'المصروفات', 'صافي الربح'], datasets: [{ label: A.cmp.titleA, data: [A.cmp.a.totalRev, A.cmp.a.shopRev, A.cmp.a.epProfit, A.cmp.a.expAmt, A.cmp.a.netProfit], backgroundColor: P.pri, borderRadius: 5 }, { label: A.cmp.titleB, data: [A.cmp.b.totalRev, A.cmp.b.shopRev, A.cmp.b.epProfit, A.cmp.b.expAmt, A.cmp.b.netProfit], backgroundColor: '#94a3b8', borderRadius: 5 }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: leg }, scales: { x: scale(), y: scale('ج') } } });
+      mk('cmpMode', 'biCmpModeCh', { type: 'bar', data: { labels: ['الإيرادات', 'المحل', 'ربح الدفع', 'المصروفات', 'صافي الربح'], datasets: [{ label: A.cmp.titleA, data: [A.cmp.a.totalRev, A.cmp.a.shopRev, A.cmp.a.epProfit, A.cmp.a.expAmt, A.cmp.a.netProfit], backgroundColor: P.pri, borderRadius: 7 }, { label: A.cmp.titleB, data: [A.cmp.b.totalRev, A.cmp.b.shopRev, A.cmp.b.epProfit, A.cmp.b.expAmt, A.cmp.b.netProfit], backgroundColor: '#94a3b8', borderRadius: 7 }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: leg }, scales: { x: scale(), y: scale('ج') } } });
     }
   }
   function renderBi() { try { if (typeof render === 'function') render(); } catch (e) {} }
@@ -1027,7 +1063,7 @@
   function buildSnapshotPayload(A) {
     var P = activePalette(), note = String(getCfg().managerNote || '').trim();
     return {
-      title: 'تقرير بوابة المدير — ' + (S.shop || 'Magd ERP'), version: 'v2.8.0', generatedAt: nowStr(), rangeLabel: A.R.label, managerNote: note,
+      title: 'تقرير بوابة المدير — ' + (S.shop || 'Magd ERP'), version: 'v2.9.0', generatedAt: nowStr(), rangeLabel: A.R.label, managerNote: note,
       dark: P.dk, accent: P.pri, accent2: P.pri2, privacy: { phones: STATE.maskPhones, cost: STATE.maskCost, names: STATE.maskNames },
       story: A.story, breakEven: A.breakEven, forecast: A.forecast, equilibrium: A.equilibrium,
       kpis: { totalRev: A.cur.totalRev, shopRev: A.cur.shopRev, epFee: A.cur.epFee, epProfit: A.cur.epProfit, netProfit: A.cur.netProfit, margin: A.cur.margin, expAmt: STATE.maskCost ? null : A.cur.expAmt, totalCash: A.totalCash, totalAr: A.totalAr, totalAp: A.totalAp, totalOps: A.cur.totalOps },
@@ -1118,7 +1154,7 @@
       });
 
       ctx.fillStyle = P.mut; ctx.textAlign = 'center'; ctx.font = (portrait ? 18 : 14) + 'px system-ui,Tahoma,Arial';
-      ctx.fillText('Magd ERP v2.8.0 · بدون كلمات سر أو مفاتيح' + (STATE.maskPhones || STATE.maskNames ? ' · وضع الخصوصية مفعّل' : ''), W / 2, H - 30);
+      ctx.fillText('Magd ERP v2.9.0 · بدون كلمات سر أو مفاتيح' + (STATE.maskPhones || STATE.maskNames ? ' · وضع الخصوصية مفعّل' : ''), W / 2, H - 30);
       finish();
     });
   }
@@ -1150,7 +1186,7 @@
       'else{h+=`<div class="card"><b>🧾 المستحقات الموحّدة</b><div class="tw"><table><thead><tr><th>الاسم</th><th>الهاتف</th><th>النوع</th><th>المبلغ</th></tr></thead><tbody>${D.debts.map(d=>`<tr><td>${E(d.name)}</td><td>${E(d.phone)}</td><td>${E(d.kind)}</td><td><b>${M(d.bal)}</b></td></tr>`).join("")||"<tr><td colspan=4 class=mut>لا يوجد</td></tr>"}</tbody></table></div></div><div class="card"><b>✅ خطة الأسبوع</b><ul>${D.actions.map(a=>`<li>${E(a)}</li>`).join("")}</ul></div>`;}' +
       'h+=`<div class="mut" style="text-align:center;padding:10px">Magd ERP ${E(D.version)} — ملف تفاعلي أوفلاين بدون كلمات سر أو مفاتيح.</div>`;document.getElementById("app").innerHTML=h;}render();<\/script></body></html>';
     var blob = new Blob([doc], { type: 'text/html;charset=utf-8' });
-    if (window.MDX && window.MDX.downloadBlob) window.MDX.downloadBlob(blob, 'magd-bi-v280-' + new Date().toISOString().slice(0, 10) + '.html');
+    if (window.MDX && window.MDX.downloadBlob) window.MDX.downloadBlob(blob, 'magd-bi-v290-' + new Date().toISOString().slice(0, 10) + '.html');
     try { toast('تم تنزيل ملف HTML التفاعلي ✅'); } catch (e) {}
   }
 
