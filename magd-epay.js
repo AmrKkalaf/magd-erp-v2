@@ -625,12 +625,12 @@
     var tc = themeColors();
     var hs = []; for (var h = 8; h <= 23; h++) hs.push(h);
     var denom = Math.max(1, maxHeat);
-    var cell = 24, gap = 3, left = 54, top = 22;
+    var cell = 24, gap = 3, left = 62, top = 22;
     var W = left + hs.length * (cell + gap) + 6;
     var H = top + DAY_NAMES.length * (cell + gap) + 6;
     var out = '';
     DAY_NAMES.forEach(function (name, di) {
-      out += '<text x="' + (left - 6) + '" y="' + (top + di * (cell + gap) + 16) + '" text-anchor="end" font-size="10.5" fill="' + tc.mut + '">' + esc2(name) + '</text>';
+      out += '<text x="' + (left - 8) + '" y="' + (top + di * (cell + gap) + 16) + '" text-anchor="end" font-size="10.5" fill="' + tc.mut + '">' + esc2(name) + '</text>';
       hs.forEach(function (hr, hi) {
         var v = heat[di + '-' + hr] || 0;
         var alpha = v <= 0 ? 0 : (0.20 + 0.80 * (v / denom));
@@ -646,11 +646,11 @@
     var xlabels = hs.map(function (hr, hi) {
       return '<text x="' + (left + hi * (cell + gap) + cell / 2) + '" y="13" text-anchor="middle" font-size="9.5" fill="' + tc.mut + '">' + hr + '</text>';
     }).join('');
-    var legend = '<div class="row" style="gap:6px;align-items:center;font-size:11px;color:var(--mut);margin-top:6px"><span>هادئ</span>' +
+    var legend = '<div style="display:flex;gap:6px;align-items:center;justify-content:center;flex-wrap:wrap;font-size:11px;color:var(--mut);margin-top:8px"><span>هادئ</span>' +
       [0.08, 0.28, 0.52, 0.76, 1].map(function (op, i) {
         return '<span style="width:14px;height:14px;border-radius:3px;display:inline-block;background:' + (i === 0 ? tc.heatEmpty : tc.heatBase) + ';opacity:' + (i === 0 ? 1 : op) + '"></span>';
       }).join('') + '<span>ذروة (' + ar(maxHeat) + ' عملية)</span></div>';
-    return '<div style="overflow-x:auto;padding-bottom:4px"><svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" style="min-width:440px;max-width:100%;height:auto;display:block;margin:0 auto">' + xlabels + out + '</svg></div>' + legend;
+    return '<div style="overflow-x:auto;padding-bottom:4px"><svg direction="ltr" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" style="direction:ltr;min-width:440px;max-width:100%;height:auto;display:block;margin:0 auto">' + xlabels + out + '</svg></div>' + legend;
   }
 
   function renderSummary(A) {
