@@ -76,16 +76,10 @@
     } catch (e) {}
   }
 
-  /* ---------- Non-blocking Google Font (graceful offline fallback) ---------- */
+  /* ---------- Offline-first Arabic font stack (strict CSP safe, zero external requests) ---------- */
   function injectFont() {
-    try {
-      if (document.getElementById('uxFontLink')) return;
-      var l = document.createElement('link');
-      l.id = 'uxFontLink';
-      l.rel = 'stylesheet';
-      l.href = 'https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap';
-      document.head.appendChild(l);
-    } catch (e) {}
+    // Intentionally skips external fonts.googleapis.com link to stay 100% compliant
+    // with the app's strict CSP (style-src 'self' 'unsafe-inline') and offline-first mode.
   }
 
   /* ---------- Design System & Responsive Polish CSS ---------- */
@@ -142,11 +136,14 @@
       '#yf{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:10px!important;align-items:end}',
       '#yf > .full,#yf > #lmn,#yf > #ypmHint,#yf > #ycr,#yf > #ypv,#yf > #uxYfPreview,#yf > #uxAmtChips,#yf > #uxEpPresets{grid-column:1 / -1!important}',
       '#yf label{min-width:0!important;margin:0!important;font-size:12px}',
-      '#yf label select,#yf label input{width:100%!important;min-width:0!important;min-height:40px!important}',
+      '#yf label select,#yf label input:not([type="checkbox"]){width:100%!important;min-width:0!important;min-height:40px!important}',
+      '#yf label input[type="checkbox"]{width:20px!important;height:20px!important;min-height:20px!important;min-width:20px!important;flex:0 0 auto!important;accent-color:var(--pri);cursor:pointer}',
+      '#yf label:has(input[type="checkbox"]){grid-column:1 / -1!important;display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;gap:8px!important;cursor:pointer}',
       '#ypmHint{display:block!important;text-align:right;line-height:1.65!important}',
       /* Quick presets & amount chips */
       '#uxEpPresets,#uxAmtChips{display:flex;gap:6px;flex-wrap:wrap;align-items:center}',
       '.ux-pre-btn{border:1px solid var(--bd);background:var(--surf-2,rgba(148,163,184,.08));color:var(--tx);border-radius:999px;padding:5px 10px;font-size:11.5px;font-weight:700;cursor:pointer;min-height:32px;transition:all .12s}',
+      '.ux-pre-btn[data-uxadd]{direction:ltr;unicode-bidi:isolate}',
       '.ux-pre-btn:hover{border-color:var(--pri);color:var(--pri)}',
       /* Live "Before You Save" Impact Preview */
       '#uxYfPreview{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding:9px;border-radius:12px;border:1px solid var(--bd);background:var(--surf-2,rgba(148,163,184,.08))}',
@@ -195,6 +192,7 @@
       '  .ux-md::before{content:"";display:block;width:40px;height:4px;border-radius:9px;background:var(--bd);margin:-6px auto 12px}',
       '  #uxStickyCart.show{display:flex!important}',
       '  #uxToastWrap{bottom:78px!important;inset-inline:12px!important;max-width:none!important}',
+      '  #updBtn{bottom:70px!important;top:auto!important}',
       '  .ux-pre-btn{min-height:36px!important;padding:6px 12px!important;font-size:12px!important}',
       '  /* Responsive Customer Table -> Clean Cards */',
       '  .ux-mob-cards thead{display:none}',
