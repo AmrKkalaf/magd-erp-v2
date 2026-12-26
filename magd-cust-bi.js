@@ -1,5 +1,5 @@
 /* ============================================================
-   Magd ERP v3.0.1 — magd-cust-bi.js
+   Magd ERP v3.1.0 — magd-cust-bi.js
    👥 مركز ذكاء العملاء — Customer Power BI Studio
    - أيقونة وداش بورد مستقل تماماً مخصّص 100% لعملاء البيع وعملاء الدفع الإلكتروني
    - لا يلمس magd-bi.js أو magd-epay.js أو بيانات المستخدم أو أي حسابات موجودة!
@@ -46,12 +46,13 @@
     co: '__all', br: '',
     src: 'all',            // all | gold | shopOnly | epOnly
     wsF: 'all',            // all | ws | rt
+    area: '',
     cashier: '',
     q: '',
     salesSort: 'rev',      // rev | profit | invs | debt | disc | last
     epSort: 'profit',      // profit | vol | per1k | cnt | wd | dep | due | last
     rfmChartMode: 'bar',   // bar | doughnut
-    xf: { co: '', rfm: '', prov: '', cat: '', epType: '', payMode: '', ws: '', age: '', custKey: '' },
+    xf: { co: '', rfm: '', prov: '', cat: '', epType: '', payMode: '', ws: '', age: '', area: '', custKey: '' },
     showExport: false, showViews: false,
     maskPhones: true, maskCost: false, maskNames: false
   };
@@ -339,11 +340,11 @@
     var effWs = STATE.xf.ws || (STATE.wsF === 'all' ? '' : STATE.wsF);
 
     var uniMap = {};
-    function ensureUni(key, name, phone, cid, pid, coId, ws) {
+    function ensureUni(key, name, phone, cid, pid, coId, ws, area) {
       if (!uniMap[key]) {
         uniMap[key] = {
           key: key, name: name || 'عميل', phone: phone || '', cid: cid || '', pid: pid || '',
-          coIds: {}, ws: !!ws, dsc: 0,
+          coIds: {}, ws: !!ws, dsc: 0, area: String(area || '').trim(),
           // Period shop
           sRev: 0, sCost: 0, sProfit: 0, sDisc: 0, sRet: 0, sInvs: {}, sItems: 0, sCnt: 0, sCreditRev: 0, sCashRev: 0, sTrfRev: 0, sLast: 0,
           sCats: {}, sProds: {}, sCashiers: {}, sPayModes: {},
@@ -367,13 +368,14 @@
       if (name && (u.name === 'عميل' || u.name === 'عميل دفع' || !u.name)) u.name = name;
       if (coId) u.coIds[coId] = 1;
       if (ws) u.ws = true;
+      if (area && !u.area) u.area = String(area).trim();
       return u;
     }
 
     // Seed registered customers & ep people
     customers.forEach(function (c) {
       if (!c || (effCo !== '__all' && coOf(c) !== effCo)) return;
-      var k = keyForCust(c), u = ensureUni(k, c.name, c.phone, c.id, '', coOf(c), !!c.ws);
+      var k = keyForCust(c), u = ensureUni(k, c.name, c.phone, c.id, '', coOf(c), !!c.ws, c.area);
       u.dsc = Math.max(u.dsc, n(c.dsc));
       var dVal = r2(Math.max(0, n(shopDebtMap[c.id])));
       u.shopDebt += dVal;
@@ -390,7 +392,7 @@
     });
     epList.forEach(function (e) {
       if (!e || (effCo !== '__all' && coOf(e) !== effCo)) return;
-      var k = keyForEp(e), u = ensureUni(k, e.name, e.phone, '', e.id, coOf(e), false);
+      var k = keyForEp(e), u = ensureUni(k, e.name, e.phone, '', e.id, coOf(e), false, e.area);
       var inf = epInfoSafe(e.id), nv = n(inf.net);
       if (nv > 0.5) {
         u.epDue += r2(nv);
@@ -447,7 +449,7 @@
 
       var k = keyForCust(c);
       if (STATE.xf.custKey && k !== STATE.xf.custKey) return;
-      var u = ensureUni(k, c.name, c.phone, c.id, '', coOf(s), isWs);
+      var u = ensureUni(k, c.name, c.phone, c.id, '', coOf(s), isWs, c.area);
       u.sRev += lr; u.sCost += q * n(s.cost); u.sProfit += lprof; u.sDisc += Math.max(0, n(s.disc));
       if (q < 0) u.sRet += Math.abs(lr);
       u.sItems += Math.max(0, q); u.sCnt++;
@@ -497,7 +499,7 @@
       if (STATE.xf.custKey && k !== STATE.xf.custKey) return;
 
       var ep = x.pid ? epById[x.pid] : null;
-      var u = ensureUni(k, nameForPt(x), x.phone || (ep && ep.phone) || '', '', x.pid || '', coOf(x), false);
+      var u = ensureUni(k, nameForPt(x), x.phone || (ep && ep.phone) || '', '', x.pid || '', coOf(x), false, ep && ep.area);
       if (effWs === 'ws' && !u.ws) return;
       if (effWs === 'rt' && u.ws) return;
 
@@ -594,12 +596,14 @@
     });
 
     // Apply Source / RFM / Age / Search filters for display lists
+    var effArea = STATE.xf.area || STATE.area || '';
     function matchGlobalFilters(u, skip) {
       if (STATE.src !== 'all' && u.segment !== STATE.src) return false;
+      if (skip !== 'area' && effArea && (u.area || 'غير محددة') !== effArea) return false;
       if (skip !== 'rfm' && STATE.xf.rfm && u.rfm !== STATE.xf.rfm) return false;
       if (skip !== 'age' && STATE.xf.age && u.age !== STATE.xf.age) return false;
       if (qNorm) {
-        var hay = (u.name + ' ' + u.phone + ' ' + u.topProv + ' ' + u.topCat).toLowerCase();
+        var hay = (u.name + ' ' + (u.area || '') + ' ' + u.phone + ' ' + u.topProv + ' ' + u.topCat).toLowerCase();
         if (hay.indexOf(qNorm) === -1) return false;
       }
       return true;
@@ -757,6 +761,33 @@
     var epByDue = epCusts.slice().sort(function (a, b) { return b.epDue - a.epDue; });
     var epBySvc = epCusts.slice().sort(function (a, b) { return b.svcCount - a.svcCount || b.eProfit - a.eProfit; });
     var epDrain = epCusts.filter(function (u) { return u.eCnt > 0; }).sort(function (a, b) { return a.per1k - b.per1k; })[0] || null;
+    // Region / Area breakdown (all regions across customers & ep)
+    var areaSet = {}, areaAgg = {};
+    allList.forEach(function (u) {
+      var ak = u.area || 'غير محددة';
+      if (u.area) areaSet[u.area] = 1;
+      if (!matchGlobalFilters(u, 'area')) return;
+      if (!areaAgg[ak]) areaAgg[ak] = { name: ak, custs: 0, active: 0, sRev: 0, eVol: 0, ltv: 0, debt: 0 };
+      var ao = areaAgg[ak]; ao.custs++; if (u.totalOps > 0) ao.active++; ao.sRev += u.sRev; ao.eVol += u.eVol; ao.ltv += u.ltv; ao.debt += u.totalDebt;
+    });
+    var areaOpts = Object.keys(areaSet).sort();
+    var areaRows = Object.keys(areaAgg).map(function (k) { return areaAgg[k]; }).sort(function (a, b) { return b.ltv - a.ltv || b.custs - a.custs; }).slice(0, 10);
+
+    // Best & Worst E-Pay Leaderboards (Withdraw / Deposit / Transfer / Total Volume)
+    function mkLb(arr, amtFn) {
+      var act = arr.slice();
+      var best = act.slice().sort(function (a, b) { return amtFn(b) - amtFn(a); }).slice(0, 5);
+      var worst = act.slice().sort(function (a, b) { return amtFn(a) - amtFn(b); }).slice(0, 5);
+      return { best: best, worst: worst, count: act.length };
+    }
+    var epLeaderboards = {
+      wd: mkLb(epCusts.filter(function (u) { return u.byType.wd.n > 0; }), function (u) { return u.byType.wd.a; }),
+      dep: mkLb(epCusts.filter(function (u) { return u.byType.dep.n > 0; }), function (u) { return u.byType.dep.a; }),
+      trf: mkLb(epCusts.filter(function (u) { return u.byType.trf.n > 0; }), function (u) { return u.byType.trf.a; }),
+      vol: mkLb(epCusts.filter(function (u) { return u.eVol > 0; }), function (u) { return u.eVol; }),
+      worstMargin: epCusts.filter(function (u) { return u.eCnt > 0; }).sort(function (a, b) { return a.per1k - b.per1k; }).slice(0, 5)
+    };
+
     var epRecords = {
       topVol: epByVol[0] || null, topProf: epByProf[0] || null, drain: epDrain,
       topCnt: epByCnt[0] || null, topDue: epByDue[0] && epByDue[0].epDue > 0 ? epByDue[0] : null,
@@ -806,7 +837,7 @@
       crossShopToEp: crossShopToEp, crossEpToShop: crossEpToShop,
       pareto: pareto, count80: count80, top1Share: top1Share, top3Share: top3Share, top5Share: top5Share,
       agingShop: agingShop, agingUni: agingUni, churnShop: churnShop, churnEp: churnEp, debtRows: debtRows,
-      compRows: compRows, healthScore: healthScore, salesRecords: salesRecords, epRecords: epRecords,
+      compRows: compRows, areaOpts: areaOpts, areaRows: areaRows, epLeaderboards: epLeaderboards, healthScore: healthScore, salesRecords: salesRecords, epRecords: epRecords,
       growthSeries: growthSeries, provRows: provRows, epTypeRows: epTypeRows, catRows: catRows, payModeRows: payModeRows,
       wsMix: wsMix, epHourArr: epHourArr, epDowArr: epDowArr,
       activeDelta: activeDelta, ltvDelta: ltvDelta, actions: actions, story: story,
@@ -845,7 +876,7 @@
   }
   function hasAnyXf() {
     var x = STATE.xf;
-    return !!(x.co || x.rfm || x.prov || x.cat || x.epType || x.payMode || x.ws || x.age || x.custKey || STATE.src !== 'all' || STATE.wsF !== 'all' || STATE.q);
+    return !!(x.co || x.area || x.rfm || x.prov || x.cat || x.epType || x.payMode || x.ws || x.age || x.custKey || STATE.area || STATE.src !== 'all' || STATE.wsF !== 'all' || STATE.q);
   }
   function rfmBadge(tier) {
     var rm = rfmMeta(tier);
@@ -872,7 +903,7 @@
       '<div style="display:flex;justify-content:space-between;align-items:start;gap:10px;border-bottom:1px solid ' + P.bd + ';padding-bottom:10px">' +
       '<div><div style="font-size:18px;font-weight:900">👤 بروفايل العميل 360° — ' + esc2(dispName(u.name, 0)) + '</div>' +
       '<div style="font-size:12px;color:' + P.mut + ';margin-top:4px;display:flex;gap:6px;flex-wrap:wrap;align-items:center">' +
-      '<span>' + esc2(dispPhone(u.phone)) + '</span>' + segBadge(u.segment) + rfmBadge(u.rfm) +
+      '<span>' + esc2(dispPhone(u.phone)) + '</span>' + (u.area ? '<span style="background:' + hexToRgba('#06b6d4', 0.16) + ';color:#06b6d4;padding:2px 7px;border-radius:999px;font-size:10.5px;font-weight:700">📍 ' + esc2(u.area) + '</span>' : '') + segBadge(u.segment) + rfmBadge(u.rfm) +
       (u.ws ? '<span style="background:' + hexToRgba('#8b5cf6', 0.16) + ';color:#8b5cf6;padding:2px 7px;border-radius:999px;font-size:10.5px;font-weight:700">📦 عميل جملة</span>' : '') +
       (u.dsc > 0 ? '<span style="background:' + hexToRgba('#f59e0b', 0.16) + ';color:#f59e0b;padding:2px 7px;border-radius:999px;font-size:10.5px;font-weight:700">خصم ' + pct(u.dsc) + '</span>' : '') +
       '</div></div>' +
@@ -981,6 +1012,14 @@
           '<td class="cbi-num"><div style="display:flex;align-items:center;gap:5px;min-width:82px"><div class="cbi-bar-bg" style="flex:1;height:6px"><div style="width:' + Math.min(100, c.share).toFixed(1) + '%;height:100%;background:' + c.color + ';border-radius:999px"></div></div><span>' + pct(c.share) + '</span></div></td></tr>';
       }).join('') + '</tbody></table></div></div></div>';
 
+    // Area / Region Analytics Card
+    h += '<div class="cbi-card" style="margin-bottom:10px"><b>📍 توزيع العملاء والربحية حسب المنطقة / المدينة <small class="cbi-mut" style="font-weight:400">(اضغط على المنطقة للفلترة)</small></b>' +
+      '<div class="cbi-grid-2" style="margin-bottom:0;margin-top:6px"><div class="cbi-ch" style="height:215px"><canvas id="cbiAreaCh"></canvas></div>' +
+      '<div class="cbi-tw"><table><thead><tr><th>المنطقة</th><th>عملاء</th><th>نشطين</th><th>مبيعات</th><th>حركة دفع</th><th>LTV</th><th>ديون</th></tr></thead><tbody>' +
+      A.areaRows.map(function (ar0) {
+        return '<tr data-cbiarea="' + esc2(ar0.name) + '" style="cursor:pointer;' + (STATE.xf.area === ar0.name ? 'background:var(--cbi-soft);font-weight:700' : '') + '"><td><b>📍 ' + esc2(ar0.name) + '</b></td><td class="cbi-num">' + ar(ar0.custs) + '</td><td class="cbi-num">' + ar(ar0.active) + '</td><td class="cbi-num">' + moneyShort(ar0.sRev) + '</td><td class="cbi-num">' + moneyShort(ar0.eVol) + '</td><td class="cbi-num" style="color:' + (ar0.ltv >= 0 ? P.ok : P.bad) + '"><b>' + moneyShort(ar0.ltv) + '</b></td><td class="cbi-num" style="color:' + (ar0.debt > 0 ? P.warn : P.mut) + '">' + moneyShort(ar0.debt) + '</td></tr>';
+      }).join('') + '</tbody></table></div></div></div>';
+
     // Cross-Sell Opportunities
     h += '<div class="cbi-grid-2">' +
       '<div class="cbi-card" style="border-right:4px solid #10b981"><b>🌟 فرص Cross-Sell: عملاء بيع بدون دفع إلكتروني (' + A.crossShopToEp.length + ')</b>' +
@@ -1075,6 +1114,29 @@
     h += '<div class="cbi-grid-2">' +
       '<div class="cbi-card"><b>👛 تفضيل المحافظ والمزودين <small class="cbi-mut" style="font-weight:400">(اضغط للفلترة)</small></b><div class="cbi-ch"><canvas id="cbiProvCh"></canvas></div></div>' +
       '<div class="cbi-card"><b>⏰ ذروة حضور عملاء الدفع (24 ساعة)</b><div class="cbi-ch"><canvas id="cbiHourCh"></canvas></div></div></div>';
+
+    // Best & Worst E-Pay Leaderboards (Withdraw / Deposit / Transfer / Volume)
+    function lbCard(title, ic, col, data, valFn, cntFn) {
+      function listHtml(arr, tone) {
+        if (!arr.length) return '<div class="cbi-mut" style="font-size:11px;padding:6px">لا توجد عمليات</div>';
+        return arr.map(function (u, idx) {
+          return '<div data-cbiprof="' + esc2(u.key) + '" style="cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:6px;padding:5px 7px;border-bottom:1px dashed var(--cbi-bd);font-size:11.5px">' +
+            '<span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><b>' + (idx + 1) + '. ' + esc2(dispName(u.name, idx)) + '</b>' + (u.area ? ' <small class="cbi-mut">· ' + esc2(u.area) + '</small>' : '') + '</span>' +
+            '<span class="cbi-num" style="white-space:nowrap;color:' + tone + '"><b>' + moneyShort(valFn(u)) + '</b> <small class="cbi-mut">(' + ar(cntFn(u)) + ')</small></span></div>';
+        }).join('');
+      }
+      return '<div class="cbi-card" style="border-top:3px solid ' + col + '"><b style="font-size:13px">' + ic + ' ' + title + '</b>' +
+        '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin-top:8px">' +
+        '<div style="background:var(--cbi-card2);border:1px solid var(--cbi-bd);border-radius:10px;padding:7px"><small style="color:' + P.ok + ';font-weight:700;display:block;margin-bottom:4px">🏆 الأفضل / الأعلى</small>' + listHtml(data.best, P.ok) + '</div>' +
+        '<div style="background:var(--cbi-card2);border:1px solid var(--cbi-bd);border-radius:10px;padding:7px"><small style="color:' + P.bad + ';font-weight:700;display:block;margin-bottom:4px">🔻 الأقل / الأسوأ</small>' + listHtml(data.worst, P.bad) + '</div></div></div>';
+    }
+    var lb = A.epLeaderboards;
+    h += '<div class="cbi-grid-2" style="margin-bottom:10px">' +
+      lbCard('أفضل وأسوأ عملاء السحب', '⬇️', '#ef4444', lb.wd, function (u) { return u.byType.wd.a; }, function (u) { return u.byType.wd.n; }) +
+      lbCard('أفضل وأسوأ عملاء الإيداع', '⬆️', '#10b981', lb.dep, function (u) { return u.byType.dep.a; }, function (u) { return u.byType.dep.n; }) +
+      lbCard('أفضل وأسوأ عملاء التحويل', '🔁', '#3b82f6', lb.trf, function (u) { return u.byType.trf.a; }, function (u) { return u.byType.trf.n; }) +
+      lbCard('أفضل وأسوأ عملاء (حجم العمليات)', '📊', '#f59e0b', lb.vol, function (u) { return u.eVol; }, function (u) { return u.eCnt; }) +
+      '</div>';
 
     h += '<div class="cbi-card"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px"><b>📋 جدول عملاء الدفع الإلكتروني (' + A.epSorted.length + ')</b>' +
       '<select id="cbiEpSort" class="cbi-sel">' +
@@ -1191,7 +1253,7 @@
       '<div style="display:flex;align-items:center;gap:10px">' +
       (logo ? '<img src="' + logo + '" alt="logo" style="width:38px;height:38px;border-radius:10px;object-fit:cover;border:1.5px solid rgba(255,255,255,.45)">' : '') +
       '<div><div style="font-size:18px;font-weight:900;line-height:1.2">👥 مركز ذكاء العملاء — Customer BI</div>' +
-      '<div style="font-size:10.5px;opacity:.92;margin-top:1px">' + esc2(S.shop || 'Magd ERP') + ' · ' + esc2(A.R.label) + ' · v3.0.1 · ' + esc2(nowStr()) + '</div></div></div>' +
+      '<div style="font-size:10.5px;opacity:.92;margin-top:1px">' + esc2(S.shop || 'Magd ERP') + ' · ' + esc2(A.R.label) + ' · v3.1.0 · ' + esc2(nowStr()) + '</div></div></div>' +
       '<div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center">' +
       [['overview', '🌐 موحّد 360°'], ['sales', '🛒 البيع'], ['epay', '💳 الدفع'], ['risk', '⚠️ المخاطر' + ((A.churnShop.length + A.churnEp.length) ? ' (' + (A.churnShop.length + A.churnEp.length) + ')' : '')]].map(function (pg) {
         return '<button class="cbi-btn-w ' + (STATE.page === pg[0] ? 'on' : '') + '" data-cbipage="' + pg[0] + '">' + pg[1] + '</button>';
@@ -1247,6 +1309,7 @@
       (A.brOpts.length > 1 ? '<select id="cbiBr" class="cbi-sel"><option value="">كل الفروع</option>' + A.brOpts.map(function (b) { return '<option value="' + esc2(b.id) + '" ' + (STATE.br === b.id ? 'selected' : '') + '>' + esc2(b.name) + '</option>'; }).join('') + '</select>' : '') +
       '<select id="cbiSrc" class="cbi-sel"><option value="all" ' + (STATE.src === 'all' ? 'selected' : '') + '>كل العملاء</option><option value="gold" ' + (STATE.src === 'gold' ? 'selected' : '') + '>🌟 ذهب (بيع+دفع)</option><option value="shopOnly" ' + (STATE.src === 'shopOnly' ? 'selected' : '') + '>🛒 بيع فقط</option><option value="epOnly" ' + (STATE.src === 'epOnly' ? 'selected' : '') + '>💳 دفع فقط</option></select>' +
       '<select id="cbiWs" class="cbi-sel"><option value="all" ' + (STATE.wsF === 'all' ? 'selected' : '') + '>جملة + قطاعي</option><option value="ws" ' + (STATE.wsF === 'ws' ? 'selected' : '') + '>📦 جملة</option><option value="rt" ' + (STATE.wsF === 'rt' ? 'selected' : '') + '>🛍️ قطاعي</option></select>' +
+      (A.areaOpts.length ? '<select id="cbiArea" class="cbi-sel"><option value="">📍 كل المناطق (' + A.areaOpts.length + ')</option>' + A.areaOpts.map(function (ar0) { return '<option value="' + esc2(ar0) + '" ' + (STATE.area === ar0 ? 'selected' : '') + '>' + esc2(ar0) + '</option>'; }).join('') + '</select>' : '') +
       (A.cashierOpts.length ? '<select id="cbiCashier" class="cbi-sel"><option value="">كل الكاشير</option>' + A.cashierOpts.map(function (u) { return '<option value="' + esc2(u) + '" ' + (STATE.cashier === u ? 'selected' : '') + '>' + esc2(u) + '</option>'; }).join('') + '</select>' : '') +
       '<input id="cbiSearch" class="cbi-inp" type="search" placeholder="🔎 اسم أو هاتف..." value="' + esc2(STATE.q) + '">' +
       '<button class="cbi-btn" id="cbiReset" title="إعادة ضبط الفلاتر">🔄</button></div>';
@@ -1254,6 +1317,7 @@
     if (hasAnyXf()) {
       h += '<div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;margin-top:6px;padding-top:6px;border-top:1px dashed var(--cbi-bd);font-size:11px"><span class="cbi-mut">فلتر نشط:</span>';
       if (STATE.xf.co) h += '<span class="cbi-chip" data-cbixf="co">🏢 ' + esc2(companyName(STATE.xf.co)) + ' ✕</span>';
+      if (STATE.xf.area) h += '<span class="cbi-chip" data-cbixf="area">📍 ' + esc2(STATE.xf.area) + ' ✕</span>';
       if (STATE.xf.rfm) h += '<span class="cbi-chip" data-cbixf="rfm">' + rfmMeta(STATE.xf.rfm).label + ' ✕</span>';
       if (STATE.xf.prov) h += '<span class="cbi-chip" data-cbixf="prov">👛 ' + esc2(STATE.xf.prov) + ' ✕</span>';
       if (STATE.xf.payMode) h += '<span class="cbi-chip" data-cbixf="payMode">💳 ' + esc2(STATE.xf.payMode) + ' ✕</span>';
@@ -1343,6 +1407,16 @@
           type: 'bar',
           data: { labels: topL.map(function (u, i) { return dispName(u.name, i).slice(0, 12); }), datasets: [{ label: 'LTV (ج)', data: topL.map(function (u) { return u.ltv; }), backgroundColor: topL.map(function (u) { return segMeta(u.segment).color; }), borderRadius: 6 }] },
           options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, onClick: function (_e, els) { if (!els || !els.length) return; openProfile(topL[els[0].index].key); }, plugins: { legend: { display: false } }, scales: { x: scale('ج'), y: scale() } }
+        });
+      }
+      if (A.areaRows && A.areaRows.length) {
+        mk('area', 'cbiAreaCh', {
+          type: 'bar',
+          data: { labels: A.areaRows.map(function (a) { return a.name; }), datasets: [
+            { label: 'LTV (ج)', data: A.areaRows.map(function (a) { return r2(a.ltv); }), backgroundColor: hexToRgba(P.pri, 0.78), borderRadius: 7 },
+            { label: 'عملاء', data: A.areaRows.map(function (a) { return a.custs; }), backgroundColor: hexToRgba(P.info, 0.65), borderRadius: 7, yAxisID: 'y2' }
+          ] },
+          options: { responsive: true, maintainAspectRatio: false, onClick: function (_e, els) { if (!els || !els.length) return; var nm = A.areaRows[els[0].index].name; STATE.xf.area = (STATE.xf.area === nm) ? '' : nm; renderCbi(); }, plugins: { legend: leg }, scales: { x: scale(), y: scale('ج'), y2: { position: 'right', ticks: { color: P.info, font: { size: 10 } }, grid: { drawOnChartArea: false }, title: { display: true, text: 'عملاء', color: P.info, font: { size: 10 } } } } }
         });
       }
       mk('comp', 'cbiCompCh', {
@@ -1439,7 +1513,7 @@
   function buildSnapshotPayload(A) {
     var P = activePalette();
     return {
-      title: 'تقرير ذكاء العملاء BI — ' + (S.shop || 'Magd ERP'), version: 'v3.0.1', generatedAt: nowStr(), rangeLabel: A.R.label,
+      title: 'تقرير ذكاء العملاء BI — ' + (S.shop || 'Magd ERP'), version: 'v3.1.0', generatedAt: nowStr(), rangeLabel: A.R.label,
       dark: P.dk, accent: P.pri, accent2: P.pri2, privacy: { phones: STATE.maskPhones, cost: STATE.maskCost, names: STATE.maskNames },
       story: A.story, healthScore: A.healthScore,
       kpis: { active: A.activeCusts.length, total: A.filtered.length, gold: A.segCounts.gold, ltv: A.totLtv, retRate: A.retRate, totDebt: A.totDebt, overdue30: A.overdue30Amt, totSRev: A.totSRev, totEVol: A.totEVol, totEProf: A.totEProf },
@@ -1452,9 +1526,9 @@
   }
   function exportCsv() {
     var A = LAST || compute();
-    var rows = [['الاسم', 'الهاتف', 'الشريحة', 'RFM', 'جملة', 'فواتير_البيع', 'إجمالي_المبيعات', 'ربح_البيع', 'دين_المحل', 'عمليات_الدفع', 'حركة_الدفع', 'سحب', 'إيداع', 'تحويل', 'ربح_الدفع', 'مدين_دفع', 'إجمالي_LTV', 'أيام_منذ_آخر_تعامل']];
+    var rows = [['الاسم', 'المنطقة', 'الهاتف', 'الشريحة', 'RFM', 'جملة', 'فواتير_البيع', 'إجمالي_المبيعات', 'ربح_البيع', 'دين_المحل', 'عمليات_الدفع', 'حركة_الدفع', 'سحب', 'إيداع', 'تحويل', 'ربح_الدفع', 'مدين_دفع', 'إجمالي_LTV', 'أيام_منذ_آخر_تعامل']];
     A.uniSorted.forEach(function (u, i) {
-      rows.push([dispName(u.name, i), dispPhone(u.phone), segMeta(u.segment).label, rfmMeta(u.rfm).label, u.ws ? 'نعم' : 'لا', u.invCount, r2(u.sRev), STATE.maskCost ? '' : r2(u.sProfit), r2(u.shopDebt), u.eCnt, r2(u.eVol), r2(u.byType.wd.a), r2(u.byType.dep.a), r2(u.byType.trf.a), r2(u.eProfit), r2(u.epDue), r2(u.ltv), u.daysSince == null ? '' : u.daysSince]);
+      rows.push([dispName(u.name, i), u.area || '', dispPhone(u.phone), segMeta(u.segment).label, rfmMeta(u.rfm).label, u.ws ? 'نعم' : 'لا', u.invCount, r2(u.sRev), STATE.maskCost ? '' : r2(u.sProfit), r2(u.shopDebt), u.eCnt, r2(u.eVol), r2(u.byType.wd.a), r2(u.byType.dep.a), r2(u.byType.trf.a), r2(u.eProfit), r2(u.epDue), r2(u.ltv), u.daysSince == null ? '' : u.daysSince]);
     });
     var csv = '\uFEFF' + rows.map(function (r) { return r.map(csvCell).join(','); }).join('\r\n');
     var blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
@@ -1527,6 +1601,8 @@
     if (g('cbiBr')) g('cbiBr').onchange = function () { STATE.br = this.value; renderCbi(); };
     if (g('cbiSrc')) g('cbiSrc').onchange = function () { STATE.src = this.value; renderCbi(); };
     if (g('cbiWs')) g('cbiWs').onchange = function () { STATE.wsF = this.value; renderCbi(); };
+    if (g('cbiArea')) g('cbiArea').onchange = function () { STATE.area = this.value; STATE.xf.area = ''; renderCbi(); };
+    document.querySelectorAll('[data-cbiarea]').forEach(function (tr) { tr.onclick = function () { var nm = tr.getAttribute('data-cbiarea'); STATE.xf.area = (STATE.xf.area === nm) ? '' : nm; renderCbi(); }; });
     if (g('cbiCashier')) g('cbiCashier').onchange = function () { STATE.cashier = this.value; renderCbi(); };
     if (g('cbiSearch')) {
       var si = g('cbiSearch');
@@ -1534,8 +1610,8 @@
       si.onchange = function () { STATE.q = this.value; renderCbi(); };
     }
     if (g('cbiReset')) g('cbiReset').onclick = function () {
-      STATE.range = 30; STATE.dFrom = ''; STATE.dTo = ''; STATE.co = '__all'; STATE.br = ''; STATE.src = 'all'; STATE.wsF = 'all'; STATE.cashier = ''; STATE.q = '';
-      STATE.xf = { co: '', rfm: '', prov: '', cat: '', epType: '', payMode: '', ws: '', age: '', custKey: '' }; renderCbi();
+      STATE.range = 30; STATE.dFrom = ''; STATE.dTo = ''; STATE.co = '__all'; STATE.br = ''; STATE.src = 'all'; STATE.wsF = 'all'; STATE.area = ''; STATE.cashier = ''; STATE.q = '';
+      STATE.xf = { co: '', rfm: '', prov: '', cat: '', epType: '', payMode: '', ws: '', age: '', area: '', custKey: '' }; renderCbi();
     };
     document.querySelectorAll('[data-cbixf]').forEach(function (el) { el.onclick = function () { STATE.xf[el.getAttribute('data-cbixf')] = ''; renderCbi(); }; });
     if (g('cbiClrSrc')) g('cbiClrSrc').onclick = function () { STATE.src = 'all'; renderCbi(); };

@@ -1,8 +1,8 @@
 /* ============================================================
-   Magd ERP v3.0.1 — magd-bi.js
+   Magd ERP v3.1.0 — magd-bi.js
    📈 بوابة المدير التنفيذية — Power BI Visual Studio Edition
    - 3 صفحات مترابطة (النظرة التنفيذية + عملاء الدفع 360° + المقارنة والقرارات)
-   - جديد v3.0.1 (تحسين بصري خالص بدون المساس بالبيانات أو الحسابات):
+   - جديد v3.1.0 (تحسين بصري خالص بدون المساس بالبيانات أو الحسابات):
      * توهج محيطي ناعم للوضع الليلي (Ambient Glow) + لمعان زجاجي للهيدر + نقطة نبض حية متحركة في Live Ticker
      * بطاقات KPI بتوهج لوني رقيق في الزاوية + دوائر أيقونات مضيئة + Sparklines بتعبئة متدرجة (Gradient Area)
      * عدّاد قوس دائري لنقطة التعادل اليومية (Radial Gauge SVG) + أشرطة حصة الشركات المصغّرة داخل الجدول
@@ -530,8 +530,12 @@
     var walHealth = allProviders().map(function (v) {
       var lim = {};
       if (S.wlim) { if (S.wlim[v]) lim = S.wlim[v]; else Object.keys(S.wlim).forEach(function (lk) { if (nProv(lk) === v) lim = S.wlim[lk] || lim; }); }
-      var dLim = n(lim.d || lim.ld), usedD = sum(allPt.filter(function (x) { return x && nProv(x.prov) === v && n(x.date) >= s0; }), function (x) { return n(x.amt); });
-      return { prov: v, bal: liveWalBal(v), usedD: usedD, dLim: dLim, pctD: dLim > 0 ? r2(usedD / dLim * 100) : 0 };
+      var inLim = n(lim.inD || lim.d || lim.ld), outLim = n(lim.outD || lim.d || lim.ld);
+      var todayV = allPt.filter(function (x) { return x && nProv(x.prov) === v && n(x.date) >= s0; });
+      var usedIn = sum(todayV.filter(function (x) { var tk = nType(x.type || x.kind); return tk === 'wd' || tk === 'trin'; }), function (x) { return n(x.amt); });
+      var usedOut = sum(todayV.filter(function (x) { var tk = nType(x.type || x.kind); return tk !== 'wd' && tk !== 'trin'; }), function (x) { return n(x.amt); });
+      var usedD = usedIn + usedOut, dLim = Math.max(inLim, outLim);
+      return { prov: v, bal: liveWalBal(v), usedD: usedD, dLim: dLim, usedIn: usedIn, inLim: inLim, pctIn: inLim > 0 ? r2(usedIn / inLim * 100) : 0, usedOut: usedOut, outLim: outLim, pctOut: outLim > 0 ? r2(usedOut / outLim * 100) : 0, pctD: Math.max(inLim > 0 ? r2(usedIn / inLim * 100) : 0, outLim > 0 ? r2(usedOut / outLim * 100) : 0) };
     });
 
     // Cash, Inventory, Unified AR/AP
@@ -793,7 +797,8 @@
       '<div class="bi-card"><b>👛 صحة وحدود المحافظ اليومية</b><div style="margin-top:8px">' +
       (A.walHealth.length ? A.walHealth.map(function (w) {
         var col = w.pctD >= 85 ? P.bad : w.pctD >= 60 ? P.warn : P.ok;
-        return '<div style="margin:7px 0"><div style="display:flex;justify-content:space-between;font-size:12px"><b>' + esc2(w.prov) + '</b><span class="bi-num" style="color:' + (w.bal < 0 ? P.bad : P.tx) + '"><b>' + money(w.bal) + '</b>' + (w.dLim > 0 ? ' · ' + pct(w.pctD) : '') + '</span></div><div class="bi-bar-bg" style="margin-top:3px"><div style="width:' + Math.min(100, Math.max(2, w.pctD)).toFixed(1) + '%;height:100%;background:' + col + ';border-radius:999px"></div></div></div>';
+        var split = (w.inLim > 0 || w.outLim > 0 || w.usedIn > 0 || w.usedOut > 0) ? '<div class="bi-mut bi-num" style="display:flex;justify-content:space-between;font-size:10px;margin-top:2px"><span>📥 استلام: ' + moneyShort(w.usedIn) + (w.inLim ? '/' + moneyShort(w.inLim) : '') + '</span><span>📤 إرسال: ' + moneyShort(w.usedOut) + (w.outLim ? '/' + moneyShort(w.outLim) : '') + '</span></div>' : '';
+        return '<div style="margin:7px 0"><div style="display:flex;justify-content:space-between;font-size:12px"><b>' + esc2(w.prov) + '</b><span class="bi-num" style="color:' + (w.bal < 0 ? P.bad : P.tx) + '"><b>' + money(w.bal) + '</b>' + (w.dLim > 0 ? ' · ' + pct(w.pctD) : '') + '</span></div><div class="bi-bar-bg" style="margin-top:3px"><div style="width:' + Math.min(100, Math.max(2, w.pctD)).toFixed(1) + '%;height:100%;background:' + col + ';border-radius:999px"></div></div>' + split + '</div>';
       }).join('') : '<div class="bi-mut">لا توجد محافظ.</div>') + '</div></div></div>';
 
     // Silent VIP Churn Radar
@@ -893,7 +898,7 @@
       '<div style="display:flex;align-items:center;gap:10px">' +
       (logo ? '<img src="' + logo + '" alt="logo" style="width:38px;height:38px;border-radius:10px;object-fit:cover;border:1.5px solid rgba(255,255,255,.45);box-shadow:0 4px 12px rgba(0,0,0,.2)">' : '') +
       '<div><div style="font-size:18px;font-weight:900;line-height:1.2;letter-spacing:-0.01em">📈 ' + esc2(S.shop || 'Magd ERP') + ' — بوابة المدير BI</div>' +
-      '<div style="font-size:10.5px;opacity:.92;margin-top:1px">' + esc2(A.R.label) + ' · v3.0.1 · ' + esc2(nowStr()) + '</div></div></div>' +
+      '<div style="font-size:10.5px;opacity:.92;margin-top:1px">' + esc2(A.R.label) + ' · v3.1.0 · ' + esc2(nowStr()) + '</div></div></div>' +
       '<div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center">' +
       [['exec', '🏢 التنفيذية'], ['epay360', '💳 الدفع 360°' + (A.silentVips.length ? ' (' + A.silentVips.length + ')' : '')], ['compare', '⚖️ المقارنة']].map(function (pg) {
         return '<button class="bi-btn-w ' + (STATE.page === pg[0] ? 'on' : '') + '" data-bipage="' + pg[0] + '">' + pg[1] + '</button>';
@@ -1063,7 +1068,7 @@
   function buildSnapshotPayload(A) {
     var P = activePalette(), note = String(getCfg().managerNote || '').trim();
     return {
-      title: 'تقرير بوابة المدير — ' + (S.shop || 'Magd ERP'), version: 'v3.0.1', generatedAt: nowStr(), rangeLabel: A.R.label, managerNote: note,
+      title: 'تقرير بوابة المدير — ' + (S.shop || 'Magd ERP'), version: 'v3.1.0', generatedAt: nowStr(), rangeLabel: A.R.label, managerNote: note,
       dark: P.dk, accent: P.pri, accent2: P.pri2, privacy: { phones: STATE.maskPhones, cost: STATE.maskCost, names: STATE.maskNames },
       story: A.story, breakEven: A.breakEven, forecast: A.forecast, equilibrium: A.equilibrium,
       kpis: { totalRev: A.cur.totalRev, shopRev: A.cur.shopRev, epFee: A.cur.epFee, epProfit: A.cur.epProfit, netProfit: A.cur.netProfit, margin: A.cur.margin, expAmt: STATE.maskCost ? null : A.cur.expAmt, totalCash: A.totalCash, totalAr: A.totalAr, totalAp: A.totalAp, totalOps: A.cur.totalOps },
@@ -1154,7 +1159,7 @@
       });
 
       ctx.fillStyle = P.mut; ctx.textAlign = 'center'; ctx.font = (portrait ? 18 : 14) + 'px system-ui,Tahoma,Arial';
-      ctx.fillText('Magd ERP v3.0.1 · بدون كلمات سر أو مفاتيح' + (STATE.maskPhones || STATE.maskNames ? ' · وضع الخصوصية مفعّل' : ''), W / 2, H - 30);
+      ctx.fillText('Magd ERP v3.1.0 · بدون كلمات سر أو مفاتيح' + (STATE.maskPhones || STATE.maskNames ? ' · وضع الخصوصية مفعّل' : ''), W / 2, H - 30);
       finish();
     });
   }
