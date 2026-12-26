@@ -1131,7 +1131,7 @@
         '<div style="background:var(--cbi-card2);border:1px solid var(--cbi-bd);border-radius:10px;padding:7px"><small style="color:' + P.bad + ';font-weight:700;display:block;margin-bottom:4px">🔻 الأقل / الأسوأ</small>' + listHtml(data.worst, P.bad) + '</div></div></div>';
     }
     var lb = A.epLeaderboards;
-    h += '<div class="cbi-grid-2" style="margin-bottom:10px">' +
+    h += '<div class="cbi-lb-grid" style="margin-bottom:10px">' +
       lbCard('أفضل وأسوأ عملاء السحب', '⬇️', '#ef4444', lb.wd, function (u) { return u.byType.wd.a; }, function (u) { return u.byType.wd.n; }) +
       lbCard('أفضل وأسوأ عملاء الإيداع', '⬆️', '#10b981', lb.dep, function (u) { return u.byType.dep.a; }, function (u) { return u.byType.dep.n; }) +
       lbCard('أفضل وأسوأ عملاء التحويل', '🔁', '#3b82f6', lb.trf, function (u) { return u.byType.trf.a; }, function (u) { return u.byType.trf.n; }) +
@@ -1230,6 +1230,7 @@
       '.cbi-kpi-ico{width:28px;height:28px;border-radius:9px;display:inline-flex;align-items:center;justify-content:center;font-size:14px;flex:0 0 auto}' +
       '.cbi-grid-kpi{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:10px}' +
       '.cbi-grid-2{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:10px;margin-bottom:10px}' +
+      '.cbi-lb-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:10px}' +
       '.cbi-mut{color:var(--cbi-mut)}.cbi-bar-bg{height:8px;background:var(--cbi-bd);border-radius:999px;overflow:hidden}' +
       '.cbi-btn{border:1px solid var(--cbi-bd);background:var(--cbi-card2);color:var(--cbi-tx);border-radius:9px;padding:5px 10px;font-size:11.5px;font-weight:600;cursor:pointer;font-family:inherit;white-space:nowrap;transition:all .14s}' +
       '.cbi-btn:hover{border-color:var(--cbi-acc);transform:translateY(-1px)}.cbi-btn.on{background:var(--cbi-acc);color:' + (P.dk ? '#06141a' : '#fff') + ';border-color:var(--cbi-acc);box-shadow:0 4px 12px ' + hexToRgba(P.pri, 0.28) + '}' +
@@ -1243,7 +1244,7 @@
       '.cbi-tw th{position:sticky;top:0;background:var(--cbi-card2);color:var(--cbi-mut);font-weight:700;text-align:right;padding:8px 8px;border-bottom:1px solid var(--cbi-bd);white-space:nowrap}' +
       '.cbi-tw td{padding:7px 8px;border-bottom:1px solid var(--cbi-bd);color:var(--cbi-tx);white-space:nowrap;transition:background .12s}.cbi-tw tbody tr:hover td{background:var(--cbi-soft)}.cbi-tw tbody tr:last-child td{border-bottom:0}' +
       '.cbi-swatch{position:relative;z-index:1;width:19px;height:19px;border-radius:50%;cursor:pointer;border:2px solid transparent;display:inline-block;flex:0 0 auto;transition:transform .14s}.cbi-swatch.on{border-color:#fff;box-shadow:0 0 0 2px rgba(255,255,255,.45);transform:scale(1.15)}' +
-      '@media (max-width:680px){.cbi-wrap{padding:8px}.cbi-grid-kpi{grid-template-columns:repeat(2,minmax(0,1fr))}.cbi-wrap .cbi-sel,.cbi-wrap .cbi-inp{max-width:142px}.cbi-ch{height:212px}}' +
+      '@media (max-width:680px){.cbi-wrap{padding:8px}.cbi-grid-kpi{grid-template-columns:repeat(2,minmax(0,1fr))}.cbi-lb-grid{grid-template-columns:1fr}.cbi-wrap .cbi-sel,.cbi-wrap .cbi-inp{max-width:142px}.cbi-ch{height:212px}}' +
       '</style>';
 
     var h = css + '<div id="cbiRoot" class="cbi-wrap" style="' + vars + '">';
