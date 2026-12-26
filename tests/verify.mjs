@@ -78,7 +78,11 @@ test('index.html has zero hardcoded majd-shop.pages.dev and includes security me
 
 test('index.html has no stray closing </div> right after header and no duplicate caTop', () => {
   assert.ok(!html.includes('id="caTop"'), 'duplicate #caTop still present');
-  assert.ok(!html.includes('<div id="hb"></div></div></div>'), 'stray </div> after #hb still present');
+  const topLine = html.split('\n').find((l) => l.includes('class="top"') && l.includes('id="hb"')) || '';
+  assert.ok(topLine.length > 0, 'header .top line missing');
+  const opens = (topLine.match(/<div\b/g) || []).length;
+  const closes = (topLine.match(/<\/div>/g) || []).length;
+  assert.equal(opens, closes, `unbalanced div tags in header line: ${opens} open vs ${closes} close`);
 });
 
 test('magd-hooks.js CSV formula guard and dynamic URL helpers work', () => {
@@ -489,11 +493,11 @@ test('v2.5.0 CFO e-pay analytics: 7 restored sections, 12-month trend, walf fix,
   // 12-month loop
   assert.ok(epCode.includes('for (var mi = 11; mi >= 0; mi--)'), '12-month loop missing');
 
-  // Version parity across files
-  assert.ok(html.includes('<title>Magd ERP v2.5.0</title>'), 'index.html title must be v2.5.0');
-  assert.ok(sw.includes("const CACHE = 'magd-erp-v2500';"), 'sw.js CACHE must be magd-erp-v2500');
-  assert.ok(fs.readFileSync(path.join(root, 'manifest.webmanifest'), 'utf8').includes('v2.5.0'), 'manifest must be v2.5.0');
-  assert.ok(fs.readFileSync(path.join(root, 'magd-hooks.js'), 'utf8').includes("version: '2.5.0'"), 'magd-hooks version must be 2.5.0');
+  // Version parity across files (bumped to v2.6.0 in next test)
+  assert.ok(html.includes('<title>Magd ERP v2.6.0</title>'), 'index.html title must be v2.6.0');
+  assert.ok(sw.includes("const CACHE = 'magd-erp-v2600';"), 'sw.js CACHE must be magd-erp-v2600');
+  assert.ok(fs.readFileSync(path.join(root, 'manifest.webmanifest'), 'utf8').includes('v2.6.0'), 'manifest must be v2.6.0');
+  assert.ok(fs.readFileSync(path.join(root, 'magd-hooks.js'), 'utf8').includes("version: '2.6.0'"), 'magd-hooks version must be 2.6.0');
 
   // Unit test mdxEpay.analyze() math
   const now = Date.now(), DAY = 86400000;
@@ -551,6 +555,80 @@ test('v2.5.0 CFO e-pay analytics: 7 restored sections, 12-month trend, walf fix,
     const out = ectx.toolBody('epay');
     assert.ok(typeof out === 'string' && out.length > 200 && !out.startsWith('<div class="card bad">خطأ:'), `tab ${t} render failed: ${out.slice(0, 120)}`);
   }
+});
+
+test('v2.6.0 Executive BI dashboard (magd-bi.js): cross-filter, What-If, goals, privacy mask, exports, theme toggle', () => {
+  const biCode = fs.readFileSync(path.join(root, 'magd-bi.js'), 'utf8');
+  assert.ok(sw.includes("'./magd-bi.js'"), 'magd-bi.js missing from sw.js CORE');
+  assert.ok(html.includes('src="./magd-bi.js?v=2600"'), 'magd-bi.js script tag missing from index.html');
+  assert.ok(html.includes('id="hdrThemeBtn"') && html.includes('id="hdrBiBtn"'), 'global header theme & BI shortcut buttons missing');
+  assert.ok(!biCode.includes('document.write('), 'document.write forbidden in magd-bi.js');
+  assert.ok(biCode.includes("sandbox', 'allow-same-origin allow-modals"), 'PDF print iframe must be sandboxed');
+  assert.ok(!biCode.includes('P.acc'), 'stale P.acc reference found in magd-bi.js');
+
+  for (const cid of ['biTrendCh', 'biWaterfallCh', 'biCompCh', 'biCatCh', 'biProvCh', 'biCashierCh']) {
+    assert.ok(biCode.includes(cid), `missing canvas ID ${cid} in magd-bi.js`);
+  }
+
+  const now = Date.now(), DAY = 86400000;
+  const bctx = {
+    window: {},
+    document: { getElementById: () => null, querySelectorAll: () => [], documentElement: { getAttribute: () => 'light', setAttribute: () => {} } },
+    localStorage: { getItem: () => null, setItem: () => {} },
+    PV: ['فودافون كاش'],
+    cashBal: () => 5000,
+    walf: () => 12000,
+    TL2: [], toolBody: () => '', toolCtl: () => '', console, Date, Math, Object, Array, Number, String, JSON, isFinite,
+    fmt: (x) => `${x} ج`, esc: (x) => String(x),
+    S: {
+      shop: 'المجد',
+      pw: 'SECRET_HASH',
+      rec: 'SECRET_REC',
+      companies: [
+        { id: 'c1', name: 'شركة المحل', color: '#0f766e', active: true, goal: 1000 },
+        { id: 'c2', name: 'شركة الدفع', color: '#2563eb', active: true, goal: 500 }
+      ],
+      products: [{ id: 'p1', co: 'c1', name: 'شاحن', cat: 'شواحن', stock: 10, min: 3, cost: 100, price: 200 }],
+      customers: [{ id: 'cu1', co: 'c1', name: 'أحمد علي', phone: '01012345678' }],
+      sales: [{ id: 's1', co: 'c1', pid: 'p1', qty: 3, price: 200, cost: 100, disc: 0, u: 'سارة', date: now - 2 * DAY }],
+      pt: [{ id: 't1', co: 'c2', prov: 'فودافون كاش', amt: 2000, fee: 50, cost: 10, date: now - DAY }],
+      expenses: [{ id: 'e1', co: 'c1', amt: 50, date: now - DAY }],
+      wr: [], dbt: [{ id: 'd1', co: 'c1', cid: 'cu1', amt: 250, date: now - DAY }], pay: [], sl: [], ep: [], epd: [], epp: [], epm: [], br: []
+    }
+  };
+  bctx.window = bctx;
+  bctx.window.cashBal = bctx.cashBal;
+  bctx.window.walf = bctx.walf;
+  vm.runInNewContext(biCode, bctx);
+
+  assert.equal(bctx.TL2[0][0], 'bi', 'bi tool should register in TL2');
+  const A = bctx.window.mdxBi.compute();
+  assert.equal(A.cur.shopRev, 600);
+  assert.equal(A.cur.epFee, 50);
+  assert.equal(A.cur.totalRev, 650);
+  assert.equal(A.cur.netProfit, 290); // (600-300) + (50-10) - 50 = 290
+  assert.equal(A.totalCash, 17000); // 5000 + 12000
+  assert.equal(A.totalAr, 250);
+  assert.equal(A.compRows.length, 2);
+  assert.equal(A.compRows.find((c) => c.id === 'c1').goalPct, 60); // 600/1000
+
+  // What-If check: +10% price (+60), -20% expense (+10) -> 290 + 70 = 360
+  bctx.window.mdxBi.setState({ wi: { pricePct: 10, expPct: -20, feePct: 0 } });
+  const Awi = bctx.window.mdxBi.compute();
+  assert.equal(Awi.wiNet, 360);
+  assert.equal(Awi.wiDiff, 70);
+
+  // Privacy mask & zero secrets check in exported snapshot
+  bctx.window.mdxBi.setState({ maskPhones: true, maskCost: true, maskNames: true });
+  const snap = bctx.window.mdxBi.buildSnapshotPayload();
+  const snapStr = JSON.stringify(snap);
+  assert.ok(!snapStr.includes('SECRET_HASH') && !snapStr.includes('SECRET_REC'), 'secrets leaked into BI snapshot!');
+  assert.ok(!snapStr.includes('01012345678') && !snapStr.includes('أحمد علي'), 'phone/name leaked while privacy mask enabled!');
+  assert.equal(snap.kpis.expAmt, null, 'expAmt must be hidden when maskCost is enabled');
+
+  // Render full HTML cleanly
+  const biHtml = bctx.toolBody('bi');
+  assert.ok(biHtml.includes('id="biRoot"') && biHtml.includes('Magd ERP v2.6.0') && !biHtml.includes('خطأ في بوابة المدير'), 'BI render failed');
 });
 
 console.log(`\nSummary: ${passed} passed, ${failed} failed`);

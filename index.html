@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Magd ERP v2.5.0</title>
+<title>Magd ERP v2.6.0</title>
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://apis.google.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://*.googleapis.com https://generativelanguage.googleapis.com https://*.google.com https://*.firebaseio.com wss://*.firebaseio.com https://*.firebaseapp.com https://*.workers.dev https://*.cloudfunctions.net; frame-src https://*.firebaseapp.com; worker-src 'self'; manifest-src 'self'; media-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
@@ -12,6 +12,7 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png">
 <meta name="theme-color" content="#0f766e">
+<script>(function(){try{var t=localStorage.getItem("magd_theme");if(t==="dark"||t==="light")document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -272,7 +273,7 @@ nav#nav button:hover{border-color:var(--pri)}
 </head>
 <body>
 <div class="wrap">
-<div class="top"><h1>🛍️ Magd ERP <small style="font-size:10px;font-weight:400;opacity:.65;vertical-align:middle">v2.5.0</small></h1><div id="hb"></div></div>
+<div class="top"><h1>🛍️ Magd ERP <small style="font-size:10px;font-weight:400;opacity:.65;vertical-align:middle">v2.6.0</small></h1><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><button type="button" class="btn g sm" id="hdrBiBtn" title="بوابة المدير التنفيذية BI" aria-label="بوابة المدير BI" style="padding:6px 10px">📈</button><button type="button" class="btn g sm" id="hdrThemeBtn" title="تبديل الوضع الليلي/النهاري" aria-label="تبديل الوضع الليلي والنهاري" style="padding:6px 10px">🌙</button><div id="hb"></div></div></div>
 <nav id="nav" aria-label="التنقل الرئيسي"></nav>
 <div id="view"></div>
 </div>
@@ -5027,7 +5028,7 @@ function epCash(pid,opt){
 <script>
 /* ===== تثبيت التطبيق (PWA) ===== */
 if("serviceWorker" in navigator&&/^https?:$/i.test(location.protocol)){
-  navigator.serviceWorker.register("./sw.js?v=2500").catch(function(){});
+  navigator.serviceWorker.register("./sw.js?v=2600").catch(function(){});
 }
 var deferredPrompt=null;
 var pwaBtn=document.getElementById("pwaBtn");
@@ -8239,27 +8240,68 @@ function attModal(){
   try{ const _sv = window.save; if(typeof _sv==='function' && !_sv.__kdbWrapped){ const w=function(){ const r=_sv.apply(this, arguments); try{ if(typeof tab!=='undefined' && tab==='kdb' && typeof renderKdb==='function') renderKdb(); }catch(e){} return r; }; w.__kdbWrapped=true; w.__orig=_sv; window.save=w; } }catch(e){}
 })();
 </script>
-<script src="./magd-hooks.js?v=2500"></script>
-<script src="./magd-sec.js?v=2500"></script>
-<script src="./magd-health.js?v=2500"></script>
-<script src="./magd-barcode.js?v=2500"></script>
-<script src="./magd-aging.js?v=2500"></script>
-<script src="./magd-store.js?v=2500"></script>
-<script src="./magd-dash.js?v=2500"></script>
-<script src="./magd-profit.js?v=2500"></script>
-<script src="./magd-cash.js?v=2500"></script>
-<script src="./magd-epay.js?v=2500"></script>
-<script src="./magd-growth.js?v=2500"></script>
-<script src="./magd-expert.js?v=2500"></script>
-<script src="./magd-read.js?v=2500"></script>
-<script src="./magd-charts.js?v=2500"></script>
-<script src="./magd-vision.js?v=2500"></script>
-<script src="./magd-pro.js?v=2500"></script>
-<script src="./magd-scope.js?v=2500"></script>
-<script src="./magd-analytics.js?v=2500"></script>
-<script src="./magd-demo.js?v=2500"></script>
-<script src="./magd-daily.js?v=2500"></script>
-<script src="./magd-cfo.js?v=2500"></script>
+<script src="./magd-hooks.js?v=2600"></script>
+<script src="./magd-sec.js?v=2600"></script>
+<script src="./magd-health.js?v=2600"></script>
+<script src="./magd-barcode.js?v=2600"></script>
+<script src="./magd-aging.js?v=2600"></script>
+<script src="./magd-store.js?v=2600"></script>
+<script src="./magd-dash.js?v=2600"></script>
+<script src="./magd-profit.js?v=2600"></script>
+<script src="./magd-cash.js?v=2600"></script>
+<script src="./magd-epay.js?v=2600"></script>
+<script src="./magd-growth.js?v=2600"></script>
+<script src="./magd-expert.js?v=2600"></script>
+<script src="./magd-read.js?v=2600"></script>
+<script src="./magd-charts.js?v=2600"></script>
+<script src="./magd-vision.js?v=2600"></script>
+<script src="./magd-pro.js?v=2600"></script>
+<script src="./magd-scope.js?v=2600"></script>
+<script src="./magd-analytics.js?v=2600"></script>
+<script src="./magd-demo.js?v=2600"></script>
+<script src="./magd-daily.js?v=2600"></script>
+<script src="./magd-cfo.js?v=2600"></script>
+<script src="./magd-bi.js?v=2600"></script>
+<script>(function(){
+  function syncBtn(){
+    var b=document.getElementById('hdrThemeBtn');
+    if(!b)return;
+    var dk=false;
+    try{
+      var th=document.documentElement.getAttribute('data-theme');
+      dk=th==='dark'||(th!=='light'&&window.matchMedia&&window.matchMedia('(prefers-color-scheme:dark)').matches);
+    }catch(e){}
+    b.textContent=dk?'☀️':'🌙';
+    b.title=dk?'تفعيل الوضع النهاري':'تفعيل الوضع الليلي';
+  }
+  window.mdxSyncThemeBtns=syncBtn;
+  var tb=document.getElementById('hdrThemeBtn');
+  if(tb)tb.onclick=function(){
+    if(typeof window.mdxToggleTheme==='function'){window.mdxToggleTheme();}
+    else{
+      var cur=document.documentElement.getAttribute('data-theme');
+      var nx=cur==='dark'?'light':'dark';
+      document.documentElement.setAttribute('data-theme',nx);
+      try{localStorage.setItem('magd_theme',nx);}catch(e){}
+      syncBtn();
+    }
+  };
+  var bb=document.getElementById('hdrBiBtn');
+  if(bb)bb.onclick=function(){
+    try{
+      if(typeof tabOK==='function'&&!tabOK('tools')){if(typeof toast==='function')toast('🔒 هذه الشاشة للمالك أو المدير');return;}
+      if(typeof TOOL!=='undefined')TOOL='bi';
+      if(typeof tool!=='undefined')tool='bi';
+      if(typeof go==='function')go('tools');
+      setTimeout(function(){
+        var el=document.querySelector('[data-tl="bi"]')||document.querySelector('[data-t="bi"]');
+        if(el)el.click();
+        else if(typeof render==='function')render();
+      },30);
+    }catch(e){}
+  };
+  syncBtn();
+})();</script>
 <script>(function(){
   document.addEventListener("keydown",function(e){
     if(e.key!=="Escape")return;
