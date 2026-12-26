@@ -493,11 +493,11 @@ test('v2.5.0 CFO e-pay analytics: 7 restored sections, 12-month trend, walf fix,
   // 12-month loop
   assert.ok(epCode.includes('for (var mi = 11; mi >= 0; mi--)'), '12-month loop missing');
 
-  // Version parity across files (bumped to v2.9.0)
-  assert.ok(html.includes('<title>Magd ERP v2.9.0</title>'), 'index.html title must be v2.9.0');
-  assert.ok(sw.includes("const CACHE = 'magd-erp-v2900';"), 'sw.js CACHE must be magd-erp-v2900');
-  assert.ok(fs.readFileSync(path.join(root, 'manifest.webmanifest'), 'utf8').includes('v2.9.0'), 'manifest must be v2.9.0');
-  assert.ok(fs.readFileSync(path.join(root, 'magd-hooks.js'), 'utf8').includes("version: '2.9.0'"), 'magd-hooks version must be 2.9.0');
+  // Version parity across files (bumped to v3.0.0)
+  assert.ok(html.includes('<title>Magd ERP v3.0.0</title>'), 'index.html title must be v3.0.0');
+  assert.ok(sw.includes("const CACHE = 'magd-erp-v3000';"), 'sw.js CACHE must be magd-erp-v3000');
+  assert.ok(fs.readFileSync(path.join(root, 'manifest.webmanifest'), 'utf8').includes('v3.0.0'), 'manifest must be v3.0.0');
+  assert.ok(fs.readFileSync(path.join(root, 'magd-hooks.js'), 'utf8').includes("version: '3.0.0'"), 'magd-hooks version must be 3.0.0');
 
   // Unit test mdxEpay.analyze() math
   const now = Date.now(), DAY = 86400000;
@@ -560,7 +560,7 @@ test('v2.5.0 CFO e-pay analytics: 7 restored sections, 12-month trend, walf fix,
 test('v2.9.0 Executive BI Visual Studio (magd-bi.js): records, equilibrium, X-Ray, RFM Lite, radial gauge, glow orbs, halo labels, responsive polish', () => {
   const biCode = fs.readFileSync(path.join(root, 'magd-bi.js'), 'utf8');
   assert.ok(sw.includes("'./magd-bi.js'"), 'magd-bi.js missing from sw.js CORE');
-  assert.ok(html.includes('src="./magd-bi.js?v=2900"'), 'magd-bi.js script tag missing from index.html');
+  assert.ok(html.includes('src="./magd-bi.js?v=3000"'), 'magd-bi.js script tag missing from index.html');
   assert.ok(html.includes('id="hdrThemeBtn"') && html.includes('id="hdrBiBtn"'), 'global header theme & BI shortcut buttons missing');
   assert.ok(!biCode.includes('document.write('), 'document.write forbidden in magd-bi.js');
   assert.ok(biCode.includes("sandbox', 'allow-same-origin allow-modals"), 'PDF print iframe must be sandboxed');
@@ -661,6 +661,90 @@ test('v2.9.0 Executive BI Visual Studio (magd-bi.js): records, equilibrium, X-Ra
     const out = bctx.toolBody('bi');
     assert.ok(out.includes('id="biRoot"') && out.includes('v2.9.0') && out.includes('id="biTicker"') && out.includes('bi-dot') && !out.includes('خطأ في بوابة المدير'), `BI page ${pg} render failed`);
     if (pg === 'exec') assert.ok(out.includes('bi-kpi-glow') && out.includes('<svg direction="ltr" width="92"'), 'exec page missing KPI glow orb or radial Break-Even gauge SVG');
+  }
+});
+
+test('v3.0.0 Customer Power BI Studio (magd-cust-bi.js): unified 360, sales & e-pay deep dives, churn, aging, companies, privacy, exports', () => {
+  const cbiCode = fs.readFileSync(path.join(root, 'magd-cust-bi.js'), 'utf8');
+  assert.ok(sw.includes("'./magd-cust-bi.js'"), 'magd-cust-bi.js missing from sw.js CORE');
+  assert.ok(html.includes('src="./magd-cust-bi.js?v=3000"'), 'magd-cust-bi.js script tag missing from index.html');
+  assert.ok(html.includes('id="hdrCbiBtn"'), '#hdrCbiBtn header shortcut missing from index.html');
+  assert.ok(!cbiCode.includes('document.write('), 'document.write forbidden in magd-cust-bi.js');
+  assert.ok(cbiCode.includes("sandbox', 'allow-same-origin allow-modals"), 'PDF print iframe must be sandboxed');
+  for (const cid of ['cbiRfmCh', 'cbiGrowthCh', 'cbiParetoCh', 'cbiTopLtvCh', 'cbiCompCh', 'cbiSalesTopCh', 'cbiPayMixCh', 'cbiSalesMatCh', 'cbiShopAgeCh', 'cbiEpBubCh', 'cbiEpStackCh', 'cbiProvCh', 'cbiHourCh', 'cbiUniAgeCh', 'cbiDowCh']) {
+    assert.ok(cbiCode.includes(cid), `missing canvas ID ${cid} in magd-cust-bi.js`);
+  }
+
+  const now = Date.now(), DAY = 86400000;
+  const ctx = {
+    window: {},
+    document: { getElementById: () => null, querySelectorAll: () => [], documentElement: { getAttribute: () => 'dark', setAttribute: () => {} } },
+    localStorage: { getItem: () => null, setItem: () => {}, removeItem: () => {} },
+    TL2: [], toolBody: () => '', toolCtl: () => '', console, Date, Math, Object, Array, Number, String, JSON, isFinite,
+    fmt: (x) => `${x} ج`, esc: (x) => String(x),
+    S: {
+      shop: 'المجد',
+      pw: 'TOP_SECRET_HASH',
+      rec: 'TOP_SECRET_REC',
+      companies: [
+        { id: 'c1', name: 'شركة المحل', color: '#059669', active: true },
+        { id: 'c2', name: 'شركة الدفع', color: '#2563eb', active: true }
+      ],
+      products: [{ id: 'p1', co: 'c1', name: 'شاحن', cat: 'شواحن', stock: 10, cost: 100, price: 200 }],
+      customers: [
+        { id: 'cu1', co: 'c1', name: 'أحمد ذهب', phone: '01012345678', ws: true, dsc: 5 },
+        { id: 'cu2', co: 'c1', name: 'منى بيع فقط', phone: '01155556666', ws: false, dsc: 0 }
+      ],
+      sales: [
+        { id: 's1', iv: 'iv1', co: 'c1', cid: 'cu1', pid: 'p1', name: 'شاحن', qty: 5, price: 200, cost: 100, disc: 50, credit: false, pm: 'cash', u: 'سارة', date: now - 2 * DAY },
+        { id: 's2', iv: 'iv2', co: 'c1', cid: 'cu2', pid: 'p1', name: 'شاحن', qty: 2, price: 200, cost: 100, disc: 0, credit: true, pm: 'cash', u: 'سارة', date: now - 40 * DAY },
+        { id: 's3', iv: 'iv3', co: 'c1', cid: 'cu2', pid: 'p1', name: 'شاحن', qty: 1, price: 200, cost: 100, disc: 0, credit: false, pm: 'cash', u: 'سارة', date: now - 20 * DAY },
+        { id: 's4', iv: 'iv4', co: 'c1', cid: '', pid: 'p1', name: 'شاحن', qty: 1, price: 200, cost: 100, disc: 0, credit: false, pm: 'cash', u: 'سارة', date: now - DAY }
+      ],
+      ep: [
+        { id: 'ep1', co: 'c2', name: 'أحمد ذهب', phone: '+201012345678' },
+        { id: 'ep2', co: 'c2', name: 'خالد دفع فقط', phone: '01299998888' }
+      ],
+      pt: [
+        { id: 't1', co: 'c2', pid: 'ep1', prov: 'فودافون كاش', type: 'wd', amt: 2000, fee: 50, cost: 10, date: now - DAY },
+        { id: 't2', co: 'c2', pid: 'ep1', prov: 'فودافون كاش', type: 'dep', amt: 1000, fee: 30, cost: 5, date: now - 3 * DAY },
+        { id: 't3', co: 'c2', pid: 'ep2', prov: 'إنستاباي', type: 'trf', amt: 1500, fee: 40, cost: 10, credit: true, date: now - 15 * DAY },
+        { id: 't4', co: 'c2', pid: 'ep2', prov: 'إنستاباي', type: 'bill', amt: 500, fee: 20, cost: 5, date: now - 25 * DAY }
+      ],
+      dbt: [{ id: 'd1', co: 'c1', cid: 'cu2', amt: 100, date: now - 45 * DAY }],
+      pay: [{ id: 'py1', co: 'c1', cid: 'cu2', amt: 50, date: now - 10 * DAY }],
+      epd: [], epp: [], epm: [], br: []
+    }
+  };
+  ctx.window = ctx;
+  vm.runInNewContext(cbiCode, ctx);
+
+  assert.equal(ctx.TL2[0][0], 'cbi', 'cbi tool must register in TL2');
+  const A = ctx.window.mdxCustBi.compute();
+  assert.equal(A.segCounts.gold, 1, 'أحمد ذهب must merge shop + e-pay via phone');
+  assert.equal(A.segCounts.shopOnly, 1, 'منى should be shopOnly');
+  assert.equal(A.segCounts.epOnly, 1, 'خالد should be epOnly');
+  assert.equal(A.walkInRev, 200, 'walk-in unattributed sale tracked separately');
+  assert.equal(A.totSDebt, 450, 'منى shop debt: 400 credit + 100 dbt - 50 pay = 450');
+  assert.equal(A.totEDue, 1540, 'خالد e-pay credit: 1500 + 40 fee = 1540');
+  assert.equal(A.churnShop.length, 1, 'منى has 2 sales, last 20d ago -> shop churn');
+  assert.equal(A.churnEp.length, 1, 'خالد has 2 ops, last 15d ago -> e-pay churn');
+  assert.equal(A.crossShopToEp.length, 1, 'منى is cross-sell shop->epay opportunity');
+  assert.equal(A.crossEpToShop.length, 1, 'خالد is cross-sell epay->shop opportunity');
+  assert.equal(A.compRows.length, 2, 'must compare both companies');
+
+  // Privacy mask & zero secrets in exported snapshot
+  ctx.window.mdxCustBi.setState({ maskPhones: true, maskCost: true, maskNames: true });
+  const snap = ctx.window.mdxCustBi.buildSnapshotPayload();
+  const sStr = JSON.stringify(snap);
+  assert.ok(!sStr.includes('TOP_SECRET_HASH') && !sStr.includes('TOP_SECRET_REC'), 'secrets leaked into Customer BI snapshot!');
+  assert.ok(!sStr.includes('01012345678') && !sStr.includes('أحمد ذهب'), 'PII leaked with privacy mask on!');
+
+  // Render all 4 pages cleanly
+  for (const pg of ['overview', 'sales', 'epay', 'risk']) {
+    ctx.window.mdxCustBi.setState({ page: pg });
+    const out = ctx.toolBody('cbi');
+    assert.ok(out.includes('id="cbiRoot"') && out.includes('v3.0.0') && out.includes('id="cbiTicker"') && out.includes('cbi-dot') && !out.includes('خطأ في ذكاء العملاء'), `CBI page ${pg} render failed`);
   }
 });
 
