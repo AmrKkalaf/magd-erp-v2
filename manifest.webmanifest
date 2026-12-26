@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "Magd ERP v2.4",
+  "name": "Magd ERP v2.4.1",
   "short_name": "Magd ERP",
-  "description": "Magd ERP v2.4 — نظام إدارة المحل: مبيعات، مخزون، ديون، دفع إلكتروني، تقارير.",
+  "description": "Magd ERP v2.4.1 — نظام إدارة المحل: مبيعات، مخزون، ديون، دفع إلكتروني، تقارير.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

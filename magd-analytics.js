@@ -306,6 +306,17 @@
       if (!cDebtRows[d.cid]) cDebtRows[d.cid] = [];
       cDebtRows[d.cid].push({ amt: n(d.amt), date: n(d.date) || now });
     });
+    // Include credit sales (positive invoices & returns) so AR matches debt(cid) 100%
+    (data.sales || []).forEach(function (s) {
+      if (!s || !s.cid || !s.credit) return;
+      var val = n(s.qty) * n(s.price);
+      if (val > 0) {
+        if (!cDebtRows[s.cid]) cDebtRows[s.cid] = [];
+        cDebtRows[s.cid].push({ amt: val, date: n(s.date) || now });
+      } else if (val < 0) {
+        cPaid[s.cid] = (cPaid[s.cid] || 0) + Math.abs(val);
+      }
+    });
 
     var custScores = [];
     var arTotal = 0, weightedArDays = 0;
@@ -371,28 +382,57 @@
     });
     custScores.sort(function (a, b) { return a.score - b.score || b.openBal - a.openBal; });
 
-    // E-pay debtors aging
-    var epPaid = {};
-    (data.epp || []).forEach(function (p) { if (p && p.pid) epPaid[p.pid] = (epPaid[p.pid] || 0) + n(p.amt); });
-    var epTotal = 0;
-    var epByP = {};
+    // E-pay debtors aging — matches epInfo(pid) 100% (epd + pt credit/transfer/pendCashOut + epm + epp)
+    var epPaid = {}, epOut = {}, epPend = 0, epByP = {}, epPids = {};
+    (data.ep || []).forEach(function (p) { if (p && p.id) epPids[p.id] = 1; });
+    (data.epp || []).forEach(function (p) { if (p && p.pid) { epPids[p.pid] = 1; epPaid[p.pid] = (epPaid[p.pid] || 0) + n(p.amt); } });
+    (data.epm || []).forEach(function (m) {
+      if (!m || !m.pid) return;
+      epPids[m.pid] = 1;
+      if (m.type === 'in' && m.pending) { epPend += n(m.amt); return; }
+      if (m.type === 'in' && !m.pending) epPaid[m.pid] = (epPaid[m.pid] || 0) + n(m.amt);
+      else if (m.type === 'out') { epOut[m.pid] = (epOut[m.pid] || 0) + n(m.amt); if (!epByP[m.pid]) epByP[m.pid] = []; epByP[m.pid].push({ amt: n(m.amt), date: n(m.date) || now }); }
+    });
     (data.epd || []).forEach(function (d) {
       if (!d || !d.pid || n(d.amt) <= 0) return;
-      if (!epByP[d.pid]) epByP[d.pid] = [];
-      epByP[d.pid].push({ amt: n(d.amt), date: n(d.date) || now });
+      epPids[d.pid] = 1;
+      if (d.dir === 'out') { epPaid[d.pid] = (epPaid[d.pid] || 0) + n(d.amt); }
+      else { if (!epByP[d.pid]) epByP[d.pid] = []; epByP[d.pid].push({ amt: n(d.amt), date: n(d.date) || now }); }
     });
-    Object.keys(epByP).forEach(function (pid) {
-      var rows = epByP[pid].sort(function (a, b) { return a.date - b.date; });
+    (data.pt || []).forEach(function (t) {
+      if (!t || !t.pid) return;
+      epPids[t.pid] = 1;
+      if (t.transfer && !t.credit) {
+        // Option 3: customer transferred to our wallet, hasn't taken cash yet -> we owe them (-amt)
+        epPaid[t.pid] = (epPaid[t.pid] || 0) + n(t.amt);
+      } else if (t.pend && t.pendCashOut && !t.credit) {
+        // Option 4: we paid cash from drawer, customer hasn't transferred yet -> they owe us (+amt)
+        if (!epByP[t.pid]) epByP[t.pid] = [];
+        epByP[t.pid].push({ amt: n(t.amt), date: n(t.date) || now });
+      } else if (t.credit) {
+        // Option 2: credit e-pay -> they owe us (+amt+fee)
+        if (!epByP[t.pid]) epByP[t.pid] = [];
+        epByP[t.pid].push({ amt: n(t.amt) + n(t.fee), date: n(t.date) || now });
+      } else if (t.pend && !t.pendCashOut) {
+        epPend += (t.type === 'wd' ? n(t.amt) : n(t.amt) + n(t.fee));
+      }
+    });
+    var epTotal = 0, epPayable = 0;
+    Object.keys(epPids).forEach(function (pid) {
+      var rows = (epByP[pid] || []).slice().sort(function (a, b) { return a.date - b.date; });
       var rp = epPaid[pid] || 0;
+      var owed = 0;
       rows.forEach(function (row) {
         var tk = Math.min(row.amt, rp); rp -= tk;
         var left = row.amt - tk;
         if (left > 0.01) {
           var age = Math.max(0, Math.floor((now - row.date) / DAY));
           epBuckets[bucketOfAge(age)] += left;
-          epTotal += left;
+          owed += left;
         }
       });
+      if (owed > 0.01) epTotal += owed;
+      else if (rp > 0.01) epPayable += rp;
     });
 
     // Suppliers payable aging (AP)
@@ -430,7 +470,7 @@
 
     return {
       ar: arBuckets, arTotal: r2(arTotal),
-      ep: epBuckets, epTotal: r2(epTotal),
+      ep: epBuckets, epTotal: r2(epTotal), epPayable: r2(epPayable), epPending: r2(epPend),
       ap: apBuckets, apTotal: r2(apTotal),
       custScores: custScores,
       dso: dso, dpo: dpo, cashGap: gap

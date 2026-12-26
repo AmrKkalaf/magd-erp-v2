@@ -400,5 +400,60 @@ test('v2.4.0 security #4, Cart, Payment, CA e-pay, and interactive Dashboard che
   assert.ok(!html.includes('toLocaleDateString(\'ar-EG\')'), 'remaining ar-EG numeric dates found');
 });
 
+test('v2.4.1 fixes: POS grid overflow, injectSaleCustBar, CFO/Cash live balances, AR/EP aging, pm options 3 & 4', () => {
+  // 1. POS grid minmax(0) & min-width: 0 & mobile cart on top
+  assert.ok(html.includes('grid-template-columns:minmax(0,1fr)'), 'POS grid must use minmax(0,1fr)');
+  assert.ok(html.includes('grid-template-columns:minmax(0,1.25fr) minmax(0,.85fr)'), 'POS desktop grid must use minmax(0,...)');
+  assert.ok(html.includes('.pos-grid-layout>*{min-width:0;max-width:100%}'), 'POS grid children must set min-width:0');
+  assert.ok(html.includes('.pos-cart-col{order:-1}'), 'mobile cart should stack on top');
+  assert.ok(html.includes("const targetCard=cartCard||prodCard;"), 'injectSaleCustBar must not target product cards');
+
+  // 2. Payment options 3 & 4 double-entry accounting
+  assert.ok(html.includes('const _ptWalAmt='), '_ptWalAmt helper missing');
+  assert.ok(html.includes('pendCashOut:pend?1:0'), 'pendCashOut flag missing in S.pt.push');
+  assert.ok(html.includes('data-ytrdone='), 'option 3 settlement button missing');
+  assert.ok(html.includes('id="ypmHint"'), 'live pm accounting hint missing');
+
+  // Verify _ptWalAmt math
+  const wctx = { sgn: (x) => (x.type === 'wd' || x.type === 'trin') ? 1 : -1 };
+  const pmFn = html.match(/const _ptWalAmt=[^;]+;/);
+  assert.ok(pmFn, '_ptWalAmt declaration not found');
+  const fn = vm.runInNewContext(pmFn[0] + '\n_ptWalAmt;', wctx);
+  assert.equal(fn({ type: 'wd', amt: 1000, transfer: 1, credit: false }), 1000);
+  assert.equal(fn({ type: 'dep', amt: 1000, transfer: 1, credit: false }), 1000);
+  assert.equal(fn({ type: 'wd', amt: 1000, pend: 1, pendCashOut: 1 }), 0);
+  assert.equal(fn({ type: 'wd', amt: 1000, pend: 0, pendCashOut: 1 }), 1000);
+
+  // 3. CFO & Cash call live walf and cashBal (not undefined local wal)
+  const cfoCode = fs.readFileSync(path.join(root, 'magd-cfo.js'), 'utf8');
+  const cashCode = fs.readFileSync(path.join(root, 'magd-cash.js'), 'utf8');
+  assert.ok(cfoCode.includes('walf') && cfoCode.includes('cashBal') && !cfoCode.includes("typeof wal === 'function'"), 'magd-cfo.js must use walf & cashBal');
+  assert.ok(cashCode.includes('walf') && cashCode.includes('cashBal') && !cashCode.includes("typeof wal === 'function'"), 'magd-cash.js must use walf & cashBal');
+
+  // 4. calcArApAging includes credit sales in AR and handles ep transfer / pendCashOut / epm accurately
+  const actx = { window: {}, console, Date, Math, Object, Array, Number, String, isFinite };
+  actx.window = actx;
+  vm.runInNewContext(fs.readFileSync(path.join(root, 'magd-analytics.js'), 'utf8'), actx);
+  const now = Date.now();
+  const ag = actx.mdxAnalytics.calcArApAging({
+    customers: [{ id: 'c1', name: 'Ali' }],
+    sales: [{ id: 's1', cid: 'c1', credit: true, qty: 2, price: 300, date: now - 5 * 86400000 }],
+    dbt: [{ id: 'd1', cid: 'c1', amt: 400, date: now - 10 * 86400000 }],
+    pay: [{ id: 'p1', cid: 'c1', amt: 100, date: now - 2 * 86400000 }],
+    ep: [{ id: 'e1', name: 'A' }, { id: 'e2', name: 'B' }, { id: 'e3', name: 'C' }],
+    epd: [{ id: 'ed1', pid: 'e1', amt: 500, date: now - 5 * 86400000 }],
+    epp: [],
+    epm: [],
+    pt: [
+      { id: 't1', pid: 'e2', amt: 1000, fee: 0, transfer: 1, credit: false, date: now },
+      { id: 't2', pid: 'e3', amt: 700, fee: 10, pend: 1, pendCashOut: 1, credit: false, date: now }
+    ],
+    sl: []
+  }, now);
+  assert.equal(ag.arTotal, 900); // 400 dbt + 600 credit sale - 100 pay
+  assert.equal(ag.epTotal, 1200); // e1: 500 + e3: 700
+  assert.equal(ag.epPayable, 1000); // e2: 1000 owed to customer
+});
+
 console.log(`\nSummary: ${passed} passed, ${failed} failed`);
 if (failed > 0) process.exit(1);

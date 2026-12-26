@@ -1,5 +1,5 @@
 /* ============================================================
-   Magd ERP v2.3.0 — magd-cfo.js
+   Magd ERP v2.4.1 — magd-cfo.js
    🏛️ المكتب المالي للمالك:
    1) دفتر مسحوبات المالك وضخ رأس المال (منفصل تماماً عن المصروفات والربح)
    2) الميزانية العمومية المبسّطة (الأصول / الالتزامات / صافي حقوق الملكية)
@@ -51,35 +51,45 @@
       invSell += st * n(p.price);
     });
 
-    var wallets = 0;
-    if (Array.isArray(data.wallets) && data.wallets.length) {
-      wallets = sum(data.wallets, function (w) { return n(w && (w.bal != null ? w.bal : w.balance)); });
-    }
+    var wallets = 0, usedLiveWal = false;
     try {
-      if (typeof wal === 'function' && typeof PV !== 'undefined' && Array.isArray(PV)) {
-        var w2 = sum(PV, function (v) { return n(wal(v)); });
-        if (w2 > 0) wallets = w2;
+      var _wf = (typeof walf === 'function') ? walf : ((typeof window !== 'undefined' && typeof window.walf === 'function') ? window.walf : null);
+      var _pv = (typeof PV !== 'undefined' && Array.isArray(PV)) ? PV : ((typeof window !== 'undefined' && Array.isArray(window.PV)) ? window.PV : null);
+      if (_wf && _pv && _pv.length) {
+        wallets = sum(_pv, function (v) { return n(_wf(v)); });
+        usedLiveWal = true;
       }
     } catch (e) {}
+    if (!usedLiveWal && Array.isArray(data.wallets) && data.wallets.length) {
+      wallets = sum(data.wallets, function (w) { return n(w && (w.bal != null ? w.bal : w.balance)); });
+    }
 
-    var drawer = 0;
-    (data.cdr || []).forEach(function (x) {
-      if (!x) return;
-      drawer += (x.type === 'in' ? n(x.amt) : (x.type === 'out' ? -n(x.amt) : 0));
-    });
-    drawer = Math.max(0, drawer);
+    var drawer = 0, usedLiveCash = false;
+    try {
+      var _cb = (typeof cashBal === 'function') ? cashBal : ((typeof window !== 'undefined' && typeof window.cashBal === 'function') ? window.cashBal : null);
+      if (_cb) { drawer = n(_cb()); usedLiveCash = true; }
+    } catch (e) {}
+    if (!usedLiveCash) {
+      (data.cdr || []).forEach(function (x) {
+        if (!x) return;
+        drawer += (x.type === 'in' ? n(x.amt) : (x.type === 'out' ? -n(x.amt) : 0));
+      });
+      drawer = Math.max(0, drawer);
+    }
 
     var aging = (typeof window !== 'undefined' && window.mdxAnalytics)
       ? window.mdxAnalytics.calcArApAging(data)
-      : { arTotal: 0, epTotal: 0, apTotal: 0 };
+      : { arTotal: 0, epTotal: 0, epPayable: 0, epPending: 0, apTotal: 0 };
     var ar = n(aging.arTotal);
     var epReceivable = n(aging.epTotal);
+    var epPayable = n(aging.epPayable);
+    var epPending = n(aging.epPending);
     var ap = n(aging.apTotal);
 
     var totalAssets = drawer + wallets + invCost + ar + epReceivable;
-    var totalLiab = ap;
+    var totalLiab = ap + epPayable;
     var equity = totalAssets - totalLiab;
-    var workingCap = (drawer + wallets + ar + epReceivable + invCost) - ap;
+    var workingCap = totalAssets - totalLiab;
 
     // Owner drawings vs capital injections (never touches net profit!)
     var otx = Array.isArray(data.ownerTx) ? data.ownerTx : [];
@@ -89,7 +99,7 @@
     // Zakat calculation (2.5% when base >= 85g gold)
     var nisab = Math.max(0, n(cfg.goldPrice)) * 85;
     var invZakat = cfg.zakatMode === 'sell' ? invSell : invCost;
-    var zakatBase = Math.max(0, drawer + wallets + invZakat + ar + epReceivable - ap);
+    var zakatBase = Math.max(0, drawer + wallets + invZakat + ar + epReceivable - ap - epPayable);
     var zakatDue = (nisab > 0 && zakatBase >= nisab) ? r2(zakatBase * 0.025) : 0;
 
     // Capital allocation & annualized ROCE (last 30 days)
@@ -101,7 +111,7 @@
 
     return {
       drawer: r2(drawer), wallets: r2(wallets), invCost: r2(invCost), invSell: r2(invSell),
-      ar: r2(ar), epReceivable: r2(epReceivable), ap: r2(ap),
+      ar: r2(ar), epReceivable: r2(epReceivable), epPayable: r2(epPayable), epPending: r2(epPending), ap: r2(ap),
       totalAssets: r2(totalAssets), totalLiab: r2(totalLiab), equity: r2(equity), workingCap: r2(workingCap),
       draws: r2(draws), capitalIn: r2(capitalIn),
       nisab: r2(nisab), zakatBase: r2(zakatBase), zakatDue: zakatDue,
@@ -154,7 +164,7 @@
     h += '<div class="card"><b>📊 الميزانية العمومية المبسّطة (الآن)</b>' +
       '<div class="grid" style="margin-top:8px">' +
       '<div class="stat"><small>إجمالي الأصول</small><b class="ok">' + money(B.totalAssets) + '</b></div>' +
-      '<div class="stat"><small>إجمالي الالتزامات (موردين)</small><b class="warn">' + money(B.totalLiab) + '</b></div>' +
+      '<div class="stat"><small>إجمالي الالتزامات (موردين + دفع)</small><b class="warn">' + money(B.totalLiab) + '</b></div>' +
       '<div class="stat"><small>صافي حقوق الملكية (الثروة)</small><b style="color:var(--pri)">' + money(B.equity) + '</b></div>' +
       '<div class="stat"><small>رأس المال العامل</small><b>' + money(B.workingCap) + '</b></div>' +
       '</div>' +
@@ -163,8 +173,10 @@
       '<tr><td>أرصدة المحافظ الإلكترونية</td><td style="text-align:left"><b>' + money(B.wallets) + '</b></td></tr>' +
       '<tr><td>المخزون بالتكلفة (سعر البيع: ' + money(B.invSell) + ')</td><td style="text-align:left"><b>' + money(B.invCost) + '</b></td></tr>' +
       '<tr><td>مستحقات عملاء البضاعة (AR)</td><td style="text-align:left"><b>' + money(B.ar) + '</b></td></tr>' +
-      '<tr><td>مدينو الدفع الإلكتروني</td><td style="text-align:left"><b>' + money(B.epReceivable) + '</b></td></tr>' +
+      '<tr><td>مدينو الدفع الإلكتروني (لنا)</td><td style="text-align:left"><b>' + money(B.epReceivable) + '</b></td></tr>' +
+      (B.epPayable > 0 ? '<tr><td>(−) مستحق لعملاء الدفع (علينا)</td><td style="text-align:left" class="bad"><b>−' + money(B.epPayable) + '</b></td></tr>' : '') +
       '<tr><td>(−) مستحقات الموردين (AP)</td><td style="text-align:left" class="bad"><b>−' + money(B.ap) + '</b></td></tr>' +
+      (B.epPending > 0 ? '<tr><td class="mut">⏳ عمليات دفع معلّقة (خارج الميزانية لحين التأكيد)</td><td style="text-align:left" class="mut">' + money(B.epPending) + '</td></tr>' : '') +
       '</tbody></table></div></div>';
 
     // 2) Capital Allocation & ROCE

@@ -54,19 +54,28 @@
   }
 
   function cashOnHand() {
-    var walBal = 0;
+    var walBal = 0, usedLiveWal = false;
     try {
-      if (Array.isArray(S.wallets) && S.wallets.length) {
-        walBal = sum(S.wallets, function (w) { return n(w && (w.bal != null ? w.bal : w.balance)); });
-      }
-      if (typeof wal === 'function' && typeof PV !== 'undefined' && Array.isArray(PV)) {
-        var w2 = sum(PV, function (v) { return n(wal(v)); });
-        if (w2 > 0) walBal = w2;
+      var _wf = (typeof walf === 'function') ? walf : ((typeof window !== 'undefined' && typeof window.walf === 'function') ? window.walf : null);
+      var _pv = (typeof PV !== 'undefined' && Array.isArray(PV)) ? PV : ((typeof window !== 'undefined' && Array.isArray(window.PV)) ? window.PV : null);
+      if (_wf && _pv && _pv.length) {
+        walBal = sum(_pv, function (v) { return n(_wf(v)); });
+        usedLiveWal = true;
       }
     } catch (e) {}
-    var cdr = 0;
-    (S.cdr || []).forEach(function (x) { if (x) cdr += (x.type === 'in' ? n(x.amt) : (x.type === 'out' ? -n(x.amt) : 0)); });
-    return { wallets: r2(walBal), drawer: r2(cdr), total: r2(walBal + Math.max(0, cdr)) };
+    if (!usedLiveWal && Array.isArray(S.wallets) && S.wallets.length) {
+      walBal = sum(S.wallets, function (w) { return n(w && (w.bal != null ? w.bal : w.balance)); });
+    }
+    var cdr = 0, usedLiveCash = false;
+    try {
+      var _cb = (typeof cashBal === 'function') ? cashBal : ((typeof window !== 'undefined' && typeof window.cashBal === 'function') ? window.cashBal : null);
+      if (_cb) { cdr = n(_cb()); usedLiveCash = true; }
+    } catch (e) {}
+    if (!usedLiveCash) {
+      (S.cdr || []).forEach(function (x) { if (x) cdr += (x.type === 'in' ? n(x.amt) : (x.type === 'out' ? -n(x.amt) : 0)); });
+      cdr = Math.max(0, cdr);
+    }
+    return { wallets: r2(walBal), drawer: r2(cdr), total: r2(walBal + cdr) };
   }
 
   function weeks(count) {
