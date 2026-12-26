@@ -493,11 +493,11 @@ test('v2.5.0 CFO e-pay analytics: 7 restored sections, 12-month trend, walf fix,
   // 12-month loop
   assert.ok(epCode.includes('for (var mi = 11; mi >= 0; mi--)'), '12-month loop missing');
 
-  // Version parity across files (bumped to v3.1.1)
-  assert.ok(html.includes('<title>Magd ERP v3.1.1</title>'), 'index.html title must be v3.1.1');
-  assert.ok(sw.includes("const CACHE = 'magd-erp-v3110';"), 'sw.js CACHE must be magd-erp-v3110');
-  assert.ok(fs.readFileSync(path.join(root, 'manifest.webmanifest'), 'utf8').includes('v3.1.1'), 'manifest must be v3.1.1');
-  assert.ok(fs.readFileSync(path.join(root, 'magd-hooks.js'), 'utf8').includes("version: '3.1.1'"), 'magd-hooks version must be 3.0.0');
+  // Version parity across files (bumped to v3.1.2)
+  assert.ok(html.includes('<title>Magd ERP v3.1.2</title>'), 'index.html title must be v3.1.2');
+  assert.ok(sw.includes("const CACHE = 'magd-erp-v3120';"), 'sw.js CACHE must be magd-erp-v3120');
+  assert.ok(fs.readFileSync(path.join(root, 'manifest.webmanifest'), 'utf8').includes('v3.1.2'), 'manifest must be v3.1.2');
+  assert.ok(fs.readFileSync(path.join(root, 'magd-hooks.js'), 'utf8').includes("version: '3.1.2'"), 'magd-hooks version must be 3.0.0');
 
   // Unit test mdxEpay.analyze() math
   const now = Date.now(), DAY = 86400000;
@@ -560,7 +560,7 @@ test('v2.5.0 CFO e-pay analytics: 7 restored sections, 12-month trend, walf fix,
 test('v2.9.0 Executive BI Visual Studio (magd-bi.js): records, equilibrium, X-Ray, RFM Lite, radial gauge, glow orbs, halo labels, responsive polish', () => {
   const biCode = fs.readFileSync(path.join(root, 'magd-bi.js'), 'utf8');
   assert.ok(sw.includes("'./magd-bi.js'"), 'magd-bi.js missing from sw.js CORE');
-  assert.ok(html.includes('src="./magd-bi.js?v=3110"'), 'magd-bi.js script tag missing from index.html');
+  assert.ok(html.includes('src="./magd-bi.js?v=3120"'), 'magd-bi.js script tag missing from index.html');
   assert.ok(html.includes('id="hdrThemeBtn"') && html.includes('id="hdrBiBtn"'), 'global header theme & BI shortcut buttons missing');
   assert.ok(!biCode.includes('document.write('), 'document.write forbidden in magd-bi.js');
   assert.ok(biCode.includes("sandbox', 'allow-same-origin allow-modals"), 'PDF print iframe must be sandboxed');
@@ -659,15 +659,15 @@ test('v2.9.0 Executive BI Visual Studio (magd-bi.js): records, equilibrium, X-Ra
   for (const pg of ['exec', 'epay360', 'compare']) {
     bctx.window.mdxBi.setState({ page: pg });
     const out = bctx.toolBody('bi');
-    assert.ok(out.includes('id="biRoot"') && out.includes('v3.1.1') && out.includes('id="biTicker"') && out.includes('bi-dot') && !out.includes('خطأ في بوابة المدير'), `BI page ${pg} render failed`);
+    assert.ok(out.includes('id="biRoot"') && out.includes('v3.1.2') && out.includes('id="biTicker"') && out.includes('bi-dot') && !out.includes('خطأ في بوابة المدير'), `BI page ${pg} render failed`);
     if (pg === 'exec') assert.ok(out.includes('bi-kpi-glow') && out.includes('<svg direction="ltr" width="92"'), 'exec page missing KPI glow orb or radial Break-Even gauge SVG');
   }
 });
 
-test('v3.1.1 Customer Power BI Studio (magd-cust-bi.js): unified 360, sales & e-pay deep dives, churn, aging, companies, privacy, exports', () => {
+test('v3.1.2 Customer Power BI Studio (magd-cust-bi.js): unified 360, sales & e-pay deep dives, churn, aging, companies, privacy, exports', () => {
   const cbiCode = fs.readFileSync(path.join(root, 'magd-cust-bi.js'), 'utf8');
   assert.ok(sw.includes("'./magd-cust-bi.js'"), 'magd-cust-bi.js missing from sw.js CORE');
-  assert.ok(html.includes('src="./magd-cust-bi.js?v=3110"'), 'magd-cust-bi.js script tag missing from index.html');
+  assert.ok(html.includes('src="./magd-cust-bi.js?v=3120"'), 'magd-cust-bi.js script tag missing from index.html');
   assert.ok(html.includes('id="hdrCbiBtn"'), '#hdrCbiBtn header shortcut missing from index.html');
   assert.ok(!cbiCode.includes('document.write('), 'document.write forbidden in magd-cust-bi.js');
   assert.ok(cbiCode.includes("sandbox', 'allow-same-origin allow-modals"), 'PDF print iframe must be sandboxed');
@@ -744,12 +744,12 @@ test('v3.1.1 Customer Power BI Studio (magd-cust-bi.js): unified 360, sales & e-
   for (const pg of ['overview', 'sales', 'epay', 'risk']) {
     ctx.window.mdxCustBi.setState({ page: pg });
     const out = ctx.toolBody('cbi');
-    assert.ok(out.includes('id="cbiRoot"') && out.includes('v3.1.1') && out.includes('id="cbiTicker"') && out.includes('cbi-dot') && !out.includes('خطأ في ذكاء العملاء'), `CBI page ${pg} render failed`);
+    assert.ok(out.includes('id="cbiRoot"') && out.includes('v3.1.2') && out.includes('id="cbiTicker"') && out.includes('cbi-dot') && !out.includes('خطأ في ذكاء العملاء'), `CBI page ${pg} render failed`);
   }
 });
 
 
-test('v3.1.1 pre-handover polish regressions: barcode input, wlim ld/lm, cloud sync keys, log/TL fallbacks, XSS, CSV guard, vd-head dark mode, ROCE share', () => {
+test('v3.1.2 pre-handover polish regressions: barcode input, wlim ld/lm, cloud sync keys, log/TL fallbacks, XSS, CSV guard, vd-head dark mode, ROCE share', () => {
   assert.ok(html.includes("!$('scanCam')&&!$('scanb')"), 'duplicate #scanb must not crush #pq');
   assert.ok(html.includes('l.a||l.x||l.msg||l.note'), 'logCard/opsList fallback missing');
   assert.ok(html.includes("esc(_cObj.name||nm)"), 'saleCustBar nm must be escaped');
@@ -766,7 +766,7 @@ test('v3.1.1 pre-handover polish regressions: barcode input, wlim ld/lm, cloud s
 });
 
 
-test('v3.1.1 UX & analytics: cart toggle, 1st-letter pickers, customer area, Best/Worst e-pay leaderboards, split IN/OUT wallet limits', () => {
+test('v3.1.2 UX & analytics: cart toggle, 1st-letter pickers, customer area, Best/Worst e-pay leaderboards, split IN/OUT wallet limits', () => {
   assert.ok(html.includes('id="posCartToggle"') && html.includes('magd_pos_cart_vis'), 'POS cart show/hide toggle missing');
   assert.ok(html.includes('id="pqDrop"') && html.includes('id="saleCustQ"') && html.includes('id="saleCustDrop"'), '1st-letter product/customer dropdowns missing');
   assert.ok(html.includes('name="area"') && html.includes('id="ce_a"') && html.includes('id="pcArea"'), 'customer area inputs missing');
@@ -804,9 +804,27 @@ test('v3.1.1 UX & analytics: cart toggle, 1st-letter pickers, customer area, Bes
   assert.equal(A.epLeaderboards.trf.best[0].name, 'سحب كبير');
   assert.equal(A.epLeaderboards.vol.best[0].name, 'سحب كبير');
   assert.equal(A.epLeaderboards.vol.worst[0].name, 'سحب صغير');
-  // v3.1.1: compact wallet cards stay clean (name + balance only); split IN/OUT lives in reports
+  // v3.1.2: compact wallet cards stay clean (name + balance only); split IN/OUT lives in reports
   assert.ok(!html.includes("meter('📥 استلام يومي'"), 'compact wallet cards must not show split progress meters');
   assert.ok(fs.readFileSync(path.join(root, 'magd-epay.js'), 'utf8').includes('📥 استلام اليوم'), 'CFO e-pay report must show split IN/OUT columns');
+  // v3.1.2: wallet columns selector (2/3/4/6) + daily 60k / monthly 200k equation guards
+  assert.ok(html.includes('magd_wal_cols') && html.includes('data-wcols=') && html.includes('id="walGrid"'), 'wallet grid column selector missing');
+  assert.ok(html.includes('repeat(${_wCols},minmax(0,1fr))'), 'wallet grid must use _wCols column count');
+  assert.ok(html.includes('Math.min(ld-ud-a,remM)') && html.includes(" (من '+fmt(ld)+') "), '#yf live notice must cap daily remaining by monthly and show exact caps');
+  assert.ok(html.includes('+o.inD||+o.ld||+wl.maxIn||0') && html.includes('if(inM>0&&inD>inM)'), 'L0 must prioritize o.inD/o.ld and auto-swap if daily > monthly');
+  assert.ok(html.includes("const wlim=v=>{if(typeof L0==='function')"), 'wlim must normalize through L0');
+  assert.ok(fs.readFileSync(path.join(root, 'magd-epay.js'), 'utf8').includes('if (inLimM > 0 && inLimD > inLimM)'), 'magd-epay.js must auto-swap if daily > monthly');
+  assert.ok(fs.readFileSync(path.join(root, 'magd-bi.js'), 'utf8').includes('if (inLimM > 0 && inLim > inLimM)'), 'magd-bi.js must auto-swap if daily > monthly');
+  // Unit-check L0 equation when stale S.wlimits has 200000 or swapped inD/inM
+  const l0Match = html.match(/^const L0=(v=>\{.*\});$/m);
+  assert.ok(l0Match, 'L0 definition not found');
+  const testFn = (wlimObj, wlimitsObj) => vm.runInNewContext('const S=' + JSON.stringify({ wlim: wlimObj, wlimits: wlimitsObj }) + '; const L0=' + l0Match[1] + '; L0("فوري");');
+  const r1 = testFn({ 'فوري': { inD: 60000, inM: 200000, outD: 60000, outM: 200000 } }, { 'فوري': { maxIn: 200000, maxOut: 200000 } });
+  assert.equal(r1.inD, 60000, 'o.inD=60000 must override stale wlimits.maxIn=200000');
+  assert.equal(r1.inM, 200000, 'o.inM must remain 200000');
+  const r2 = testFn({ 'فوري': { inD: 200000, inM: 60000, outD: 200000, outM: 60000 } }, {});
+  assert.equal(r2.inD, 60000, 'swapped inD=200000/inM=60000 must auto-swap daily to 60000');
+  assert.equal(r2.inM, 200000, 'swapped inD=200000/inM=60000 must auto-swap monthly to 200000');
 
 });
 

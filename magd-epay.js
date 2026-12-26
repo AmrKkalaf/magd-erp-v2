@@ -484,8 +484,14 @@
           Object.keys(S.wlim).forEach(function (lk) { if (nProv(lk) === v) lim = S.wlim[lk] || lim; });
         }
       }
-      var inLimD = n(lim.inD || lim.d || lim.ld), outLimD = n(lim.outD || lim.d || lim.ld);
+      var wlx = (S.wlimits && (S.wlimits[v] || null)) || {};
+      if (!Object.keys(wlx).length && S.wlimits) {
+        Object.keys(S.wlimits).forEach(function (lk) { if (nProv(lk) === v) wlx = S.wlimits[lk] || wlx; });
+      }
+      var inLimD = n(lim.inD || lim.d || lim.ld || wlx.maxIn), outLimD = n(lim.outD || lim.d || lim.ld || wlx.maxOut);
       var inLimM = n(lim.inM || lim.m || lim.lm), outLimM = n(lim.outM || lim.m || lim.lm);
+      if (inLimM > 0 && inLimD > inLimM) { var _ti = inLimD; inLimD = inLimM; inLimM = _ti; }
+      if (outLimM > 0 && outLimD > outLimM) { var _to = outLimD; outLimD = outLimM; outLimM = _to; }
       var dLim = Math.max(inLimD, outLimD), mLim = Math.max(inLimM, outLimM);
       var isInOp = function (x) { var tk = nType(x.type || x.kind); return tk === 'wd' || tk === 'trin'; };
       var ptDay = (S.pt || []).filter(function (x) { return x && nProv(x.prov) === v && n(x.date) >= s0; });
