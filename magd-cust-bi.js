@@ -1,5 +1,5 @@
 /* ============================================================
-   Magd ERP v3.2.0 — magd-cust-bi.js
+   Magd ERP v3.3.0 — magd-cust-bi.js
    👥 مركز ذكاء العملاء — Customer Power BI Studio
    - أيقونة وداش بورد مستقل تماماً مخصّص 100% لعملاء البيع وعملاء الدفع الإلكتروني
    - لا يلمس magd-bi.js أو magd-epay.js أو بيانات المستخدم أو أي حسابات موجودة!
@@ -1254,7 +1254,7 @@
       '<div style="display:flex;align-items:center;gap:10px">' +
       (logo ? '<img src="' + logo + '" alt="logo" style="width:38px;height:38px;border-radius:10px;object-fit:cover;border:1.5px solid rgba(255,255,255,.45)">' : '') +
       '<div><div style="font-size:18px;font-weight:900;line-height:1.2;display:flex;align-items:center;gap:7px"><span style="display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:9px;background:rgba(255,255,255,.22);border:1px solid rgba(255,255,255,.35);font-size:16px">👥</span><span>مركز ذكاء العملاء — Customer BI</span></div>' +
-      '<div style="font-size:10.5px;opacity:.92;margin-top:1px">' + esc2(S.shop || 'Magd ERP') + ' · ' + esc2(A.R.label) + ' · v3.2.0 · ' + esc2(nowStr()) + '</div></div></div>' +
+      '<div style="font-size:10.5px;opacity:.92;margin-top:1px">' + esc2(S.shop || 'Magd ERP') + ' · ' + esc2(A.R.label) + ' · v3.3.0 · ' + esc2(nowStr()) + '</div></div></div>' +
       '<div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center">' +
       [['overview', '🌐 موحّد 360°'], ['sales', '🛒 البيع'], ['epay', '💳 الدفع'], ['risk', '⚠️ المخاطر' + ((A.churnShop.length + A.churnEp.length) ? ' (' + (A.churnShop.length + A.churnEp.length) + ')' : '')]].map(function (pg) {
         return '<button class="cbi-btn-w ' + (STATE.page === pg[0] ? 'on' : '') + '" data-cbipage="' + pg[0] + '">' + pg[1] + '</button>';
@@ -1514,7 +1514,7 @@
   function buildSnapshotPayload(A) {
     var P = activePalette();
     return {
-      title: 'تقرير ذكاء العملاء BI — ' + (S.shop || 'Magd ERP'), version: 'v3.2.0', generatedAt: nowStr(), rangeLabel: A.R.label,
+      title: 'تقرير ذكاء العملاء BI — ' + (S.shop || 'Magd ERP'), version: 'v3.3.0', generatedAt: nowStr(), rangeLabel: A.R.label,
       dark: P.dk, accent: P.pri, accent2: P.pri2, privacy: { phones: STATE.maskPhones, cost: STATE.maskCost, names: STATE.maskNames },
       story: A.story, healthScore: A.healthScore,
       kpis: { active: A.activeCusts.length, total: A.filtered.length, gold: A.segCounts.gold, ltv: A.totLtv, retRate: A.retRate, totDebt: A.totDebt, overdue30: A.overdue30Amt, totSRev: A.totSRev, totEVol: A.totEVol, totEProf: A.totEProf },
