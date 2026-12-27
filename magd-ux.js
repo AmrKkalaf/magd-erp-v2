@@ -562,6 +562,9 @@
     var view = document.getElementById('view');
     if (!view || document.getElementById('uxDailyBrief')) return;
     var d = computeDailyBrief();
+    var K_BRIEF = 'magd_ux_brief_open';
+    var isOpen = lsGet(K_BRIEF, '0') === '1';
+    var alertN = d.lowStock + d.pendEp + d.overdue;
     var bar = document.createElement('div');
     bar.id = 'uxDailyBrief';
     var pills = '';
@@ -572,8 +575,23 @@
       pills += '<button type="button" class="ux-chip ' + (d.minWal.pct >= 80 ? 'bad' : d.minWal.pct >= 50 ? 'warn' : '') + '" data-dbgo="pay">👛 أقل حد متبقي (' + esc(d.minWal.prov) + '): <b>' + fmtMoney(d.minWal.rem) + '</b></button>';
     }
     pills += '<button type="button" class="ux-chip" id="uxBriefEod">📸 ملخص اليوم</button>';
-    bar.innerHTML = '<div class="ux-db-title">☀️ مهام اليوم</div><div class="ux-db-pills">' + pills + '</div>';
+    var badge = alertN > 0 ? ' <span style="background:#f59e0b;color:#0f172a;border-radius:999px;padding:1px 7px;font-size:11px;font-weight:800">' + alertN + '</span>' : ' <span style="background:#10b981;color:#fff;border-radius:999px;padding:1px 7px;font-size:11px;font-weight:800">✓</span>';
+    if (!isOpen) {
+      bar.style.cssText = 'background:transparent;border:0;padding:0;margin:0 0 8px;display:flex;align-items:center;gap:6px';
+    }
+    bar.innerHTML = '<button type="button" class="btn g sm" id="uxBriefTgl" aria-expanded="' + (isOpen ? 'true' : 'false') + '" style="display:inline-flex;align-items:center;gap:6px;min-height:34px">☀️ <b>مهام اليوم</b>' + badge + ' <span>' + (isOpen ? '▴ إخفاء' : '▾') + '</span></button>' +
+      '<div class="ux-db-pills" id="uxBriefPills" style="display:' + (isOpen ? 'flex' : 'none') + '">' + pills + '</div>';
     view.insertAdjacentElement('afterbegin', bar);
+    var tgl = bar.querySelector('#uxBriefTgl');
+    var pBox = bar.querySelector('#uxBriefPills');
+    if (tgl) tgl.onclick = function () {
+      var openNow = lsGet(K_BRIEF, '0') !== '1';
+      lsSet(K_BRIEF, openNow ? '1' : '0');
+      bar.style.cssText = openNow ? '' : 'background:transparent;border:0;padding:0;margin:0 0 8px;display:flex;align-items:center;gap:6px';
+      if (pBox) pBox.style.display = openNow ? 'flex' : 'none';
+      tgl.setAttribute('aria-expanded', openNow ? 'true' : 'false');
+      tgl.innerHTML = '☀️ <b>مهام اليوم</b>' + badge + ' <span>' + (openNow ? '▴ إخفاء' : '▾') + '</span>';
+    };
     bar.querySelectorAll('[data-dbgo]').forEach(function (b) {
       b.onclick = function () { if (typeof go === 'function') go(b.dataset.dbgo); };
     });
