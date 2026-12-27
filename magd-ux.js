@@ -132,23 +132,29 @@
       /* Inline Backup Strip (NEVER covers buttons or forms) */
       '#bkb.ux-inline-bk{position:static!important;margin:0 0 10px!important;box-shadow:none!important;background:var(--card)!important;color:var(--tx)!important;border:1px solid #f59e0b!important;border-inline-start:4px solid #f59e0b!important}',
       '#bkb.ux-inline-bk #bklater{color:var(--tx)!important;background:transparent!important;border-color:var(--bd)!important}',
-      /* #yf wide, compact layout (just like original, never tall) */
-      '#yf{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(122px,1fr))!important;gap:7px 8px!important;align-items:end}',
-      '#yf > .full,#yf > #lmn,#yf > #ypmHint,#yf > #ycr,#yf > #ypv,#yf > #uxYfPreview{grid-column:1 / -1!important}',
-      '#yf label:has(select[name="pm"]){grid-column:span 2!important}',
+      /* #yf clean, symmetrical, original-style layout (zero orphan cells, zero duplication) */
+      '#yf{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:8px 10px!important;align-items:end}',
+      '#yf > .full,#yf > #lmn,#yf > #ypmHint,#yf > #ycr,#yf > #uxYfPreview{grid-column:1 / -1!important}',
+      '#yf label:has(input[name="ref"]){grid-column:span 2!important}',
+      '#yf label:has(select[name="pm"]){grid-column:1 / -1!important}',
       '#yf label{min-width:0!important;margin:0!important;font-size:11.5px}',
       '#yf label select,#yf label input:not([type="checkbox"]){width:100%!important;min-width:0!important;min-height:36px!important;padding:5px 8px!important}',
       '#yf label input[type="checkbox"]{width:18px!important;height:18px!important;min-height:18px!important;min-width:18px!important;flex:0 0 auto!important;accent-color:var(--pri);cursor:pointer}',
-      '#yf label:has(input[type="checkbox"]){grid-column:1 / -1!important;display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;gap:8px!important;cursor:pointer}',
-      '#ypmHint{display:block!important;text-align:right;line-height:1.5!important;padding:6px 9px!important;font-size:11.5px!important}',
-      '#ypv{padding:6px 9px!important;font-size:12.5px!important}',
+      '#yf label:has(input[type="checkbox"]){order:20;grid-column:span 2!important;display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;gap:7px!important;cursor:pointer;min-height:36px}',
+      '#yf > #ypv{display:none!important}',
+      '#yf > #opsLossWarn{order:18;grid-column:1 / -1!important}',
+      '#yf > #uxYfPreview{order:19}',
+      '#yf > .full:has(button:not([type="button"])){order:21;grid-column:span 2!important;display:flex!important;justify-content:flex-end!important;align-items:center!important;margin:0!important}',
+      '#yf > .full:has(button:not([type="button"])) button{min-width:120px}',
+      '#ypmHint{display:block!important;text-align:right;line-height:1.45!important;padding:5px 9px!important;font-size:11.5px!important}',
+      '#lmn{font-size:11.5px!important;line-height:1.45!important}',
       '.ux-pre-btn{border:1px solid var(--bd);background:var(--surf-2,rgba(148,163,184,.08));color:var(--tx);border-radius:999px;padding:4px 10px;font-size:11.5px;font-weight:700;cursor:pointer;min-height:30px;transition:all .12s}',
       '.ux-pre-btn:hover{border-color:var(--pri);color:var(--pri)}',
-      /* Live "Before You Save" Impact Preview — slim 1-row bar */
-      '#uxYfPreview{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;padding:5px;border-radius:10px;border:1px solid var(--bd);background:var(--surf-2,rgba(148,163,184,.08))}',
-      '.ux-pv-box{padding:4px 5px;border-radius:7px;background:var(--card);border:1px solid var(--bd);text-align:center}',
-      '.ux-pv-box small{display:block;font-size:10px;color:var(--mut);margin-bottom:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
-      '.ux-pv-box b{display:block;font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap}',
+      /* Live "Before You Save" Impact Preview — slim 1-row bar with crisp short labels */
+      '#uxYfPreview{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:5px 6px;border-radius:10px;border:1px solid var(--bd);background:var(--surf-2,rgba(148,163,184,.08))}',
+      '.ux-pv-box{padding:4px 6px;border-radius:7px;background:var(--card);border:1px solid var(--bd);text-align:center}',
+      '.ux-pv-box small{display:block;font-size:10.5px;color:var(--mut);margin-bottom:1px;white-space:nowrap}',
+      '.ux-pv-box b{display:block;font-size:12.5px;font-variant-numeric:tabular-nums;white-space:nowrap}',
       '.ux-pv-box.pos b{color:#10b981}.ux-pv-box.neg b{color:#ef4444}.ux-pv-box.zero b{color:var(--mut)}',
       /* POS Smart Cart Empty State & Sticky Mobile Bar */
       '#uxCartEmpty{border:1.5px dashed var(--bd);border-radius:12px;padding:18px 14px;text-align:center;color:var(--mut);margin-top:8px;background:var(--card)}',
@@ -187,10 +193,13 @@
       '  #hb{flex-wrap:wrap!important}',
       '  .btn,.btn.sm,button.btn{min-height:38px}',
       '  #yf{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:6px 7px!important}',
-      '  #yf label:has(select[name="pm"]){grid-column:1 / -1!important}',
+      '  #yf label:has(input[name="ref"]),#yf label:has(select[name="pm"]){grid-column:1 / -1!important}',
+      '  #yf label:has(input[type="checkbox"]){grid-column:1 / 2!important;font-size:11px!important}',
+      '  #yf > .full:has(button:not([type="button"])){grid-column:2 / 3!important}',
+      '  #yf > .full:has(button:not([type="button"])) button{width:100%!important;min-width:0!important}',
       '  #uxYfPreview{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:4px!important;padding:4px!important}',
-      '  .ux-pv-box small{font-size:9px!important}',
-      '  .ux-pv-box b{font-size:10.5px!important}',
+      '  .ux-pv-box small{font-size:9.5px!important}',
+      '  .ux-pv-box b{font-size:11px!important}',
       '  .ux-ov{align-items:flex-end!important;padding:0!important}',
       '  .ux-md,.ov > .md,.ov > .card{border-radius:20px 20px 0 0!important;max-height:90vh!important;width:100%!important;margin:0!important;padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))!important}',
       '  .ux-md::before{content:"";display:block;width:40px;height:4px;border-radius:9px;background:var(--bd);margin:-6px auto 12px}',
@@ -695,10 +704,10 @@
         return '<div class="ux-pv-box ' + cls + '"><small>' + lbl + '</small><b>' + txt + '</b>' + (note ? '<small style="font-size:10px">' + note + '</small>' : '') + '</div>';
       };
       box.innerHTML =
-        cell('👛 أثر المحفظة', dWal, dWal === 0 ? 'بدون تغيير' : '') +
-        cell('💵 أثر الدرج', dCash, dCash === 0 ? 'بدون كاش' : '') +
-        cell('👤 حساب العميل', dCust, dCust > 0 ? 'عليه ليا' : dCust < 0 ? 'له عندي' : 'خالص') +
-        cell('💹 صافي الربح', net, amt > 0 ? ((net / amt) * 100).toFixed(1) + '%' : '');
+        cell('المحفظة', dWal, dWal === 0 ? '' : '') +
+        cell('الدرج', dCash, dCash === 0 ? '' : '') +
+        cell('العميل', dCust, dCust > 0 ? 'عليه ليا' : dCust < 0 ? 'له عندي' : '') +
+        cell('الربح', net, amt > 0 ? ((net / amt) * 100).toFixed(1) + '%' : '');
     }
 
     if (!yf.__uxBound) {
