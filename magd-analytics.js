@@ -849,7 +849,7 @@
           mb.pairs.map(function (p) {
             return '<tr><td><b>' + esc2(p.aName) + '</b> + ' + esc2(p.bName) + '</td><td>' + num(p.count) + ' مرة</td><td>' + pct(p.confidence) + '</td><td>' + money(p.rev) + '</td></tr>';
           }).join('') + '</tbody></table></div>'
-        : '<div class="mut" style="font-size:12px">سجّل فواتير فيها أكتر من صنف (أو حمّل البيانات التجريبية) لظهور أقوى الثنائيات.</div>') +
+        : '<div class="mut" style="font-size:12px">سجّل فواتير فيها أكتر من صنف لظهور أقوى الثنائيات.</div>') +
       (mb.bundles.length
         ? '<div style="margin-top:12px"><b>🎁 باقات مقترحة (مطلوب × راكد لتسييل الكاش)</b><div class="tw" style="margin-top:6px"><table><thead><tr><th>الباقة</th><th>سعر منفصل</th><th>سعر باقة (−10%)</th><th>كاش راكد يُحرَّر</th></tr></thead><tbody>' +
           mb.bundles.map(function (b) {

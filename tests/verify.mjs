@@ -495,7 +495,7 @@ test('v2.5.0 CFO e-pay analytics: 7 restored sections, 12-month trend, walf fix,
 
   // Version parity across files (bumped to v3.3.0)
   assert.ok(html.includes('<title>Magd ERP v3.3.0</title>'), 'index.html title must be v3.3.0');
-  assert.ok(sw.includes("const CACHE = 'magd-erp-v3301';"), 'sw.js CACHE must be magd-erp-v3301');
+  assert.ok(sw.includes("const CACHE = 'magd-erp-v3302';"), 'sw.js CACHE must be magd-erp-v3302');
   assert.ok(fs.readFileSync(path.join(root, 'manifest.webmanifest'), 'utf8').includes('v3.3.0'), 'manifest must be v3.3.0');
   assert.ok(fs.readFileSync(path.join(root, 'magd-hooks.js'), 'utf8').includes("version: '3.3.0'"), 'magd-hooks version must be 3.0.0');
 
@@ -833,6 +833,8 @@ test('v3.3.0 UI/UX Suite (all 5 pillars + P0 fixes): magd-ux.js, Ctrl+K, Focus M
   assert.ok(sw.includes("'./magd-ux.js'"), 'sw.js must pre-cache magd-ux.js');
   assert.ok(html.includes('src="./magd-ux.js?v=3301"'), 'index.html must load magd-ux.js?v=3301');
   assert.ok(ux.includes('uxBriefTgl') && ux.includes('magd_ux_brief_open'), 'Daily Brief must have collapsible toggle button');
+  const dmCode = fs.readFileSync(path.join(root, 'magd-demo.js'), 'utf8');
+  assert.ok(!dmCode.includes('id="mdxBannerDemo"') && !dmCode.includes('id="dmLoad"') && !dmCode.includes('أنت تتصفح بيانات تجريبية'), 'Load Demo Data banner and button must be completely hidden');
   ['openCmdPalette', 'toggleFocusMode', 'uxToast', 'uxConfirm', 'uxYfPreview', 'uxEpPresets', 'uxAmtChips', 'uxStickyCart', 'uxDailyBrief', 'uxOnboard', 'openWaModal', 'exportEodImage', 'IBM Plex Sans Arabic', 'tabular-nums', 'ux-wdot', 'ux-mob-cards', 'uxNetDot'].forEach(k => {
     assert.ok(ux.includes(k), 'magd-ux.js missing ' + k);
   });

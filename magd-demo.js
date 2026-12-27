@@ -256,16 +256,15 @@
     var demoOn = isDemo();
     var h = '';
 
-    // 1) Demo data card
-    h += '<div class="card" style="border-right:4px solid #0f766e">' +
-      '<b>🧪 وضع البيانات التجريبية</b>' +
-      '<div class="mut" style="font-size:12px;margin:4px 0 10px">' +
-      (demoOn ? 'السيستم حالياً يعرض <b>بيانات تجريبية</b>. بياناتك الأصلية محفوظة بأمان ويمكنك استرجاعها الآن.' : 'جرّب كل التقارير والرسومات ولوحة القيادة ببيانات محل واقعية (12 صنف · 48 فاتورة · 28 عملية دفع · شركتين). يتم حفظ نسخة من بياناتك الحالية تلقائياً قبل التحميل.') +
-      '</div>' +
-      '<div class="full" style="display:flex;gap:8px;flex-wrap:wrap">' +
-      (demoOn ? '<button class="btn" id="dmRestore">↩️ مسح التجريبي واسترجاع الأصلي</button>' : '<button class="btn" id="dmLoad">🚀 تحميل بيانات تجريبية</button>') +
-      (hasBackup() && !demoOn ? '<button class="btn g sm" id="dmRestore">استرجاع آخر نسخة قبل التجريبي</button>' : '') +
-      '</div></div>';
+    // 1) Demo restore card (ONLY if currently in demo mode — Load Demo button hidden permanently)
+    if (demoOn) {
+      h += '<div class="card" style="border-right:4px solid #f59e0b">' +
+        '<b>↩️ استرجاع البيانات الأصلية</b>' +
+        '<div class="mut" style="font-size:12px;margin:4px 0 10px">السيستم حالياً يعرض بيانات تجريبية. اضغط بالأسفل لمسحها واسترجاع بياناتك الأصلية.</div>' +
+        '<div class="full" style="display:flex;gap:8px;flex-wrap:wrap">' +
+        '<button class="btn" id="dmRestore">↩️ مسح التجريبي واسترجاع الأصلي</button>' +
+        '</div></div>';
+    }
 
     // 2) Quick shift close + WhatsApp summary
     if (sr) {
@@ -405,22 +404,12 @@
         var b = document.createElement('div');
         b.id = 'mdxDemoBanner';
         b.className = 'card';
-        b.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 14px;border-right:4px solid #f59e0b;margin-bottom:10px';
-        b.innerHTML = '<div style="font-size:12px"><b>🧪 أنت تتصفح بيانات تجريبية</b> — بياناتك الأصلية محفوظة بأمان.</div>' +
-          '<button class="btn sm g" id="mdxBannerExit">↩️ مسح والعودة للبيانات الأصلية</button>';
+        b.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 12px;border-right:4px solid #f59e0b;margin-bottom:10px';
+        b.innerHTML = '<div style="font-size:12px">بيانات تجريبية نشطة حالياً.</div>' +
+          '<button class="btn sm g" id="mdxBannerExit">↩️ العودة للبيانات الأصلية</button>';
         v.insertBefore(b, v.firstChild);
         var ex = document.getElementById('mdxBannerExit');
         if (ex) ex.onclick = restoreBeforeDemo;
-      } else if (isEmptyStore()) {
-        var b2 = document.createElement('div');
-        b2.id = 'mdxDemoBanner';
-        b2.className = 'card';
-        b2.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 14px;border-right:4px solid #0f766e;margin-bottom:10px';
-        b2.innerHTML = '<div style="font-size:12px"><b>👋 أول مرة هنا؟</b> جرّب قوة التقارير والرسومات ببيانات محل تجريبية واقعية (تقدر تمسحها في أي لحظة).</div>' +
-          '<button class="btn sm" id="mdxBannerDemo">🧪 تحميل بيانات تجريبية</button>';
-        v.insertBefore(b2, v.firstChild);
-        var dm = document.getElementById('mdxBannerDemo');
-        if (dm) dm.onclick = loadDemoData;
       }
     } catch (e) { if (window.MDX) window.MDX.logErr('demoBanner', e); }
   }
