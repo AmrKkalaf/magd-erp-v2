@@ -1,5 +1,5 @@
 /* ============================================================
-   Magd ERP v3.3.0 — magd-ops.js
+   Magd ERP v3.3.1 — magd-ops.js
    Pro Operations Suite (8 Commercial Modules):
    1) Smart Egyptian Cash SMS Parser (VF Cash / InstaPay / Orange /
       Etisalat / Fawry) + duplicate reference guard + #yf autofill
@@ -14,7 +14,7 @@
 (function () {
   'use strict';
 
-  var VER = '3.3.0';
+  var VER = '3.3.1';
   var K_SNAPS = 'magd_ops_snaps';
   var ACTIVE_TAB = 'sms';
   var DENOMS = [200, 100, 50, 20, 10, 5, 1];
@@ -356,17 +356,24 @@
 
   /* ---------- 3) Shift Handover & Cash Denomination Counter ---------- */
   function liveDrawerExpected() {
-    var st = ensureOpsState();
-    var openCash = n((st.cdr || [])[0] && st.cdr[0].open);
+    ensureOpsState();
+    try {
+      if (typeof window !== 'undefined' && typeof window.cashBal === 'function') {
+        return r2(window.cashBal());
+      }
+    } catch (e) {}
+    // Fallback matching index.html exact cash semantics (for offline/unit VM)
+    var openCash = n((S.cdr || []).reduce(function (a, c) { return Math.max(a, n(c && c.open)); }, 0));
     var t0 = dayStart(Date.now());
-    var cashSales = (st.sales || []).filter(function (s) { return s && n(s.date) >= t0 && s.pm !== 'credit'; })
-      .reduce(function (a, s) { return a + n(s.qty) * n(s.price); }, 0);
-    var debtPay = (st.pay || []).filter(function (p) { return p && n(p.date) >= t0; })
-      .reduce(function (a, p) { return a + n(p.amt); }, 0);
-    var exp = (st.expenses || []).filter(function (e) { return e && n(e.date) >= t0; })
-      .reduce(function (a, e) { return a + n(e.amt); }, 0);
-    var epCash = (st.pt || []).filter(function (x) { return x && n(x.date) >= t0 && !x.credit && !x.pend; })
+    var cashSales = (S.sales || []).filter(function (x) { return x && n(x.date) >= t0 && !x.credit; })
+      .reduce(function (a, x) { return a + n(x.qty) * n(x.price); }, 0);
+    var debtPay = (S.pay || []).filter(function (x) { return x && n(x.date) >= t0; })
+      .reduce(function (a, x) { return a + n(x.amt); }, 0);
+    var exp = (S.expenses || []).filter(function (x) { return x && n(x.date) >= t0; })
+      .reduce(function (a, x) { return a + n(x.amt); }, 0);
+    var epCash = (S.pt || []).filter(function (x) { return x && n(x.date) >= t0 && !x.credit && (!x.pend || x.pendCashOut); })
       .reduce(function (a, x) {
+        if (x.pend && x.pendCashOut) return a - n(x.amt);
         var isIn = x.type === 'wd' || x.type === 'trin';
         return a + (isIn ? (-n(x.amt) + n(x.fee) - n(x.cost)) : (n(x.amt) + n(x.fee) - n(x.cost)));
       }, 0);
@@ -479,29 +486,63 @@
   /* ---------- 5) Promise-to-Pay Debt Tracker ---------- */
   function collectDebtors() {
     ensureOpsState();
-    var map = {};
+    var out = [];
+    var nowP = Date.now() + 1;
+    // A) Sales Customers using exact ERP debt(id) math
+    var seenC = {};
     (S.customers || []).forEach(function (c) {
-      if (!c) return;
-      map['c:' + c.id] = { key: 'c:' + c.id, kind: 'مبيعات', name: c.name || 'عميل', phone: c.phone || '', area: c.area || '', due: 0 };
+      if (!c || !c.id) return;
+      seenC[c.id] = true;
+      var due = 0;
+      try {
+        if (typeof debt === 'function') due = n(debt(c.id));
+        else {
+          due = (S.sales || []).filter(function (x) { return x && x.cid === c.id && x.credit; }).reduce(function (a, x) { return a + n(x.qty) * n(x.price); }, 0)
+            - (S.pay || []).filter(function (x) { return x && x.cid === c.id; }).reduce(function (a, x) { return a + n(x.amt); }, 0)
+            + (S.dbt || []).filter(function (x) { return x && x.cid === c.id; }).reduce(function (a, x) { return a + n(x.amt); }, 0);
+        }
+      } catch (e) {}
+      due = r2(due);
+      if (due > 0.01) {
+        var k = 'c:' + c.id;
+        out.push({ key: k, kind: 'مبيعات', name: c.name || 'عميل', phone: c.phone || '', area: c.area || '', due: due, fu: S.opsFollowups[k] || null });
+      }
     });
+    // Include orphan manual debts in S.dbt
     (S.dbt || []).forEach(function (d) {
-      if (!d || d.paid) return;
-      var k = 'c:' + (d.cid || d.name || 'x');
-      if (!map[k]) map[k] = { key: k, kind: 'مبيعات', name: d.name || 'عميل', phone: d.phone || '', area: '', due: 0 };
-      map[k].due += Math.max(0, n(d.amt) - n(d.paidAmt));
+      if (!d || d.paid || (d.cid && seenC[d.cid])) return;
+      var due = r2(Math.max(0, n(d.amt) - n(d.paidAmt)));
+      if (due > 0.01) {
+        var k = 'd:' + (d.id || d.name || 'x');
+        out.push({ key: k, kind: 'دين يدوي', name: d.name || 'عميل', phone: d.phone || '', area: '', due: due, fu: S.opsFollowups[k] || null });
+      }
     });
+    // B) E-Pay Debtors using exact ERP epBalAt(pid, now) math
+    var seenE = {};
+    (S.ep || []).forEach(function (p) {
+      if (!p || !p.id) return;
+      seenE[p.id] = true;
+      var total = (S.pt || []).filter(function (x) { return x && x.pid === p.id && x.credit && n(x.date) < nowP; }).reduce(function (a, x) { return a + n(x.amt) + n(x.fee); }, 0)
+        + (S.epd || []).filter(function (x) { return x && x.pid === p.id && n(x.date) < nowP; }).reduce(function (a, x) { return a + n(x.amt); }, 0);
+      var paid = (S.epp || []).filter(function (x) { return x && x.pid === p.id && n(x.date) < nowP; }).reduce(function (a, x) { return a + n(x.amt); }, 0)
+        + (S.epm || []).filter(function (x) { return x && x.pid === p.id && x.type === 'in' && !x.pending && n(x.date) < nowP; }).reduce(function (a, x) { return a + n(x.amt); }, 0);
+      var outC = (S.epm || []).filter(function (x) { return x && x.pid === p.id && x.type === 'out' && n(x.date) < nowP; }).reduce(function (a, x) { return a + n(x.amt); }, 0);
+      var due = r2(Math.max(0, total - paid + outC));
+      if (due > 0.01) {
+        var k = 'e:' + p.id;
+        out.push({ key: k, kind: 'دفع إلكتروني', name: p.name || 'عميل دفع', phone: p.phone || '', area: p.area || '', due: due, fu: S.opsFollowups[k] || null });
+      }
+    });
+    // Include orphan S.epd without S.ep entry
     (S.epd || []).forEach(function (d) {
-      if (!d || d.paid) return;
-      var k = 'e:' + (d.pid || d.name || d.id);
-      if (!map[k]) map[k] = { key: k, kind: 'دفع إلكتروني', name: d.name || 'عميل دفع', phone: d.phone || '', area: '', due: 0 };
-      map[k].due += Math.max(0, n(d.amt) - n(d.paidAmt));
+      if (!d || d.paid || (d.pid && seenE[d.pid])) return;
+      var due = r2(Math.max(0, n(d.amt) - n(d.paidAmt)));
+      if (due > 0.01) {
+        var k = 'e:' + (d.pid || d.id || d.name);
+        out.push({ key: k, kind: 'دفع إلكتروني', name: d.name || 'عميل دفع', phone: d.phone || '', area: '', due: due, fu: S.opsFollowups[k] || null });
+      }
     });
-    return Object.keys(map).map(function (k) {
-      var row = map[k];
-      row.due = r2(row.due);
-      row.fu = S.opsFollowups[k] || null;
-      return row;
-    }).filter(function (x) { return x.due > 0.01; }).sort(function (a, b) { return b.due - a.due; });
+    return out.sort(function (a, b) { return b.due - a.due; });
   }
 
   /* ---------- 6) Profit Allocation & Recurring Bills ---------- */
@@ -509,13 +550,18 @@
     ensureOpsState();
     var now = new Date();
     var m0 = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
-    var sp = (S.sales || []).filter(function (s) { return s && n(s.date) >= m0; })
-      .reduce(function (a, s) { return a + n(s.qty) * (n(s.price) - n(s.cost)); }, 0);
+    var sp = (S.sales || []).filter(function (x) { return x && n(x.date) >= m0; })
+      .reduce(function (a, x) { return a + n(x.qty) * (n(x.price) - n(x.cost)); }, 0);
+    var ret = (S.sr || []).filter(function (x) { return x && n(x.date) >= m0; })
+      .reduce(function (a, x) {
+        if (x.qty != null && x.price != null) return a + n(x.qty) * (n(x.price) - n(x.cost));
+        return a + n(x.profit || x.total || x.amt);
+      }, 0);
     var ep = (S.pt || []).filter(function (x) { return x && n(x.date) >= m0; })
       .reduce(function (a, x) { return a + n(x.fee) - n(x.cost); }, 0);
-    var ex = (S.expenses || []).filter(function (e) { return e && n(e.date) >= m0; })
-      .reduce(function (a, e) { return a + n(e.amt); }, 0);
-    return { salesProfit: r2(sp), epProfit: r2(ep), expenses: r2(ex), net: r2(sp + ep - ex) };
+    var ex = (S.expenses || []).filter(function (x) { return x && n(x.date) >= m0; })
+      .reduce(function (a, x) { return a + n(x.amt); }, 0);
+    return { salesProfit: r2(sp - ret), returns: r2(ret), epProfit: r2(ep), expenses: r2(ex), net: r2(sp - ret + ep - ex) };
   }
 
   /* ---------- 7) Bundles & Auto Wholesale Pricing ---------- */
@@ -604,18 +650,23 @@
     var st = document.createElement('style');
     st.id = 'opsStyle';
     st.textContent = [
-      '.ops-wrap{display:grid;gap:12px}',
-      '.ops-hero{background:linear-gradient(135deg,#0f172a,#0f766e);color:#fff;border-radius:16px;padding:14px 16px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}',
-      '.ops-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:0}',
-      '.ops-tab{border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:999px;padding:7px 12px;font-size:12.5px;font-weight:700;cursor:pointer;min-height:36px;display:inline-flex;align-items:center;gap:5px}',
-      '.ops-tab.on{background:var(--pri);border-color:var(--pri);color:#fff}',
-      '.ops-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}',
-      '.ops-k{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:10px 12px}',
-      '.ops-k small{display:block;color:var(--mut);font-size:11px;margin-bottom:3px}',
-      '.ops-k b{font-size:18px;font-variant-numeric:tabular-nums}',
-      '.ops-den-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(115px,1fr));gap:8px}',
-      '.ops-den-item{background:var(--surf-2,rgba(148,163,184,.08));border:1px solid var(--bd);border-radius:10px;padding:8px;text-align:center}',
-      '.ops-den-item input{text-align:center;font-weight:700;margin-top:4px}'
+      '.ops-wrap{display:grid;gap:10px}',
+      '.ops-hero{background:linear-gradient(135deg,#0f172a 0%,#0f766e 100%);color:#fff;border-radius:16px;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;box-shadow:0 10px 26px rgba(15,118,110,.22)}',
+      '.ops-tabs{display:flex;gap:6px;flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:2px 0 4px;margin:0}',
+      '.ops-tabs::-webkit-scrollbar{display:none}',
+      '.ops-tab{flex:0 0 auto;border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:999px;padding:7px 13px;font-size:12.5px;font-weight:700;cursor:pointer;min-height:36px;display:inline-flex;align-items:center;gap:5px;white-space:nowrap;transition:transform .14s ease,border-color .14s ease,background-color .14s ease}',
+      '.ops-tab:hover{transform:translateY(-1px);border-color:var(--pri)}',
+      '.ops-tab.on{background:var(--pri);border-color:var(--pri);color:#fff;box-shadow:0 4px 12px rgba(13,148,136,.3)}',
+      '.ops-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px}',
+      '.ops-k{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:10px 12px;border-inline-start:3px solid var(--pri)}',
+      '.ops-k small{display:block;color:var(--mut);font-size:11px;margin-bottom:2px}',
+      '.ops-k b{font-size:17px;font-variant-numeric:tabular-nums}',
+      '.ops-den-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(108px,1fr));gap:7px}',
+      '.ops-den-item{background:var(--surf-2,rgba(148,163,184,.08));border:1px solid var(--bd);border-radius:10px;padding:7px;text-align:center;transition:border-color .14s ease}',
+      '.ops-den-item:focus-within{border-color:var(--pri)}',
+      '.ops-den-item input{text-align:center;font-weight:700;margin-top:4px;width:100%}',
+      '.ops-steps{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;font-size:11.5px}',
+      '.ops-step-b{background:rgba(13,148,136,.12);color:var(--pri);padding:3px 9px;border-radius:999px;font-weight:700}'
     ].join('\n');
     document.head.appendChild(st);
   }
@@ -693,7 +744,7 @@
     return '<div class="card"><b>🧮 عدّاد فئات النقدية وإقفال الشفت</b>' +
       '<div class="ops-grid" style="margin:10px 0"><div class="ops-k"><small>الدرج المتوقع (النظام)</small><b>' + fmtM(exp) + '</b></div>' +
       '<div class="ops-k"><small>الدرج الفعلي (عدّ الفئات)</small><b id="opsShAct">' + fmtM(0) + '</b></div>' +
-      '<div class="ops-k"><small>الفرق (عجز / زيادة)</small><b id="opsShDiff">' + fmtM(-exp) + '</b></div>' +
+      '<div class="ops-k"><small>الفرق (عجز / زيادة)</small><b id="opsShDiff" class="mut">ابدأ العدّ</b></div>' +
       '<div class="ops-k"><small>إجمالي المحافظ · معلّق</small><b>' + fmtM(walTotal) + '</b><small>' + pendEp + ' عملية معلّقة</small></div></div>' +
       '<div class="ops-den-grid">' + DENOMS.map(function (d) {
         return '<div class="ops-den-item"><b>' + d + ' ج</b><input type="number" min="0" inputmode="numeric" data-den="' + d + '" placeholder="0"></div>';
@@ -704,7 +755,7 @@
       '<label style="font-size:12px">ملاحظات<input id="opsShNote" placeholder="اختياري"></label></div>' +
       '<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">' +
       '<button type="button" class="btn sm" id="opsShSave">💾 حفظ محضر الشفت</button>' +
-      '<button type="button" class="btn g sm" id="opsShPng">📸 حفظ كصورة للواتساب</button></div></div>' +
+      '<button type="button" class="btn g sm" id="opsShPng">📸 حفظ كصورة</button><button type="button" class="btn g sm" id="opsShClr">🔄 تصفير العد</button></div></div>' +
       ((S.opsShifts || []).length ? '<div class="card"><b>📜 آخر محاضر الشفت</b><div class="tw" style="margin-top:8px"><table><thead><tr><th>التاريخ</th><th>من ← إلى</th><th>الفعلي</th><th>المتوقع</th><th>الفرق</th><th></th></tr></thead><tbody>' +
         S.opsShifts.slice(0, 12).map(function (sh, i) {
           return '<tr><td>' + new Date(sh.date).toLocaleString('ar-EG') + '</td><td>' + esc(sh.from || '—') + ' ← ' + esc(sh.to || '—') + '</td><td>' + fmtM(sh.actual) + '</td><td>' + fmtM(sh.expected) + '</td><td class="' + (sh.diff < 0 ? 'bad' : sh.diff > 0 ? 'ok' : '') + '">' + (sh.diff > 0 ? '+' : '') + fmtM(sh.diff) + '</td><td><button type="button" class="btn g sm" data-shpng="' + i + '">📸</button></td></tr>';
@@ -918,6 +969,7 @@
         if (Math.abs(rec.diff) >= 1) logSecurityAlert('shift_diff', 'فرق شفت ' + fmtM(rec.diff) + ' (' + (rec.from || '—') + ')', rec.diff < 0 ? 'bad' : 'warn');
         saveState(); notify('تم حفظ محضر الشفت ✅', 'ok'); render();
       };
+      var cBtn = document.getElementById('opsShClr'); if (cBtn) cBtn.onclick = function () { denInputs.forEach(function (i) { i.value = ''; }); if (coinsIn) coinsIn.value = ''; calcSh(); };
       var pBtn = document.getElementById('opsShPng');
       if (pBtn) pBtn.onclick = function () { exportShiftPng(shObj()); };
       document.querySelectorAll('[data-shpng]').forEach(function (b) {
@@ -1038,7 +1090,7 @@
         bd.items.forEach(function (it) {
           var p = (S.products || []).find(function (x) { return x && x.id === it.pid; });
           if (!p) return;
-          CART.push({ id: p.id, name: p.name + ' [' + bd.name + ']', qty: n(it.qty || 1), price: r2(n(p.price) * ratio), cost: n(p.cost) });
+          var _q = Math.max(1, n(it.qty || 1)), _pr = r2(n(p.price) * ratio), _ex = CART.find(function (z) { return z && z.pid === p.id && !z.w && z.price === _pr; }); if (_ex) _ex.qty = r2(_ex.qty + _q); else CART.push({ pid: p.id, qty: _q, price: _pr, w: false });
         });
         if (typeof go === 'function') go('sale');
         notify('تمت إضافة الباقة للسلة بسعر ' + fmtM(bd.price) + ' ✅', 'ok');
@@ -1161,6 +1213,49 @@
   else enhancePayFormWithOps();
   setTimeout(function () { hookOpsRender(); enhancePayFormWithOps(); }, 500);
 
+  // Real Manager PIN enforcement helper (active ONLY when owner sets a PIN)
+  function guardSaleCheckout() {
+    ensureOpsState();
+    var sec = S.opsSec || {};
+    if (!sec.pinHash) return Promise.resolve(true);
+    try {
+      var cart = (typeof CART !== 'undefined' && Array.isArray(CART)) ? CART : [];
+      var prods = S.products || [];
+      var below = false;
+      if (sec.lockBelowCost) {
+        below = cart.some(function (it) {
+          var p = prods.find(function (z) { return z && z.id === it.pid; });
+          return p && n(p.cost) > 0 && n(it.price) < n(p.cost);
+        });
+      }
+      var sub = cart.reduce(function (a, it) { return a + n(it.qty) * n(it.price); }, 0);
+      var disc = (typeof CDSC !== 'undefined') ? n(CDSC) : 0;
+      var discType = (typeof CDT !== 'undefined') ? CDT : 'a';
+      var discAmt = discType === 'p' ? (sub * disc / 100) : disc;
+      var discPct = sub > 0 ? (discAmt / sub * 100) : 0;
+      var overDisc = (n(sec.maxDiscAmt) > 0 && discAmt > n(sec.maxDiscAmt)) || (n(sec.maxDiscPct) > 0 && discPct > n(sec.maxDiscPct));
+      if (below) return promptManagerPin('يوجد صنف بسعر أقل من التكلفة');
+      if (overDisc) return promptManagerPin('الخصم (' + r2(discAmt) + ' ج) يتجاوز الحد المسموح للكاشير');
+    } catch (e) {}
+    return Promise.resolve(true);
+  }
+  function hookCheckoutPin() {
+    if (typeof window.checkout !== 'function' || window.checkout.__opsPinWrapped) return;
+    var origChk = window.checkout;
+    var w = function () {
+      var self = this, args = arguments;
+      ensureOpsState();
+      if (!S.opsSec || !S.opsSec.pinHash) return origChk.apply(self, args);
+      if (window.__opsPinBypass) { window.__opsPinBypass = false; return origChk.apply(self, args); }
+      guardSaleCheckout().then(function (ok) {
+        if (ok) { window.__opsPinBypass = true; origChk.apply(self, args); }
+      });
+    };
+    w.__opsPinWrapped = true;
+    window.checkout = w;
+  }
+  setTimeout(hookCheckoutPin, 700);
+
   // Public API (for testing & cross-module integration)
   window.mdxOps = {
     version: VER,
@@ -1174,6 +1269,7 @@
     takeRestorePoint: takeRestorePoint,
     logSecurityAlert: logSecurityAlert,
     promptManagerPin: promptManagerPin,
+    guardSaleCheckout: guardSaleCheckout,
     openSmsModal: openSmsModal
   };
 })();

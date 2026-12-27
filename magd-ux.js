@@ -1,5 +1,5 @@
 /* ============================================================
-   Magd ERP v3.3.0 — magd-ux.js
+   Magd ERP v3.3.1 — magd-ux.js
    UI/UX Upgrade Suite (All 5 Pillars):
    1) Speed & Focus: Ctrl+K Command Palette, Focus Mode,
       POS Above-the-Fold + Sticky Checkout Bar, E-Pay Quick Presets
@@ -17,7 +17,7 @@
 (function () {
   'use strict';
 
-  var VER = '3.3.0';
+  var VER = '3.3.1';
   var K_FOCUS = 'magd_ux_focus';
   var K_FONT = 'magd_ux_font';
   var K_SOUND = 'magd_ux_sound';
@@ -88,7 +88,7 @@
     var st = document.createElement('style');
     st.id = 'uxStyle';
     st.textContent = [
-      '/* Magd ERP v3.3.0 UX Layer */',
+      '/* Magd ERP v3.3.1 UX Layer */',
       ':root{--ux-font:"IBM Plex Sans Arabic",system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif}',
       'body{font-family:var(--ux-font)!important;font-variant-numeric:tabular-nums}',
       'html[data-ux-font="lg"] body{font-size:16px}',
@@ -116,7 +116,9 @@
       'html[data-ux-focus="1"] .btn{min-height:42px}',
       '#hdrFocusBtn.on{background:var(--pri)!important;color:#fff!important;border-color:var(--pri)!important}',
       /* Daily Brief action card */
-      '#uxDailyBrief{background:var(--card);border:1px solid var(--bd);border-inline-start:4px solid var(--pri);border-radius:14px;padding:10px 12px;margin-bottom:10px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}',
+      '#uxDailyBrief{background:var(--card);border:1px solid var(--bd);border-inline-start:4px solid var(--pri);border-radius:14px;padding:8px 12px;margin-bottom:10px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}',
+      '#uxDailyBrief.ux-db-closed{background:transparent;border:0;padding:0;margin:0 0 8px;display:block}',
+      '#uxBriefTgl{width:auto!important;flex:0 0 auto!important;border-radius:999px!important;padding:5px 12px!important;min-height:32px!important;font-size:12px!important}',
       '#uxDailyBrief .ux-db-title{font-weight:800;font-size:12.5px;color:var(--tx);display:flex;align-items:center;gap:6px;white-space:nowrap}',
       '#uxDailyBrief .ux-db-pills{display:flex;gap:6px;flex-wrap:wrap;flex:1;min-width:200px}',
       '.ux-chip{display:inline-flex;align-items:center;gap:5px;padding:5px 10px;border-radius:999px;font-size:11.5px;font-weight:600;border:1px solid var(--bd);background:var(--surf-2,rgba(148,163,184,.1));color:var(--tx);cursor:pointer;transition:transform .12s,border-color .12s}',
@@ -272,7 +274,7 @@
     x.onclick = function () { el.remove(); };
     el.appendChild(x);
     w.appendChild(el);
-    var ms = opts.duration || (opts.onUndo ? 5500 : 3300);
+    var ms = opts.duration || (opts.onUndo ? 5500 : 3310);
     setTimeout(function () { if (el.parentNode) el.remove(); }, ms);
     return el;
   }
@@ -503,8 +505,18 @@
     var t0 = day0.getTime();
     var lowStock = (st.products || []).filter(function (p) { return p && num(p.qty) <= num(p.min != null ? p.min : 3); }).length;
     var pendEp = (st.pt || []).filter(function (x) { return x && x.pend; }).length;
-    var overdue = (st.dbt || []).filter(function (d) { return d && !d.paid && num(d.due) > 0 && num(d.due) < Date.now(); }).length +
-      (st.epd || []).filter(function (d) { return d && !d.paid && num(d.due) > 0 && num(d.due) < Date.now(); }).length;
+    var overdue = 0;
+    try {
+      if (window.mdxOps && typeof window.mdxOps.collectDebtors === 'function') {
+        var todayS = new Date().toISOString().slice(0, 10);
+        var dList = window.mdxOps.collectDebtors();
+        overdue = dList.filter(function (x) { return x.fu && x.fu.promiseDate && x.fu.promiseDate <= todayS; }).length;
+        if (!overdue) overdue = dList.length;
+      } else {
+        overdue = (st.dbt || []).filter(function (d) { return d && !d.paid && num(d.due) > 0 && num(d.due) < Date.now(); }).length +
+          (st.epd || []).filter(function (d) { return d && !d.paid && num(d.due) > 0 && num(d.due) < Date.now(); }).length;
+      }
+    } catch (e) {}
     var salesToday = (st.sales || []).filter(function (x) { return x && num(x.date) >= t0; });
     var revToday = salesToday.reduce(function (a, x) { return a + num(x.qty) * num(x.price); }, 0);
     var profToday = salesToday.reduce(function (a, x) { return a + num(x.qty) * (num(x.price) - num(x.cost)); }, 0);
@@ -593,15 +605,13 @@
     var pills = '';
     pills += '<button type="button" class="ux-chip ' + (d.lowStock ? 'warn' : 'ok') + '" data-dbgo="inv">📦 نواقص المخزون: <b>' + d.lowStock + '</b></button>';
     pills += '<button type="button" class="ux-chip ' + (d.pendEp ? 'bad' : 'ok') + '" data-dbgo="pay">⏳ دفع معلّق: <b>' + d.pendEp + '</b></button>';
-    pills += '<button type="button" class="ux-chip ' + (d.overdue ? 'bad' : 'ok') + '" data-dbgo="cust">⏰ ديون متأخرة: <b>' + d.overdue + '</b></button>';
+    pills += '<button type="button" class="ux-chip ' + (d.overdue ? 'bad' : 'ok') + '" data-dbgo="cust">⏰ مدينون للمتابعة: <b>' + d.overdue + '</b></button>';
     if (d.minWal) {
       pills += '<button type="button" class="ux-chip ' + (d.minWal.pct >= 80 ? 'bad' : d.minWal.pct >= 50 ? 'warn' : '') + '" data-dbgo="pay">👛 أقل حد متبقي (' + esc(d.minWal.prov) + '): <b>' + fmtMoney(d.minWal.rem) + '</b></button>';
     }
     pills += '<button type="button" class="ux-chip" id="uxBriefEod">📸 ملخص اليوم</button>';
     var badge = alertN > 0 ? ' <span style="background:#f59e0b;color:#0f172a;border-radius:999px;padding:1px 7px;font-size:11px;font-weight:800">' + alertN + '</span>' : ' <span style="background:#10b981;color:#fff;border-radius:999px;padding:1px 7px;font-size:11px;font-weight:800">✓</span>';
-    if (!isOpen) {
-      bar.style.cssText = 'background:transparent;border:0;padding:0;margin:0 0 8px;display:flex;align-items:center;gap:6px';
-    }
+    if (!isOpen) bar.classList.add('ux-db-closed');
     bar.innerHTML = '<button type="button" class="btn g sm" id="uxBriefTgl" aria-expanded="' + (isOpen ? 'true' : 'false') + '" style="display:inline-flex;align-items:center;gap:6px;min-height:34px">☀️ <b>مهام اليوم</b>' + badge + ' <span>' + (isOpen ? '▴ إخفاء' : '▾') + '</span></button>' +
       '<div class="ux-db-pills" id="uxBriefPills" style="display:' + (isOpen ? 'flex' : 'none') + '">' + pills + '</div>';
     view.insertAdjacentElement('afterbegin', bar);
@@ -610,7 +620,7 @@
     if (tgl) tgl.onclick = function () {
       var openNow = lsGet(K_BRIEF, '0') !== '1';
       lsSet(K_BRIEF, openNow ? '1' : '0');
-      bar.style.cssText = openNow ? '' : 'background:transparent;border:0;padding:0;margin:0 0 8px;display:flex;align-items:center;gap:6px';
+      bar.classList.toggle('ux-db-closed', !openNow);
       if (pBox) pBox.style.display = openNow ? 'flex' : 'none';
       tgl.setAttribute('aria-expanded', openNow ? 'true' : 'false');
       tgl.innerHTML = '☀️ <b>مهام اليوم</b>' + badge + ' <span>' + (openNow ? '▴ إخفاء' : '▾') + '</span>';
@@ -621,26 +631,6 @@
     var eod = bar.querySelector('#uxBriefEod');
     if (eod) eod.onclick = exportEodImage;
 
-    // Optional compact Onboarding Checklist (dismissible)
-    if (lsGet(K_ONB, '0') !== '1' && !document.getElementById('uxOnboard')) {
-      var hasSale = (S.sales || []).length > 0;
-      var hasLim = Object.keys(S.wlim || {}).length > 0;
-      var hasBk = +(S.lastBk || 0) > 0;
-      if (!(hasSale && hasLim && hasBk)) {
-        var ob = document.createElement('div');
-        ob.id = 'uxOnboard';
-        ob.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:12.5px">🚀 بداية سريعة (3 خطوات)</b><button type="button" class="btn g sm" id="uxOnbHide" style="padding:2px 8px;min-height:26px">إخفاء</button></div>' +
-          '<div class="ux-onb-row">' +
-          '<div class="ux-onb-step ' + (hasSale ? 'done' : '') + '" data-dbgo="sale">' + (hasSale ? '✅' : '1️⃣') + ' سجّل أول عملية بيع</div>' +
-          '<div class="ux-onb-step ' + (hasLim ? 'done' : '') + '" data-dbgo="pay">' + (hasLim ? '✅' : '2️⃣') + ' اضبط حدود المحافظ</div>' +
-          '<div class="ux-onb-step ' + (hasBk ? 'done' : '') + '" id="uxOnbBk">' + (hasBk ? '✅' : '3️⃣') + ' خد نسخة احتياطية</div></div>';
-        bar.insertAdjacentElement('afterend', ob);
-        ob.querySelectorAll('[data-dbgo]').forEach(function (el) { el.onclick = function () { if (typeof go === 'function') go(el.dataset.dbgo); }; });
-        var bkb = ob.querySelector('#uxOnbBk');
-        if (bkb) bkb.onclick = function () { openSettingsQuick(); };
-        ob.querySelector('#uxOnbHide').onclick = function () { lsSet(K_ONB, '1'); ob.remove(); };
-      }
-    }
   }
 
   /* ---------- Pillar 3: E-Pay Impact Preview, Quick Presets, Amount Chips & Wallet Dots ---------- */
