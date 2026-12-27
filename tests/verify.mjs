@@ -495,7 +495,7 @@ test('v2.5.0 CFO e-pay analytics: 7 restored sections, 12-month trend, walf fix,
 
   // Version parity across files (bumped to v3.3.0)
   assert.ok(html.includes('<title>Magd ERP v3.3.0</title>'), 'index.html title must be v3.3.0');
-  assert.ok(sw.includes("const CACHE = 'magd-erp-v3303';"), 'sw.js CACHE must be magd-erp-v3303');
+  assert.ok(sw.includes("const CACHE = 'magd-erp-v3304';"), 'sw.js CACHE must be magd-erp-v3304');
   assert.ok(fs.readFileSync(path.join(root, 'manifest.webmanifest'), 'utf8').includes('v3.3.0'), 'manifest must be v3.3.0');
   assert.ok(fs.readFileSync(path.join(root, 'magd-hooks.js'), 'utf8').includes("version: '3.3.0'"), 'magd-hooks version must be 3.0.0');
 
@@ -831,13 +831,14 @@ test('v3.3.0 UX & analytics: cart toggle, 1st-letter pickers, customer area, Bes
 test('v3.3.0 UI/UX Suite (all 5 pillars + P0 fixes): magd-ux.js, Ctrl+K, Focus Mode, Daily Brief, #yf preview, mobile bottom nav sync, inline backup banner, LTR minus, invoice unit fix', () => {
   const ux = fs.readFileSync(path.join(root, 'magd-ux.js'), 'utf8');
   assert.ok(sw.includes("'./magd-ux.js'"), 'sw.js must pre-cache magd-ux.js');
-  assert.ok(html.includes('src="./magd-ux.js?v=3303"'), 'index.html must load magd-ux.js?v=3303');
+  assert.ok(html.includes('src="./magd-ux.js?v=3304"'), 'index.html must load magd-ux.js?v=3304');
   assert.ok(!ux.includes('nav#nav{display:none!important}'), 'mobile scrollable nav#nav bar must stay visible');
   assert.ok(html.includes('function openNavCustomize()') && html.includes('magd_nav_cfg') && html.includes('data-t="__navcfg"'), 'nav icon customizer (show/hide/reorder) must exist');
   assert.ok(ux.includes('uxBriefTgl') && ux.includes('magd_ux_brief_open'), 'Daily Brief must have collapsible toggle button');
   const dmCode = fs.readFileSync(path.join(root, 'magd-demo.js'), 'utf8');
   assert.ok(!dmCode.includes('id="mdxBannerDemo"') && !dmCode.includes('id="dmLoad"') && !dmCode.includes('أنت تتصفح بيانات تجريبية'), 'Load Demo Data banner and button must be completely hidden');
-  ['openCmdPalette', 'toggleFocusMode', 'uxToast', 'uxConfirm', 'uxYfPreview', 'uxEpPresets', 'uxAmtChips', 'uxStickyCart', 'uxDailyBrief', 'uxOnboard', 'openWaModal', 'exportEodImage', 'IBM Plex Sans Arabic', 'tabular-nums', 'ux-wdot', 'ux-mob-cards', 'uxNetDot'].forEach(k => {
+  assert.ok(!ux.includes('إضافة سريعة للمبلغ:') && !ux.includes('عمليات سريعة:'), 'quick presets and quick amount chips must be removed from #yf');
+  ['openCmdPalette', 'toggleFocusMode', 'uxToast', 'uxConfirm', 'uxYfPreview', 'uxStickyCart', 'uxDailyBrief', 'uxOnboard', 'openWaModal', 'exportEodImage', 'IBM Plex Sans Arabic', 'tabular-nums', 'ux-wdot', 'ux-mob-cards', 'uxNetDot'].forEach(k => {
     assert.ok(ux.includes(k), 'magd-ux.js missing ' + k);
   });
   assert.ok(!ux.includes('document.write('), 'magd-ux.js must not use document.write');
@@ -853,7 +854,7 @@ test('v3.3.0 UI/UX Suite (all 5 pillars + P0 fixes): magd-ux.js, Ctrl+K, Focus M
 test('v3.3.0 Pro Operations Suite (magd-ops.js): all 8 modules, SMS parser w/ Arabic digits & dup guard, tiered fees, CSV preview, PIN security, cloud sync, SW cache', () => {
   const opsCode = fs.readFileSync(path.join(root, 'magd-ops.js'), 'utf8');
   assert.ok(sw.includes("'./magd-ops.js'"), 'sw.js must pre-cache magd-ops.js');
-  assert.ok(html.includes('src="./magd-ops.js?v=3300"'), 'index.html must load magd-ops.js?v=3300');
+  assert.ok(html.includes('src="./magd-ops.js?v=3304"'), 'index.html must load magd-ops.js?v=3304');
   assert.ok(html.includes('opsTiers:S.opsTiers||{}') && html.includes('opsShifts:S.opsShifts||[]') && html.includes('pack.opsSec=S.opsSec||{}'), 'fbPack must sync ops fields and gate opsSec behind _syncAuth');
   assert.ok(!opsCode.includes('document.write(') && !opsCode.includes('eval('), 'magd-ops.js must not use document.write or eval');
   assert.ok(!/\balert\(|\bconfirm\(|\bprompt\(/.test(opsCode), 'magd-ops.js must not use native alert/confirm/prompt');

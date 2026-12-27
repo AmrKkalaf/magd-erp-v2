@@ -278,32 +278,25 @@
     var yf = document.getElementById('yf');
     if (!yf) return;
 
-    // 1) Inject SMS Paste button + Auto Tier button in preset bar
-    var pre = document.getElementById('uxEpPresets') || yf;
+    // 1) Place compact SMS Paste button cleanly in the card header (outside #yf form fields)
+    var oldTier = document.getElementById('opsTierApplyBtn');
+    if (oldTier) oldTier.remove();
     if (!document.getElementById('opsSmsBtn')) {
       var b = document.createElement('button');
-      b.type = 'button'; b.id = 'opsSmsBtn'; b.className = 'ux-pre-btn';
-      b.style.cssText = 'border-color:var(--pri);color:var(--pri);background:rgba(13,148,136,.10)';
-      b.textContent = '📋 لصق رسالة SMS';
+      b.type = 'button'; b.id = 'opsSmsBtn'; b.className = 'btn g sm';
+      b.style.cssText = 'padding:4px 10px;min-height:30px;font-size:11.5px;border-color:var(--pri);color:var(--pri)';
+      b.textContent = '📋 لصق SMS';
+      b.title = 'قراءة رسالة تحويل فودافون كاش / إنستاباي تلقائياً';
       b.onclick = openSmsModal;
-      if (pre.id === 'uxEpPresets') pre.insertAdjacentElement('afterbegin', b);
-      else yf.insertAdjacentElement('afterbegin', b);
-    }
-    if (!document.getElementById('opsTierApplyBtn')) {
-      var tb = document.createElement('button');
-      tb.type = 'button'; tb.id = 'opsTierApplyBtn'; tb.className = 'ux-pre-btn';
-      tb.textContent = '🧮 حساب الشريحة';
-      tb.onclick = function () {
-        var prov = yf.elements.prov ? yf.elements.prov.value : '';
-        var amt = yf.elements.amt ? yf.elements.amt.value : 0;
-        var sug = calcTierFee(prov, amt);
-        if (yf.elements.fee) {
-          yf.elements.fee.value = sug;
-          yf.dispatchEvent(new Event('input', { bubbles: true }));
-          notify('تم تطبيق عمولة الشريحة: ' + fmtM(sug), 'ok');
-        }
-      };
-      if (pre.id === 'uxEpPresets') pre.appendChild(tb);
+      var card = yf.closest('.card');
+      var titleEl = card ? card.querySelector('b') : null;
+      if (titleEl && titleEl.parentNode === card) {
+        var hdr = document.createElement('div');
+        hdr.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap';
+        card.insertBefore(hdr, titleEl);
+        hdr.appendChild(titleEl);
+        hdr.appendChild(b);
+      }
     }
 
     // 2) Profit Erosion Guard box right above preview / submit

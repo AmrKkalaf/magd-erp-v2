@@ -134,16 +134,13 @@
       '#bkb.ux-inline-bk #bklater{color:var(--tx)!important;background:transparent!important;border-color:var(--bd)!important}',
       /* #yf clean responsive grid + #ypmHint display:block fix */
       '#yf{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:10px!important;align-items:end}',
-      '#yf > .full,#yf > #lmn,#yf > #ypmHint,#yf > #ycr,#yf > #ypv,#yf > #uxYfPreview,#yf > #uxAmtChips,#yf > #uxEpPresets{grid-column:1 / -1!important}',
+      '#yf > .full,#yf > #lmn,#yf > #ypmHint,#yf > #ycr,#yf > #ypv,#yf > #uxYfPreview{grid-column:1 / -1!important}',
       '#yf label{min-width:0!important;margin:0!important;font-size:12px}',
       '#yf label select,#yf label input:not([type="checkbox"]){width:100%!important;min-width:0!important;min-height:40px!important}',
       '#yf label input[type="checkbox"]{width:20px!important;height:20px!important;min-height:20px!important;min-width:20px!important;flex:0 0 auto!important;accent-color:var(--pri);cursor:pointer}',
       '#yf label:has(input[type="checkbox"]){grid-column:1 / -1!important;display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;gap:8px!important;cursor:pointer}',
       '#ypmHint{display:block!important;text-align:right;line-height:1.65!important}',
-      /* Quick presets & amount chips */
-      '#uxEpPresets,#uxAmtChips{display:flex;gap:6px;flex-wrap:wrap;align-items:center}',
-      '.ux-pre-btn{border:1px solid var(--bd);background:var(--surf-2,rgba(148,163,184,.08));color:var(--tx);border-radius:999px;padding:5px 10px;font-size:11.5px;font-weight:700;cursor:pointer;min-height:32px;transition:all .12s}',
-      '.ux-pre-btn[data-uxadd]{direction:ltr;unicode-bidi:isolate}',
+      '.ux-pre-btn{border:1px solid var(--bd);background:var(--surf-2,rgba(148,163,184,.08));color:var(--tx);border-radius:999px;padding:4px 10px;font-size:11.5px;font-weight:700;cursor:pointer;min-height:30px;transition:all .12s}',
       '.ux-pre-btn:hover{border-color:var(--pri);color:var(--pri)}',
       /* Live "Before You Save" Impact Preview */
       '#uxYfPreview{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding:9px;border-radius:12px;border:1px solid var(--bd);background:var(--surf-2,rgba(148,163,184,.08))}',
@@ -650,54 +647,9 @@
     if (yf.elements.amt) yf.elements.amt.setAttribute('inputmode', 'decimal');
     if (yf.elements.fee) yf.elements.fee.setAttribute('inputmode', 'decimal');
 
-    if (!document.getElementById('uxEpPresets')) {
-      var pre = document.createElement('div');
-      pre.id = 'uxEpPresets';
-      pre.className = 'full';
-      var presets = [
-        { label: '⚡ سحب 500', type: 'wd', amt: 500 },
-        { label: '⚡ سحب 1,000', type: 'wd', amt: 1000 },
-        { label: '📤 إيداع 500', type: 'dep', amt: 500 },
-        { label: '📤 إيداع 1,000', type: 'dep', amt: 1000 },
-        { label: '🔄 تحويل 1,000', type: 'trf', amt: 1000 }
-      ];
-      pre.innerHTML = '<small class="mut" style="font-size:11px;font-weight:700">عمليات سريعة:</small>' +
-        presets.map(function (p, i) { return '<button type="button" class="ux-pre-btn" data-uxpre="' + i + '">' + p.label + '</button>'; }).join('');
-      yf.insertAdjacentElement('afterbegin', pre);
-      pre.querySelectorAll('[data-uxpre]').forEach(function (b) {
-        b.onclick = function () {
-          var p = presets[+b.dataset.uxpre];
-          if (yf.elements.type) yf.elements.type.value = p.type;
-          if (yf.elements.amt) yf.elements.amt.value = p.amt;
-          yf.dispatchEvent(new Event('change', { bubbles: true }));
-          yf.dispatchEvent(new Event('input', { bubbles: true }));
-          beep('ok');
-        };
-      });
-    }
-
-    if (!document.getElementById('uxAmtChips')) {
-      var chips = document.createElement('div');
-      chips.id = 'uxAmtChips';
-      chips.className = 'full';
-      chips.innerHTML = '<small class="mut" style="font-size:11px">إضافة سريعة للمبلغ:</small>' +
-        [50, 100, 500, 1000, 2000].map(function (v) {
-          return '<button type="button" class="ux-pre-btn" data-uxadd="' + v + '">+' + v.toLocaleString('en-US') + '</button>';
-        }).join('') +
-        '<button type="button" class="ux-pre-btn" data-uxadd="0">مسح</button>';
-      var pmHint = document.getElementById('ypmHint');
-      if (pmHint) pmHint.insertAdjacentElement('beforebegin', chips);
-      else yf.appendChild(chips);
-      chips.querySelectorAll('[data-uxadd]').forEach(function (b) {
-        b.onclick = function () {
-          var v = +b.dataset.uxadd;
-          var a = yf.elements.amt;
-          if (!a) return;
-          a.value = v === 0 ? '' : (num(a.value) + v);
-          a.dispatchEvent(new Event('input', { bubbles: true }));
-        };
-      });
-    }
+    // Keep #yf uncluttered (quick presets & quick amount chips removed per user preference)
+    var _oldPre = document.getElementById('uxEpPresets'); if (_oldPre) _oldPre.remove();
+    var _oldChips = document.getElementById('uxAmtChips'); if (_oldChips) _oldChips.remove();
 
     if (!document.getElementById('uxYfPreview')) {
       var pv = document.createElement('div');
