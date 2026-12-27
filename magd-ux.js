@@ -176,7 +176,9 @@
       '.ux-md h3{margin:0 0 8px;font-size:16px}',
       /* Mobile Ergonomics (<= 720px) */
       '@media (max-width:720px){',
-      '  nav#nav{display:none!important}',
+      '  nav#nav{display:flex!important;overflow-x:auto!important;-webkit-overflow-scrolling:touch;scrollbar-width:none;gap:5px!important;padding:6px 4px!important}',
+      '  nav#nav::-webkit-scrollbar{display:none}',
+      '  nav#nav button{flex:0 0 auto!important}',
       '  #mBotNav{display:flex!important;padding-bottom:calc(6px + env(safe-area-inset-bottom,0px))!important}',
       '  #mBotNav button{min-height:48px!important;font-size:11px!important}',
       '  #mBotNav button small{font-size:11px!important}',

@@ -409,8 +409,9 @@ function go(t){const u=TU();u[t]=(u[t]||0)+1;try{localStorage.setItem('shop_tu',
 function lockNow(){if(CU)return logout();UN=false;ME=null;if(OWN.includes(tab))tab='sale';render();if(S.emps.length)askEmp()}
 function menu(){
 const o=document.createElement('div');o.id='ov';o.className='ov';
-o.innerHTML=`<div class="card" style="max-height:85vh;overflow:auto"><div class="top"><b>كل الأقسام</b><button class="btn g sm" id="mx">✕</button></div>${GR.map(g=>{const L=g[1].map(k=>tabsX().find(t=>t[0]===k)).filter(t=>tabOK(t[0]));return L.length?`<div class="mut" style="margin:12px 0 6px">${g[0]}</div><div class="tiles">${L.map(t=>`<button class="tile ${tab===t[0]?'on':''}" data-m="${t[0]}"><span>${t[1]}</span><small>${t[2]}</small></button>`).join('')}</div>`:''}).join('')}</div>`;
+o.innerHTML=`<div class="card" style="max-height:85vh;overflow:auto"><div class="top"><b>كل الأقسام</b><div style="display:flex;gap:6px"><button type="button" class="btn g sm" id="mcfg">⚙️ ترتيب الشريط</button><button class="btn g sm" id="mx">✕</button></div></div>${GR.map(g=>{const L=g[1].map(k=>tabsX().find(t=>t[0]===k)).filter(t=>tabOK(t[0]));return L.length?`<div class="mut" style="margin:12px 0 6px">${g[0]}</div><div class="tiles">${L.map(t=>`<button class="tile ${tab===t[0]?'on':''}" data-m="${t[0]}"><span>${t[1]}</span><small>${t[2]}</small></button>`).join('')}</div>`:''}).join('')}</div>`;
 document.body.appendChild(o);
+$('mcfg').onclick=()=>{o.remove();openNavCustomize()};
 $('mx').onclick=()=>o.remove();o.onclick=e=>{if(e.target===o)o.remove()};
 o.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{o.remove();go(b.dataset.m)})}
 function askSet(){
@@ -484,10 +485,53 @@ o.addEventListener('keydown',e=>{if(e.key==='Enter')go()});
 setTimeout(()=>{if($('lgu'))$('lgu').focus()},150);
 }
 
+function getNavCfg(){const def=['pdb','sale','pay','inv','cust','prod','cc','tools'];let c=null;try{c=(S&&S.navCfg)||JSON.parse(localStorage.getItem('magd_nav_cfg')||'null')}catch(e){}const show=(c&&Array.isArray(c.show)&&c.show.length)?c.show.slice():def;const order=(c&&Array.isArray(c.order)&&c.order.length)?c.order.slice():def;return{show,order,def}}
+function saveNavCfg(cfg){if(typeof S!=='undefined'&&S)S.navCfg={show:cfg.show,order:cfg.order};try{localStorage.setItem('magd_nav_cfg',JSON.stringify({show:cfg.show,order:cfg.order}))}catch(e){}try{if(typeof save==='function')save()}catch(e){}}
+function openNavCustomize(){
+ const allRaw=(typeof tabsX==='function'?tabsX():tabs).filter(t=>tabOK(t[0]));
+ const cfg=getNavCfg();
+ let visKeys=cfg.show.filter(k=>allRaw.some(t=>t[0]===k));
+ cfg.order.forEach(k=>{if(visKeys.includes(k))return;});
+ let orderedVis=cfg.order.filter(k=>visKeys.includes(k));
+ visKeys.forEach(k=>{if(!orderedVis.includes(k))orderedVis.push(k)});
+ let hiddenKeys=allRaw.map(t=>t[0]).filter(k=>!orderedVis.includes(k));
+ const o=document.createElement('div');o.className='ux-ov ov';o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');
+ const findT=k=>allRaw.find(t=>t[0]===k);
+ const draw=()=>{
+  o.innerHTML=`<div class="ux-md" style="width:min(540px,100%)"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h3 style="margin:0">⚙️ ترتيب وإظهار أيقونات الشريط</h3><button type="button" class="btn g sm" id="ncX">✕</button></div>`
+   +`<p class="mut" style="font-size:12px;margin:4px 0 10px">اسحب أو استخدم الأسهم لتحريك الأيقونات، وطلّع أو دخّل أي أيقونة بين الشريط الرئيسي وقائمة «الكل».</p>`
+   +`<div style="font-size:12px;font-weight:800;margin:6px 0">📌 ظاهرة في الشريط (${orderedVis.length})</div>`
+   +`<div id="ncVis" style="display:grid;gap:6px">${orderedVis.map((k,i)=>{const t=findT(k);if(!t)return'';return`<div draggable="true" data-drag-i="${i}" style="display:flex;align-items:center;gap:6px;padding:7px 9px;border:1px solid var(--bd);border-radius:10px;background:var(--surf-2,rgba(148,163,184,.08));cursor:grab"><span style="font-size:17px">${t[1]}</span><b style="flex:1;font-size:13px">${esc(t[2])}</b><button type="button" class="btn g sm" data-nc-up="${i}" title="تقديم" style="padding:3px 8px;min-height:30px" ${i===0?'disabled':''}>◀</button><button type="button" class="btn g sm" data-nc-dn="${i}" title="تأخير" style="padding:3px 8px;min-height:30px" ${i===orderedVis.length-1?'disabled':''}>▶</button><button type="button" class="btn d sm" data-nc-hide="${esc(k)}" title="إدخال في الكل" style="padding:3px 8px;min-height:30px">إخفاء</button></div>`}).join('')}</div>`
+   +`<div style="font-size:12px;font-weight:800;margin:12px 0 6px">📂 مخفية داخل «الكل» (${hiddenKeys.length})</div>`
+   +`<div style="display:flex;flex-wrap:wrap;gap:6px">${hiddenKeys.length?hiddenKeys.map(k=>{const t=findT(k);if(!t)return'';return`<button type="button" class="btn g sm" data-nc-show="${esc(k)}" style="display:inline-flex;align-items:center;gap:5px">➕ ${t[1]} ${esc(t[2])}</button>`}).join(''):'<span class="mut" style="font-size:12px">كل الأيقونات ظاهرة في الشريط</span>'}</div>`
+   +`<div style="display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap;margin-top:14px;padding-top:10px;border-top:1px solid var(--bd)"><button type="button" class="btn g sm" id="ncReset">↩️ الافتراضي</button><div style="display:flex;gap:6px"><button type="button" class="btn g sm" id="ncCancel">إلغاء</button><button type="button" class="btn sm" id="ncSave">💾 حفظ الترتيب</button></div></div></div>`;
+  let dragFrom=-1;
+  o.querySelectorAll('[data-drag-i]').forEach(el=>{
+   el.ondragstart=()=>{dragFrom=+el.dataset.dragI;el.style.opacity='.5'};
+   el.ondragend=()=>{el.style.opacity='1'};
+   el.ondragover=e=>{e.preventDefault()};
+   el.ondrop=e=>{e.preventDefault();const to=+el.dataset.dragI;if(dragFrom<0||dragFrom===to)return;const mv=orderedVis.splice(dragFrom,1)[0];orderedVis.splice(to,0,mv);draw()};
+  });
+  o.querySelectorAll('[data-nc-up]').forEach(b=>b.onclick=()=>{const i=+b.dataset.ncUp;if(i>0){const mv=orderedVis.splice(i,1)[0];orderedVis.splice(i-1,0,mv);draw()}});
+  o.querySelectorAll('[data-nc-dn]').forEach(b=>b.onclick=()=>{const i=+b.dataset.ncDn;if(i<orderedVis.length-1){const mv=orderedVis.splice(i,1)[0];orderedVis.splice(i+1,0,mv);draw()}});
+  o.querySelectorAll('[data-nc-hide]').forEach(b=>b.onclick=()=>{const k=b.dataset.ncHide;if(orderedVis.length<=1){if(window.uxToast)uxToast('لازم تفضل أيقونة واحدة على الأقل','warn');return}orderedVis=orderedVis.filter(x=>x!==k);if(!hiddenKeys.includes(k))hiddenKeys.push(k);draw()});
+  o.querySelectorAll('[data-nc-show]').forEach(b=>b.onclick=()=>{const k=b.dataset.ncShow;hiddenKeys=hiddenKeys.filter(x=>x!==k);if(!orderedVis.includes(k))orderedVis.push(k);draw()});
+  o.querySelector('#ncReset').onclick=()=>{orderedVis=cfg.def.filter(k=>allRaw.some(t=>t[0]===k));hiddenKeys=allRaw.map(t=>t[0]).filter(k=>!orderedVis.includes(k));draw()};
+  o.querySelector('#ncSave').onclick=()=>{saveNavCfg({show:orderedVis.slice(),order:orderedVis.slice()});o.remove();nav();if(window.uxToast)uxToast('تم حفظ ترتيب الأيقونات ✅',{type:'ok'})};
+  o.querySelector('#ncX').onclick=()=>o.remove();
+  o.querySelector('#ncCancel').onclick=()=>o.remove();
+ };
+ o.onclick=e=>{if(e.target===o)o.remove()};
+ document.body.appendChild(o);
+ draw();
+}
 function nav(){
-const _pri=['pdb','sale','pay','inv','cust','prod','cc','tools'];const _allT=vt();const _navT=_allT.filter(t=>_pri.includes(t[0])||t[0]===tab);
-$('nav').innerHTML=_navT.map(t=>`<button class="${tab===t[0]?'on':''}" data-t="${t[0]}"><span>${t[1]}</span><small>${t[2]}</small></button>`).join('')+'<button data-t="__all"><span>☰</span><small>الكل ('+_allT.length+')</small></button>';
-$('nav').querySelectorAll('button').forEach(b=>b.onclick=()=>b.dataset.t==='__all'?menu():go(b.dataset.t));
+const _cfg=getNavCfg();const _allT=vt();const _byK=k=>_allT.find(t=>t[0]===k);
+const _navT=[];_cfg.order.forEach(k=>{if(_cfg.show.includes(k)){const x=_byK(k);if(x&&!_navT.includes(x))_navT.push(x)}});
+_cfg.show.forEach(k=>{const x=_byK(k);if(x&&!_navT.includes(x))_navT.push(x)});
+const _curT=_byK(tab);if(_curT&&!_navT.includes(_curT))_navT.push(_curT);
+$('nav').innerHTML=_navT.map(t=>`<button class="${tab===t[0]?'on':''}" data-t="${t[0]}"><span>${t[1]}</span><small>${t[2]}</small></button>`).join('')+'<button data-t="__all"><span>☰</span><small>الكل ('+_allT.length+')</small></button><button data-t="__navcfg" title="تخصيص وترتيب الأيقونات"><span>⚙️</span><small>ترتيب</small></button>';
+$('nav').querySelectorAll('button').forEach(b=>b.onclick=()=>b.dataset.t==='__all'?menu():b.dataset.t==='__navcfg'?openNavCustomize():go(b.dataset.t));
 if($('caTop'))$('caTop').onclick=()=>{try{if(typeof tabOK==='function'&&!tabOK('ca')){if(typeof toast==='function')toast('🔒 تحليل العملاء للمالك أو المدير');return}go('ca');if(tab!=='ca'&&typeof toast==='function')toast('مش قادر أفتح الصفحة')}catch(e){try{console.error('caTop',e);if(typeof toast==='function')toast('خطأ: '+e.message)}catch(_){}}};
 try{const _on=$('nav').querySelector('button.on');if(_on){const _n=$('nav'),_er=_on.getBoundingClientRect(),_nr=_n.getBoundingClientRect();if(_er.left<_nr.left||_er.right>_nr.right){try{_on.scrollIntoView({block:'nearest',inline:'center'})}catch(e){}}}}catch(e){}
 $('hb').innerHTML=CU?`<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><span class="btn sm" style="background:var(--ok);color:#fff;padding:8px 12px">${CU.role==='owner'?'👑':CU.role==='manager'?'🧑‍💼':CU.role==='cashier'?'🧾':'👁'} ${esc(CU.name)}</span>${CU.role==='owner'?'<button class="btn g sm" id="hbr">🔔</button>':''}<button class="btn g sm" id="hout" title="تسجيل خروج">🚪</button></div>`:SY.on?hbSync():S.pw?(UN
@@ -3629,7 +3673,7 @@ function fbPack(){
      ومزامنة هاشات كلمة السر/المستخدمين اختيارية صريحة (مغلقة افتراضياً). */
   let _syncAuth=false;
   try{_syncAuth=localStorage.getItem('magd_sync_auth')==='1'}catch(e){}
-  const pack={v:1,t:Date.now(),products:S.products||[],sales:S.sales||[],customers:S.customers||[],expenses:S.expenses||[],pay:S.pay||[],pt:S.pt||[],pb:S.pb||{},sv:S.sv||[],sr:S.sr||[],log:S.log||[],dbt:S.dbt||[],rt:S.rt||{},sp:S.sp||[],sl:S.sl||[],cl:S.cl||[],cdr:S.cdr||[],ep:S.ep||[],epd:S.epd||[],epp:S.epp||[],epm:S.epm||[],pe:S.pe||[],wr:S.wr||[],sc:S.sc||[],sm:S.sm||[],emps:S.emps||[],layout:S.layout||{},wallets:S.wallets||[],cm:S.cm||[],dc:S.dc||[],wlim:S.wlim||{},wlimits:S.wlimits||{},mgdBiCfg:S.mgdBiCfg||{},mgdCbiCfg:S.mgdCbiCfg||{},opsTiers:S.opsTiers||{},opsShifts:S.opsShifts||[],opsBills:S.opsBills||[],opsBundles:S.opsBundles||[],opsAlloc:S.opsAlloc||{},opsFollowups:S.opsFollowups||{},opsWholesale:S.opsWholesale||{},opsAlerts:S.opsAlerts||[],shop:S.shop||'',ownerPhone:S.ownerPhone||'',goal:S.goal||0,goalAll:S.goalAll||0,pinv:S.pinv||[],rrq:S.rrq||[],trash:S.trash||{},off:S.off||[],br:S.br||[],bst:S.bst||{},trf:S.trf||[],cfg:S.cfg||{},cfgUpd:S.cfgUpd||0,companies:S.companies||[]};
+  const pack={v:1,t:Date.now(),products:S.products||[],sales:S.sales||[],customers:S.customers||[],expenses:S.expenses||[],pay:S.pay||[],pt:S.pt||[],pb:S.pb||{},sv:S.sv||[],sr:S.sr||[],log:S.log||[],dbt:S.dbt||[],rt:S.rt||{},sp:S.sp||[],sl:S.sl||[],cl:S.cl||[],cdr:S.cdr||[],ep:S.ep||[],epd:S.epd||[],epp:S.epp||[],epm:S.epm||[],pe:S.pe||[],wr:S.wr||[],sc:S.sc||[],sm:S.sm||[],emps:S.emps||[],layout:S.layout||{},wallets:S.wallets||[],cm:S.cm||[],dc:S.dc||[],wlim:S.wlim||{},wlimits:S.wlimits||{},mgdBiCfg:S.mgdBiCfg||{},mgdCbiCfg:S.mgdCbiCfg||{},opsTiers:S.opsTiers||{},opsShifts:S.opsShifts||[],opsBills:S.opsBills||[],opsBundles:S.opsBundles||[],opsAlloc:S.opsAlloc||{},opsFollowups:S.opsFollowups||{},opsWholesale:S.opsWholesale||{},opsAlerts:S.opsAlerts||[],navCfg:S.navCfg||null,shop:S.shop||'',ownerPhone:S.ownerPhone||'',goal:S.goal||0,goalAll:S.goalAll||0,pinv:S.pinv||[],rrq:S.rrq||[],trash:S.trash||{},off:S.off||[],br:S.br||[],bst:S.bst||{},trf:S.trf||[],cfg:S.cfg||{},cfgUpd:S.cfgUpd||0,companies:S.companies||[]};
   if(_syncAuth){pack.pw=S.pw||'';pack.users=S.users||[];pack.opsSec=S.opsSec||{};}
   /* حد Firestore هو 1MiB للمستند. نحافظ على الطلب أقل من ~900KB:
      أولاً نستبعد الصور/الشعارات (تُستعاد محلياً عند الدمج)، ثم نقلّل السجل. */
@@ -3704,7 +3748,7 @@ function fbApply(rawD){
   if(_has('bst')&&d.bst&&typeof d.bst==='object')S.bst=d.bst;
   if(_has('cfg')&&d.cfg&&typeof d.cfg==='object'&&(+d.cfgUpd||0)>=(+S.cfgUpd||0)){S.cfg=d.cfg;S.cfgUpd=+d.cfgUpd||S.cfgUpd}
   if(d.pb&&typeof d.pb==='object')S.pb=d.pb; if(d.wlim&&typeof d.wlim==='object')S.wlim=d.wlim; if(d.wlimits&&typeof d.wlimits==='object')S.wlimits=d.wlimits; if(d.mgdBiCfg&&typeof d.mgdBiCfg==='object')S.mgdBiCfg=Object.assign({},S.mgdBiCfg||{},d.mgdBiCfg); if(d.mgdCbiCfg&&typeof d.mgdCbiCfg==='object')S.mgdCbiCfg=Object.assign({},S.mgdCbiCfg||{},d.mgdCbiCfg);
-  if(d.opsTiers&&typeof d.opsTiers==='object')S.opsTiers=d.opsTiers; if(Array.isArray(d.opsShifts))S.opsShifts=d.opsShifts; if(Array.isArray(d.opsBills))S.opsBills=d.opsBills; if(Array.isArray(d.opsBundles))S.opsBundles=d.opsBundles; if(d.opsAlloc&&typeof d.opsAlloc==='object')S.opsAlloc=d.opsAlloc; if(d.opsFollowups&&typeof d.opsFollowups==='object')S.opsFollowups=d.opsFollowups; if(d.opsWholesale&&typeof d.opsWholesale==='object')S.opsWholesale=d.opsWholesale; if(Array.isArray(d.opsAlerts))S.opsAlerts=d.opsAlerts; if(d.opsSec&&typeof d.opsSec==='object'&&localStorage.getItem('magd_sync_auth')==='1')S.opsSec=d.opsSec;
+  if(d.opsTiers&&typeof d.opsTiers==='object')S.opsTiers=d.opsTiers; if(Array.isArray(d.opsShifts))S.opsShifts=d.opsShifts; if(Array.isArray(d.opsBills))S.opsBills=d.opsBills; if(Array.isArray(d.opsBundles))S.opsBundles=d.opsBundles; if(d.opsAlloc&&typeof d.opsAlloc==='object')S.opsAlloc=d.opsAlloc; if(d.opsFollowups&&typeof d.opsFollowups==='object')S.opsFollowups=d.opsFollowups; if(d.opsWholesale&&typeof d.opsWholesale==='object')S.opsWholesale=d.opsWholesale; if(Array.isArray(d.opsAlerts))S.opsAlerts=d.opsAlerts;if(d.navCfg&&typeof d.navCfg==='object'&&Array.isArray(d.navCfg.show))S.navCfg=d.navCfg; if(d.opsSec&&typeof d.opsSec==='object'&&localStorage.getItem('magd_sync_auth')==='1')S.opsSec=d.opsSec;
   if(d.rt&&typeof d.rt==='object')S.rt=d.rt;
   if(d.layout&&typeof d.layout==='object')S.layout=d.layout;
   if(d.shop!=null)S.shop=d.shop;
@@ -8335,7 +8379,7 @@ function attModal(){
 <script src="./magd-cfo.js?v=3300"></script>
 <script src="./magd-bi.js?v=3300"></script>
 <script src="./magd-cust-bi.js?v=3300"></script>
-<script src="./magd-ux.js?v=3301"></script>
+<script src="./magd-ux.js?v=3303"></script>
 <script src="./magd-ops.js?v=3300"></script>
 <script>(function(){
   function syncBtn(){
