@@ -132,30 +132,40 @@
       /* Inline Backup Strip (NEVER covers buttons or forms) */
       '#bkb.ux-inline-bk{position:static!important;margin:0 0 10px!important;box-shadow:none!important;background:var(--card)!important;color:var(--tx)!important;border:1px solid #f59e0b!important;border-inline-start:4px solid #f59e0b!important}',
       '#bkb.ux-inline-bk #bklater{color:var(--tx)!important;background:transparent!important;border-color:var(--bd)!important}',
-      /* #yf clean, symmetrical, original-style layout (zero orphan cells, zero duplication) */
-      '#yf{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:8px 10px!important;align-items:end}',
+      /* #yf — 8 boxes side-by-side on Desktop + sleek hover/focus motion */
+      '@keyframes uxYfCardIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}',
+      '.card:has(#yf){animation:uxYfCardIn .32s cubic-bezier(.22,1,.36,1) both}',
+      '#yf{display:grid!important;grid-template-columns:repeat(8,minmax(0,1fr))!important;gap:8px!important;align-items:stretch}',
       '#yf > .full,#yf > #lmn,#yf > #ypmHint,#yf > #ycr,#yf > #uxYfPreview{grid-column:1 / -1!important}',
-      '#yf label:has(input[name="ref"]){grid-column:span 2!important}',
-      '#yf label:has(select[name="pm"]){grid-column:1 / -1!important}',
-      '#yf label{min-width:0!important;margin:0!important;font-size:11.5px}',
-      '#yf label select,#yf label input:not([type="checkbox"]){width:100%!important;min-width:0!important;min-height:36px!important;padding:5px 8px!important}',
+      '#yf > label:not(:has(input[type="checkbox"])){grid-column:span 1!important;min-width:0!important;margin:0!important;font-size:11.5px;display:flex!important;flex-direction:column!important;justify-content:space-between!important;gap:6px!important;padding:9px 8px!important;border-radius:12px!important;border:1px solid var(--bd)!important;background:var(--surf-2,rgba(148,163,184,.06))!important;transition:transform .18s cubic-bezier(.22,1,.36,1),border-color .18s ease,box-shadow .18s ease,background-color .18s ease!important}',
+      '#yf > label:not(:has(input[type="checkbox"])):hover{transform:translateY(-2px);border-color:rgba(13,148,136,.55)!important;box-shadow:0 6px 18px rgba(13,148,136,.14)!important}',
+      '#yf > label:not(:has(input[type="checkbox"])):focus-within{transform:translateY(-2px);border-color:var(--pri)!important;box-shadow:0 0 0 3px rgba(13,148,136,.18),0 8px 20px rgba(13,148,136,.16)!important;background:var(--card)!important}',
+      '#yf label select,#yf label input:not([type="checkbox"]){width:100%!important;min-width:0!important;min-height:40px!important;padding:6px 8px!important;font-size:12.5px!important;border-radius:9px!important;transition:border-color .16s ease,background-color .16s ease}',
       '#yf label input[type="checkbox"]{width:18px!important;height:18px!important;min-height:18px!important;min-width:18px!important;flex:0 0 auto!important;accent-color:var(--pri);cursor:pointer}',
-      '#yf label:has(input[type="checkbox"]){order:20;grid-column:span 2!important;display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;gap:7px!important;cursor:pointer;min-height:36px}',
+      '#yf label:has(input[type="checkbox"]){order:20;grid-column:span 4!important;display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;gap:7px!important;cursor:pointer;min-height:38px}',
       '#yf > #ypv{display:none!important}',
       '#yf > #opsLossWarn{order:18;grid-column:1 / -1!important}',
       '#yf > #uxYfPreview{order:19}',
-      '#yf > .full:has(button:not([type="button"])){order:21;grid-column:span 2!important;display:flex!important;justify-content:flex-end!important;align-items:center!important;margin:0!important}',
-      '#yf > .full:has(button:not([type="button"])) button{min-width:120px}',
-      '#ypmHint{display:block!important;text-align:right;line-height:1.45!important;padding:5px 9px!important;font-size:11.5px!important}',
+      '#yf > .full:has(button:not([type="button"])){order:21;grid-column:span 4!important;display:flex!important;justify-content:flex-end!important;align-items:center!important;margin:0!important}',
+      '#yf > .full:has(button:not([type="button"])) button{min-width:140px;min-height:42px;transition:transform .16s cubic-bezier(.22,1,.36,1),box-shadow .16s ease}',
+      '#yf > .full:has(button:not([type="button"])) button:hover{transform:translateY(-1px);box-shadow:0 8px 20px rgba(13,148,136,.28)}',
+      '#yf > .full:has(button:not([type="button"])) button:active{transform:scale(.97)}',
+      '#ypmHint{display:block!important;text-align:right;line-height:1.45!important;padding:6px 10px!important;font-size:11.5px!important}',
       '#lmn{font-size:11.5px!important;line-height:1.45!important}',
-      '.ux-pre-btn{border:1px solid var(--bd);background:var(--surf-2,rgba(148,163,184,.08));color:var(--tx);border-radius:999px;padding:4px 10px;font-size:11.5px;font-weight:700;cursor:pointer;min-height:30px;transition:all .12s}',
+      '.ux-pre-btn{border:1px solid var(--bd);background:var(--surf-2,rgba(148,163,184,.08));color:var(--tx);border-radius:999px;padding:4px 10px;font-size:11.5px;font-weight:700;cursor:pointer;min-height:30px;transition:all .14s ease}',
       '.ux-pre-btn:hover{border-color:var(--pri);color:var(--pri)}',
       /* Live "Before You Save" Impact Preview — slim 1-row bar with crisp short labels */
       '#uxYfPreview{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:5px 6px;border-radius:10px;border:1px solid var(--bd);background:var(--surf-2,rgba(148,163,184,.08))}',
-      '.ux-pv-box{padding:4px 6px;border-radius:7px;background:var(--card);border:1px solid var(--bd);text-align:center}',
+      '.ux-pv-box{padding:5px 6px;border-radius:7px;background:var(--card);border:1px solid var(--bd);text-align:center;transition:transform .16s ease,border-color .16s ease}',
+      '.ux-pv-box:hover{transform:translateY(-1px);border-color:rgba(13,148,136,.4)}',
       '.ux-pv-box small{display:block;font-size:10.5px;color:var(--mut);margin-bottom:1px;white-space:nowrap}',
       '.ux-pv-box b{display:block;font-size:12.5px;font-variant-numeric:tabular-nums;white-space:nowrap}',
       '.ux-pv-box.pos b{color:#10b981}.ux-pv-box.neg b{color:#ef4444}.ux-pv-box.zero b{color:var(--mut)}',
+      /* Copy button in #yf card header */
+      '#uxYfCopyBtn{transition:transform .14s ease,border-color .14s ease,color .14s ease}',
+      '#uxYfCopyBtn:hover{transform:translateY(-1px);border-color:var(--pri)!important;color:var(--pri)!important}',
+      '#uxYfCopyBtn:active{transform:scale(.96)}',
+      '@media (prefers-reduced-motion:reduce){.card:has(#yf),#yf > label,.ux-pv-box,#uxYfCopyBtn,#yf button{animation:none!important;transition:none!important;transform:none!important}}',
       /* POS Smart Cart Empty State & Sticky Mobile Bar */
       '#uxCartEmpty{border:1.5px dashed var(--bd);border-radius:12px;padding:18px 14px;text-align:center;color:var(--mut);margin-top:8px;background:var(--card)}',
       '#uxStickyCart{display:none;position:fixed;bottom:64px;inset-inline:12px;z-index:9970;background:linear-gradient(135deg,#0f766e,#0d9488);color:#fff;border-radius:14px;padding:10px 14px;box-shadow:0 10px 26px rgba(15,118,110,.4);align-items:center;justify-content:space-between;gap:10px;cursor:pointer;font-weight:700;font-size:13.5px}',
@@ -192,8 +202,8 @@
       '  .top h1{font-size:15.5px!important}',
       '  #hb{flex-wrap:wrap!important}',
       '  .btn,.btn.sm,button.btn{min-height:38px}',
-      '  #yf{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:6px 7px!important}',
-      '  #yf label:has(input[name="ref"]),#yf label:has(select[name="pm"]){grid-column:1 / -1!important}',
+      '  #yf{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:7px!important}',
+      '  #yf > label:not(:has(input[type="checkbox"])){padding:7px!important}',
       '  #yf label:has(input[type="checkbox"]){grid-column:1 / 2!important;font-size:11px!important}',
       '  #yf > .full:has(button:not([type="button"])){grid-column:2 / 3!important}',
       '  #yf > .full:has(button:not([type="button"])) button{width:100%!important;min-width:0!important}',
@@ -213,7 +223,7 @@
       '  .ux-mob-cards tbody td{border:0!important;padding:2px 0!important;display:flex;align-items:center;gap:4px;font-size:12.5px}',
       '  .ux-mob-cards tbody td:last-child{grid-column:1 / -1;justify-content:flex-start;flex-wrap:wrap;margin-top:4px;padding-top:6px!important;border-top:1px dashed var(--bd)!important}',
       '}',
-      '@media (min-width:721px) and (max-width:1024px){#yf{grid-template-columns:repeat(4,minmax(0,1fr))!important}}'
+      '@media (min-width:721px) and (max-width:1099px){#yf{grid-template-columns:repeat(4,minmax(0,1fr))!important}#yf label:has(input[type="checkbox"]),#yf > .full:has(button:not([type="button"])){grid-column:span 2!important}}'
     ].join('\n');
     document.head.appendChild(st);
   }
@@ -660,6 +670,52 @@
     if (!yf) return;
     if (yf.elements.amt) yf.elements.amt.setAttribute('inputmode', 'decimal');
     if (yf.elements.fee) yf.elements.fee.setAttribute('inputmode', 'decimal');
+
+    // Clean header Copy button (copies current operation summary in 1 tap)
+    if (!document.getElementById('uxYfCopyBtn')) {
+      var card = yf.closest('.card');
+      if (card) {
+        var hdr = card.firstElementChild;
+        var cb = document.createElement('button');
+        cb.type = 'button'; cb.id = 'uxYfCopyBtn'; cb.className = 'btn g sm';
+        cb.style.cssText = 'padding:4px 10px;min-height:30px;font-size:11.5px';
+        cb.textContent = '📄 نسخ';
+        cb.title = 'نسخ تفاصيل العملية الحالية';
+        cb.onclick = function () {
+          var getSel = function (el) { return el && el.options && el.selectedIndex >= 0 ? el.options[el.selectedIndex].text : (el ? el.value : ''); };
+          var prov = yf.elements.prov ? yf.elements.prov.value : '';
+          var typ = getSel(yf.elements.type);
+          var amt = num(yf.elements.amt && yf.elements.amt.value);
+          var fee = num(yf.elements.fee && yf.elements.fee.value);
+          var ref = yf.elements.ref ? (yf.elements.ref.value || '').trim() : '';
+          var pm = getSel(yf.elements.pm);
+          var txt = '💳 عملية دفع — ' + ((typeof S !== 'undefined' && S.shop) || 'Magd ERP') +
+            '\nالخدمة: ' + prov +
+            '\nالنوع: ' + typ +
+            '\nالمبلغ: ' + fmtMoney(amt) +
+            '\nالعمولة: ' + fmtMoney(fee) +
+            (ref ? '\nالمرجع: ' + ref : '') +
+            '\nطريقة التحصيل: ' + pm;
+          try { navigator.clipboard.writeText(txt); uxToast('تم نسخ تفاصيل العملية ✅', { type: 'ok' }); beep('ok'); }
+          catch (e) { uxToast('تعذّر النسخ التلقائي', { type: 'warn' }); }
+        };
+        if (hdr && hdr.style && hdr.style.display === 'flex') {
+          hdr.appendChild(cb);
+        } else {
+          var tEl = card.querySelector('b');
+          if (tEl && tEl.parentNode === card) {
+            var wrap = document.createElement('div');
+            wrap.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap';
+            var btns = document.createElement('div');
+            btns.style.cssText = 'display:flex;gap:6px;align-items:center;flex-wrap:wrap';
+            card.insertBefore(wrap, tEl);
+            wrap.appendChild(tEl);
+            wrap.appendChild(btns);
+            btns.appendChild(cb);
+          }
+        }
+      }
+    }
 
     // Keep #yf uncluttered (quick presets & quick amount chips removed per user preference)
     var _oldPre = document.getElementById('uxEpPresets'); if (_oldPre) _oldPre.remove();

@@ -289,13 +289,21 @@
       b.title = 'قراءة رسالة تحويل فودافون كاش / إنستاباي تلقائياً';
       b.onclick = openSmsModal;
       var card = yf.closest('.card');
-      var titleEl = card ? card.querySelector('b') : null;
-      if (titleEl && titleEl.parentNode === card) {
-        var hdr = document.createElement('div');
-        hdr.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap';
-        card.insertBefore(hdr, titleEl);
-        hdr.appendChild(titleEl);
-        hdr.appendChild(b);
+      var copyBtn = document.getElementById('uxYfCopyBtn');
+      if (copyBtn && copyBtn.parentNode) {
+        copyBtn.insertAdjacentElement('beforebegin', b);
+      } else {
+        var titleEl = card ? card.querySelector('b') : null;
+        if (titleEl && titleEl.parentNode === card) {
+          var hdr = document.createElement('div');
+          hdr.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap';
+          var acts = document.createElement('div');
+          acts.style.cssText = 'display:flex;gap:6px;align-items:center;flex-wrap:wrap';
+          card.insertBefore(hdr, titleEl);
+          hdr.appendChild(titleEl);
+          hdr.appendChild(acts);
+          acts.appendChild(b);
+        }
       }
     }
 
