@@ -495,7 +495,7 @@ test('v2.5.0 CFO e-pay analytics: 7 restored sections, 12-month trend, walf fix,
 
   // Version parity across files (bumped to v3.5.0)
   assert.ok(html.includes('<title>Magd ERP v3.5.0</title>'), 'index.html title must be v3.5.0');
-  assert.ok(sw.includes("const CACHE = 'magd-erp-v3500';"), 'sw.js CACHE must be magd-erp-v3500');
+  assert.ok(sw.includes("const CACHE = 'magd-erp-v3501';"), 'sw.js CACHE must be magd-erp-v3501');
   assert.ok(fs.readFileSync(path.join(root, 'manifest.webmanifest'), 'utf8').includes('v3.5.0'), 'manifest must be v3.5.0');
   assert.ok(fs.readFileSync(path.join(root, 'magd-hooks.js'), 'utf8').includes("version: '3.5.0'"), 'magd-hooks version must be 3.0.0');
 
