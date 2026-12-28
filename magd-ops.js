@@ -1,5 +1,5 @@
 /* ============================================================
-   Magd ERP v3.4.0 — magd-ops.js
+   Magd ERP v3.5.0 — magd-ops.js
    Pro Operations Suite (8 Commercial Modules):
    1) Smart Egyptian Cash SMS Parser (VF Cash / InstaPay / Orange /
       Etisalat / Fawry) + duplicate reference guard + #yf autofill
@@ -14,7 +14,7 @@
 (function () {
   'use strict';
 
-  var VER = '3.4.0';
+  var VER = '3.5.0';
   var K_SNAPS = 'magd_ops_snaps';
   var ACTIVE_TAB = 'sms';
   var DENOMS = [200, 100, 50, 20, 10, 5, 1];
