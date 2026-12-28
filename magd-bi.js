@@ -1,8 +1,8 @@
 /* ============================================================
-   Magd ERP v3.3.1 — magd-bi.js
+   Magd ERP v3.4.0 — magd-bi.js
    📈 بوابة المدير التنفيذية — Power BI Visual Studio Edition
    - 3 صفحات مترابطة (النظرة التنفيذية + عملاء الدفع 360° + المقارنة والقرارات)
-   - جديد v3.3.1 (تحسين بصري خالص بدون المساس بالبيانات أو الحسابات):
+   - جديد v3.4.0 (تحسين بصري خالص بدون المساس بالبيانات أو الحسابات):
      * توهج محيطي ناعم للوضع الليلي (Ambient Glow) + لمعان زجاجي للهيدر + نقطة نبض حية متحركة في Live Ticker
      * بطاقات KPI بتوهج لوني رقيق في الزاوية + دوائر أيقونات مضيئة + Sparklines بتعبئة متدرجة (Gradient Area)
      * عدّاد قوس دائري لنقطة التعادل اليومية (Radial Gauge SVG) + أشرطة حصة الشركات المصغّرة داخل الجدول
@@ -903,7 +903,7 @@
       '<div style="display:flex;align-items:center;gap:10px">' +
       (logo ? '<img src="' + logo + '" alt="logo" style="width:38px;height:38px;border-radius:10px;object-fit:cover;border:1.5px solid rgba(255,255,255,.45);box-shadow:0 4px 12px rgba(0,0,0,.2)">' : '') +
       '<div><div style="font-size:18px;font-weight:900;line-height:1.2;letter-spacing:-0.01em">📈 ' + esc2(S.shop || 'Magd ERP') + ' — بوابة المدير BI</div>' +
-      '<div style="font-size:10.5px;opacity:.92;margin-top:1px">' + esc2(A.R.label) + ' · v3.3.1 · ' + esc2(nowStr()) + '</div></div></div>' +
+      '<div style="font-size:10.5px;opacity:.92;margin-top:1px">' + esc2(A.R.label) + ' · v3.4.0 · ' + esc2(nowStr()) + '</div></div></div>' +
       '<div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center">' +
       [['exec', '🏢 التنفيذية'], ['epay360', '💳 الدفع 360°' + (A.silentVips.length ? ' (' + A.silentVips.length + ')' : '')], ['compare', '⚖️ المقارنة']].map(function (pg) {
         return '<button class="bi-btn-w ' + (STATE.page === pg[0] ? 'on' : '') + '" data-bipage="' + pg[0] + '">' + pg[1] + '</button>';
@@ -1073,7 +1073,7 @@
   function buildSnapshotPayload(A) {
     var P = activePalette(), note = String(getCfg().managerNote || '').trim();
     return {
-      title: 'تقرير بوابة المدير — ' + (S.shop || 'Magd ERP'), version: 'v3.3.1', generatedAt: nowStr(), rangeLabel: A.R.label, managerNote: note,
+      title: 'تقرير بوابة المدير — ' + (S.shop || 'Magd ERP'), version: 'v3.4.0', generatedAt: nowStr(), rangeLabel: A.R.label, managerNote: note,
       dark: P.dk, accent: P.pri, accent2: P.pri2, privacy: { phones: STATE.maskPhones, cost: STATE.maskCost, names: STATE.maskNames },
       story: A.story, breakEven: A.breakEven, forecast: A.forecast, equilibrium: A.equilibrium,
       kpis: { totalRev: A.cur.totalRev, shopRev: A.cur.shopRev, epFee: A.cur.epFee, epProfit: A.cur.epProfit, netProfit: A.cur.netProfit, margin: A.cur.margin, expAmt: STATE.maskCost ? null : A.cur.expAmt, totalCash: A.totalCash, totalAr: A.totalAr, totalAp: A.totalAp, totalOps: A.cur.totalOps },
@@ -1164,7 +1164,7 @@
       });
 
       ctx.fillStyle = P.mut; ctx.textAlign = 'center'; ctx.font = (portrait ? 18 : 14) + 'px system-ui,Tahoma,Arial';
-      ctx.fillText('Magd ERP v3.3.1 · بدون كلمات سر أو مفاتيح' + (STATE.maskPhones || STATE.maskNames ? ' · وضع الخصوصية مفعّل' : ''), W / 2, H - 30);
+      ctx.fillText('Magd ERP v3.4.0 · بدون كلمات سر أو مفاتيح' + (STATE.maskPhones || STATE.maskNames ? ' · وضع الخصوصية مفعّل' : ''), W / 2, H - 30);
       finish();
     });
   }

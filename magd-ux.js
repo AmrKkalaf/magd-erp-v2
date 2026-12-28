@@ -1,5 +1,5 @@
 /* ============================================================
-   Magd ERP v3.3.1 — magd-ux.js
+   Magd ERP v3.4.0 — magd-ux.js
    UI/UX Upgrade Suite (All 5 Pillars):
    1) Speed & Focus: Ctrl+K Command Palette, Focus Mode,
       POS Above-the-Fold + Sticky Checkout Bar, E-Pay Quick Presets
@@ -17,7 +17,7 @@
 (function () {
   'use strict';
 
-  var VER = '3.3.1';
+  var VER = '3.4.0';
   var K_FOCUS = 'magd_ux_focus';
   var K_FONT = 'magd_ux_font';
   var K_SOUND = 'magd_ux_sound';
@@ -88,7 +88,7 @@
     var st = document.createElement('style');
     st.id = 'uxStyle';
     st.textContent = [
-      '/* Magd ERP v3.3.1 UX Layer */',
+      '/* Magd ERP v3.4.0 UX Layer */',
       ':root{--ux-font:"IBM Plex Sans Arabic",system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif}',
       'body{font-family:var(--ux-font)!important;font-variant-numeric:tabular-nums}',
       'html[data-ux-font="lg"] body{font-size:16px}',
@@ -274,7 +274,7 @@
     x.onclick = function () { el.remove(); };
     el.appendChild(x);
     w.appendChild(el);
-    var ms = opts.duration || (opts.onUndo ? 5500 : 3310);
+    var ms = opts.duration || (opts.onUndo ? 5500 : 3400);
     setTimeout(function () { if (el.parentNode) el.remove(); }, ms);
     return el;
   }
