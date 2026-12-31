@@ -144,7 +144,7 @@
     };
     if (!orig) return res;
 
-    if (/فودافون|vodafone|vf\s*cash|\*9#/.test(norm)) { res.prov = 'فودافون كاش'; res.confidence += 25; res.reasons.push('فودافون كاش'); }
+    if (/فودافون|vodafone|vf\s*cash|\*9#|\bvf[0-9]{4,}/i.test(norm)) { res.prov = 'فودافون كاش'; res.confidence += 25; res.reasons.push('فودافون كاش'); }
     else if (/انستاباي|instapay|ipn/.test(norm)) { res.prov = 'انستاباي'; res.confidence += 25; res.reasons.push('إنستاباي'); }
     else if (/اورنج|اورانج|orange\s*cash|orange/.test(norm)) { res.prov = 'أورنج كاش'; res.confidence += 25; res.reasons.push('أورنج كاش'); }
     else if (/اتصالات|etisalat|e&\s*cash/.test(norm)) { res.prov = 'اتصالات كاش'; res.confidence += 25; res.reasons.push('اتصالات كاش'); }
@@ -679,7 +679,9 @@
     if (document.getElementById('opsStyle')) return;
     var st = document.createElement('style'); st.id = 'opsStyle';
     st.textContent = [
-      '.ops-wrap{display:grid;gap:10px}',
+      '.ops-wrap{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;max-width:100%;overflow-x:clip}',
+      '.ops-wrap>*,.ops-wrap .card{min-width:0;max-width:100%;box-sizing:border-box}',
+      '.ops-wrap .tw{max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}',
       '.ops-hero{background:linear-gradient(135deg,#0f172a 0%,#0f766e 100%);color:#fff;border-radius:16px;padding:13px 16px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;box-shadow:0 10px 26px rgba(15,118,110,.22)}',
       '.ops-tabs{display:flex;gap:6px;flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:2px 0 4px;margin:0}',
       '.ops-tabs::-webkit-scrollbar{display:none}',
