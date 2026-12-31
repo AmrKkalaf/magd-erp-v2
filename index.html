@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Magd ERP v3.5.0</title>
+<title>Magd ERP v3.6.0</title>
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://apis.google.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://*.googleapis.com https://generativelanguage.googleapis.com https://*.google.com https://*.firebaseio.com wss://*.firebaseio.com https://*.firebaseapp.com https://*.workers.dev https://*.cloudfunctions.net; frame-src https://*.firebaseapp.com; worker-src 'self'; manifest-src 'self'; media-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
@@ -273,7 +273,7 @@ nav#nav button:hover{border-color:var(--pri)}
 </head>
 <body>
 <div class="wrap">
-<div class="top"><h1>🛍️ Magd ERP <small style="font-size:10px;font-weight:400;opacity:.65;vertical-align:middle">v3.5.0</small></h1><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end"><button type="button" class="btn g sm" id="hdrCbiBtn" title="مركز ذكاء العملاء BI" aria-label="ذكاء العملاء BI" style="padding:6px 10px">👥</button><button type="button" class="btn g sm" id="hdrBiBtn" title="بوابة المدير التنفيذية BI" aria-label="بوابة المدير BI" style="padding:6px 10px">📈</button><button type="button" class="btn g sm" id="hdrThemeBtn" title="تبديل الوضع الليلي/النهاري" aria-label="تبديل الوضع الليلي والنهاري" style="padding:6px 10px">🌙</button><div id="hb" style="display:flex;gap:6px;align-items:center;flex-wrap:nowrap"></div></div></div>
+<div class="top"><h1>🛍️ Magd ERP <small style="font-size:10px;font-weight:400;opacity:.65;vertical-align:middle">v3.6.0</small></h1><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end"><button type="button" class="btn g sm" id="hdrCbiBtn" title="مركز ذكاء العملاء BI" aria-label="ذكاء العملاء BI" style="padding:6px 10px">👥</button><button type="button" class="btn g sm" id="hdrBiBtn" title="بوابة المدير التنفيذية BI" aria-label="بوابة المدير BI" style="padding:6px 10px">📈</button><button type="button" class="btn g sm" id="hdrThemeBtn" title="تبديل الوضع الليلي/النهاري" aria-label="تبديل الوضع الليلي والنهاري" style="padding:6px 10px">🌙</button><div id="hb" style="display:flex;gap:6px;align-items:center;flex-wrap:nowrap"></div></div></div>
 <nav id="nav" aria-label="التنقل الرئيسي"></nav>
 <div id="view"></div>
 </div>
@@ -1607,9 +1607,27 @@ function walletTransfer(){
 }
 
 window._CPER=window._CPER||{from:'',to:''};
-per0=()=>{const N=new Date();const CP=window._CPER||{};return PER==='day'?sod(Date.now()):PER==='yesterday'?sod(Date.now())-DAY:PER==='month'?new Date(N.getFullYear(),N.getMonth(),1).getTime():PER==='custom'?(CP.from?new Date(CP.from+'T00:00:00').getTime():0):0};
-per1=()=>{const CP=window._CPER||{};return PER==='yesterday'?sod(Date.now()):PER==='custom'?(CP.to?new Date(CP.to+'T23:59:59').getTime()+1:Date.now()+DAY*365):Date.now()+DAY*365;};
-const chips=()=>`<div class="chips" style="align-items:center">${[['day','اليوم'],['yesterday','أمس'],['month','هذا الشهر'],['all','الكل'],['custom','مخصص']].map(c=>`<button class="${PER===c[0]?'on':''}" data-p="${c[0]}">${c[1]}</button>`).join('')}${PER==='custom'?`<input type="date" id="cperFrom" value="${esc(window._CPER.from||'')}" style="max-width:150px;padding:6px 8px;font-size:12px"><input type="date" id="cperTo" value="${esc(window._CPER.to||'')}" style="max-width:150px;padding:6px 8px;font-size:12px"><button class="btn sm g" id="cperApply" type="button">تطبيق</button>`:''}</div>`;
+window._PMON=window._PMON||null;
+const pmonObj=()=>{if(window._PMON&&typeof window._PMON.y==='number')return window._PMON;const d=new Date();return{y:d.getFullYear(),m:d.getMonth()}};
+const pmonLabel=(o)=>{o=o||pmonObj();try{return new Date(o.y,o.m,1).toLocaleDateString('ar-EG',{month:'long',year:'numeric'})}catch(e){return o.y+'-'+(o.m+1)}};
+const pmonShift=(delta)=>{const o=pmonObj(),d=new Date(o.y,o.m+delta,1);window._PMON={y:d.getFullYear(),m:d.getMonth()};PER='month';};
+const pmonIsCur=()=>{const o=pmonObj(),d=new Date();return o.y===d.getFullYear()&&o.m===d.getMonth()};
+window.pmonObj=pmonObj;window.pmonLabel=pmonLabel;window.pmonShift=pmonShift;
+const _walDir=t=>(t==='wd'||t==='trin')?'in':'out';
+const _walFlow=(v,dir,a,b)=>{
+  const np=_mdxNP(v);
+  const ptSum=sm((S.pt||[]).filter(x=>x&&_mdxNP(x.prov)===np&&!(x.pend&&x.pendCashOut)&&(x.date||0)>=a&&(x.date||0)<b&&(!dir||_walDir(x.type)===dir)),x=>+x.amt||0);
+  let peSum=0;
+  if(dir==='out'){peSum=sm((S.pe||[]).filter(x=>x&&x.src==='wallet'&&_mdxNP(x.prov)===np&&(x.date||0)>=a&&(x.date||0)<b&&_peWalSigned(x)<0),x=>-_peWalSigned(x));}
+  else if(dir==='in'){peSum=sm((S.pe||[]).filter(x=>x&&x.src==='wallet'&&_mdxNP(x.prov)===np&&(x.date||0)>=a&&(x.date||0)<b&&_peWalSigned(x)>0),_peWalSigned);}
+  return r2(ptSum+peSum);
+};
+window._walDir=_walDir;window._walFlow=_walFlow;
+per0=()=>{const CP=window._CPER||{};if(PER==='day')return sod(Date.now());if(PER==='yesterday')return sod(Date.now())-DAY;if(PER==='month'){const o=pmonObj();return new Date(o.y,o.m,1).getTime();}if(PER==='custom')return CP.from?new Date(CP.from+'T00:00:00').getTime():0;return 0};
+per1=()=>{const CP=window._CPER||{};if(PER==='day')return sod(Date.now())+DAY;if(PER==='yesterday')return sod(Date.now());if(PER==='month'){const o=pmonObj();return new Date(o.y,o.m+1,1).getTime();}if(PER==='custom')return CP.to?new Date(CP.to+'T23:59:59.999').getTime()+1:Date.now()+DAY*365;return Date.now()+DAY*365;};
+const _pmonNavHtml=(attr,o)=>`<span style="display:inline-flex;align-items:center;gap:3px;border:1px solid var(--bd);border-radius:999px;padding:2px 4px;background:var(--surf-2,rgba(148,163,184,.08))"><button type="button" data-${attr}="-1" title="الشهر السابق" aria-label="الشهر السابق" style="border:0;background:transparent;color:var(--tx);cursor:pointer;padding:2px 7px;font-weight:900;border-radius:999px">▶</button><span style="font-size:11.5px;font-weight:800;min-width:86px;text-align:center;white-space:nowrap">${esc(pmonLabel(o))}</span><button type="button" data-${attr}="1" title="الشهر التالي" aria-label="الشهر التالي" style="border:0;background:transparent;color:var(--tx);cursor:pointer;padding:2px 7px;font-weight:900;border-radius:999px">◀</button></span>`;
+const chips=()=>`<div class="chips" style="align-items:center;flex-wrap:wrap;gap:6px">${[['day','اليوم'],['yesterday','أمس'],['month',pmonIsCur()?'هذا الشهر':'شهر محدد'],['all','الكل'],['custom','مخصص']].map(c=>`<button class="${PER===c[0]?'on':''}" data-p="${c[0]}">${c[1]}</button>`).join('')}${_pmonNavHtml('pmon-nav',pmonObj())}${PER==='custom'?`<input type="date" id="cperFrom" value="${esc(window._CPER.from||'')}" style="max-width:145px;padding:5px 8px;font-size:12px"><input type="date" id="cperTo" value="${esc(window._CPER.to||'')}" style="max-width:145px;padding:5px 8px;font-size:12px"><button class="btn sm g" id="cperApply" type="button">تطبيق</button>`:''}</div>`;
+if(!window.__pmonBound){window.__pmonBound=true;document.addEventListener('click',e=>{const b=e.target&&e.target.closest?e.target.closest('[data-pmon-nav]'):null;if(b){pmonShift(+b.getAttribute('data-pmon-nav')||0);render();return;}const p=e.target&&e.target.closest?e.target.closest('[data-p="month"]'):null;if(p){window._PMON=null;}},true);}
 const dbtn=(a,id)=>UN?`<td><button class="btn d sm" data-${a}="${id}">${delArm===id?'تأكيد؟':'حذف'}</button></td>`:'';
 const _peDrwSigned=x=>{if(!x||x.src!=='drawer')return 0;const a=+x.amt||0;if(x.kind==='settle')return x.dir==='in'?a:-a;if(x.kind==='shop_paid')return 0;return -a};
 const _peWalSigned=x=>{if(!x||x.src!=='wallet')return 0;const a=+x.amt||0;if(x.kind==='settle')return x.dir==='in'?a:-a;if(x.kind==='shop_paid')return 0;return -a};
@@ -1772,10 +1790,13 @@ const walBAt=(v,t)=>((S.pb[v]||{}).open||0)+sm((S.pt||[]).filter(x=>_mdxNP(x.pro
 const debtAt=(cid,t)=>sm(S.sales.filter(s=>s.cid===cid&&s.credit&&(s.date||0)<t),s=>s.qty*s.price)-sm(S.pay.filter(x=>x.cid===cid&&(x.date||0)<t),x=>x.amt)+sm(S.dbt.filter(x=>x.cid===cid&&(x.date||0)<t),x=>x.amt);
 const sbalAt=(id,t)=>sm(S.sl.filter(x=>x.sid===id&&(x.date||0)<t),x=>x.amt);
 const epBalAt=(pid,t)=>{
- const total=sm(S.pt.filter(x=>x.pid===pid&&x.credit&&(x.date||0)<t),x=>x.amt+(x.fee||0))+sm(S.epd.filter(x=>x.pid===pid&&(x.date||0)<t),x=>x.amt);
- const paid=sm(S.epp.filter(x=>x.pid===pid&&(x.date||0)<t),x=>x.amt)+sm(S.epm.filter(x=>x.pid===pid&&x.type==='in'&&!x.pending&&(x.date||0)<t),x=>x.amt);
- const outC=sm(S.epm.filter(x=>x.pid===pid&&x.type==='out'&&(x.date||0)<t),x=>x.amt);
- return Math.max(0,r2(total-paid+outC));
+ const ptCr=sm((S.pt||[]).filter(x=>x.pid===pid&&x.credit&&(x.date||0)<t),x=>(+x.amt||0)+(+x.fee||0));
+ const ptPco=sm((S.pt||[]).filter(x=>x.pid===pid&&x.pend&&x.pendCashOut&&!x.credit&&!x.transfer&&(x.date||0)<t),x=>+x.amt||0);
+ const ptTr=sm((S.pt||[]).filter(x=>x.pid===pid&&x.transfer&&!x.credit&&(x.date||0)<t),x=>+x.amt||0);
+ const epdN=sm((S.epd||[]).filter(x=>x.pid===pid&&(x.date||0)<t),x=>x.dir==='out'?-(+x.amt||0):(+x.amt||0));
+ const paid=sm((S.epp||[]).filter(x=>x.pid===pid&&(x.date||0)<t),x=>+x.amt||0)+sm((S.epm||[]).filter(x=>x.pid===pid&&x.type==='in'&&!x.pending&&(x.date||0)<t),x=>+x.amt||0);
+ const outC=sm((S.epm||[]).filter(x=>x.pid===pid&&x.type==='out'&&(x.date||0)<t),x=>+x.amt||0);
+ return Math.max(0,r2(ptCr+ptPco-ptTr+epdN-paid+outC));
 };
 function moneyCfg(){
  if(typeof UN!=='undefined'&&!UN)return;
@@ -2266,10 +2287,16 @@ const epRows=()=>{
   }).join('');
   return rowsHtml+(all.length>L.length?`<tr><td colspan="10" class="mut" style="text-align:center">معروض ${L.length} من ${all.length} عملية — استخدم البحث للتصفية</td></tr>`:'');
 };
+const _pm=pmonObj(),_mA=new Date(_pm.y,_pm.m,1).getTime(),_mB=new Date(_pm.y,_pm.m+1,1).getTime();
+const _dA=sod(Date.now()),_dB=_dA+DAY,_isCurM=pmonIsCur();
 const wal=v=>((S.pb[v]||{}).open||0)+sm((S.pt||[]).filter(x=>_pMatch(x.prov,v)),_ptWalAmt)+sm((S.wr||[]).filter(x=>_pMatch(x.prov,v)&&x.adj),x=>+x.diff||0)+_peWalSum(v);
-const walIn=v=>sm((S.pt||[]).filter(x=>_pMatch(x.prov,v) && (sgn(x)*(+x.amt||0))>=0),x=>Math.abs(+x.amt||0))+sm((S.wr||[]).filter(x=>_pMatch(x.prov,v)&&x.adj&&(+x.diff||0)>0),x=>Math.abs(+x.diff||0));
-const walOut=v=>sm((S.pt||[]).filter(x=>_pMatch(x.prov,v) && (sgn(x)*(+x.amt||0))<0),x=>Math.abs(+x.amt||0))+sm((S.wr||[]).filter(x=>_pMatch(x.prov,v)&&x.adj&&(+x.diff||0)<0),x=>Math.abs(+x.diff||0));
-const wlim=v=>{if(typeof L0==='function'){const l=L0(v);return{maxIn:l.inD,maxOut:l.outD,inM:l.inM,outM:l.outM}}return((S.wlimits=S.wlimits||{})[v]||{})};
+const walInD=v=>_walFlow(v,'in',_dA,_dB);
+const walOutD=v=>_walFlow(v,'out',_dA,_dB);
+const walInM=v=>_walFlow(v,'in',_mA,_mB);
+const walOutM=v=>_walFlow(v,'out',_mA,_mB);
+const walIn=v=>_isCurM?walInD(v):walInM(v);
+const walOut=v=>_isCurM?walOutD(v):walOutM(v);
+const wlim=v=>{if(typeof L0==='function'){const l=L0(v);return{maxIn:l.inD,maxOut:l.outD,inM:l.inM,outM:l.outM}}const o=(S.wlim||{})[v]||{},wl=(S.wlimits||{})[v]||{};return{maxIn:+o.inD||+wl.maxIn||0,maxOut:+o.outD||+wl.maxOut||0,inM:+o.inM||0,outM:+o.outM||0}};
 const fee=sm(T,x=>+x.fee||0),cst=sm(T,x=>+x.cost||0),pf=v=>sm(T.filter(x=>_pMatch(x.prov,v)),x=>(+x.fee||0)-(+x.cost||0));
 const wc=wcfg(),wlist=wc.order.filter(v=>wc.show.includes(v));
 const _walSum=PV.reduce((a,v)=>a+(+wal(v)||0),0);
@@ -2283,16 +2310,25 @@ $('view').innerHTML=`<div class="pay-hero"><div class="top" style="gap:10px"><di
 </div>
 <div class="card"><div class="row" style="margin:0 0 10px;gap:6px;flex-wrap:wrap"><b>👛 لوحة المحافظ</b><span style="display:inline-flex;gap:4px;align-items:center;flex-wrap:wrap"><small class="mut" style="font-size:10.5px">في الصف:</small>${[2,3,4,6].map(c=>`<button type="button" class="btn ${_wCols===c?'':'g'} sm" data-wcols="${c}" style="padding:2px 8px;min-width:28px;font-size:11px">${c}</button>`).join('')}${UN?`<button class="btn g sm" id="wcfg" title="تخصيص المحافظ" style="margin-inline-start:4px">⚙️ المحافظ</button>`:''}</span></div>
 <div style="margin:0 0 10px;display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px">
-  <div class="card stat" style="padding:12px;border-right:4px solid #2563eb"><div class="mut" style="font-size:12px">مجموع رصيد المحافظ</div><div class="ok" style="font-size:24px;font-weight:900">${fmt(PV.reduce((a,v)=>a+(+wal(v)||0),0))}</div><div class="mut" style="font-size:11px">إجمالي كل المحافظ الظاهرة</div></div>
+  <div class="card stat" style="padding:12px;border-right:4px solid #2563eb"><div class="mut" style="font-size:12px">مجموع رصيد المحافظ</div><div class="ok" style="font-size:24px;font-weight:900">${fmt(PV.reduce((a,v)=>a+(+wal(v)||0),0))}</div><div class="mut" style="font-size:11px">الحدود تُصفّر تلقائياً يومياً (00:00) وشهرياً (${esc(pmonLabel(_pm))})</div></div>
 </div>
-<div id="walGrid" style="display:grid;grid-template-columns:repeat(${_wCols},minmax(0,1fr));gap:${_wCols>=4?'5px':'8px'};margin:0">${wlist.map(v=>{const lim=wlim(v),inV=walIn(v),outV=walOut(v),maxIn=+lim.maxIn||0,maxOut=+lim.maxOut||0; const inWarn=maxIn>0&&inV>maxIn; const outWarn=maxOut>0&&outV>maxOut; return `<div class="card stat wcard" data-wal="${esc(v)}" style="cursor:pointer;--wc:${WCOL[v]||'#64748b'};padding:${_wCols>=4?'7px 3px':'9px 5px'};min-height:${_wCols>=4?'68px':'78px'};min-width:0;text-align:center;display:flex;flex-direction:column;justify-content:center;gap:3px;overflow:hidden" title="اضغط لعرض كشف حركة ${esc(v)}">
+<div id="walGrid" style="display:grid;grid-template-columns:repeat(${_wCols},minmax(0,1fr));gap:${_wCols>=4?'5px':'8px'};margin:0">${wlist.map(v=>{const lim=wlim(v),inD=walInD(v),outD=walOutD(v),inM=walInM(v),outM=walOutM(v),maxIn=+lim.maxIn||0,maxOut=+lim.maxOut||0,limInM=+lim.inM||0,limOutM=+lim.outM||0; const inWarn=(_isCurM&&maxIn>0&&inD>maxIn)||(limInM>0&&inM>limInM); const outWarn=(_isCurM&&maxOut>0&&outD>maxOut)||(limOutM>0&&outM>limOutM); return `<div class="card stat wcard" data-wal="${esc(v)}" style="cursor:pointer;--wc:${WCOL[v]||'#64748b'};padding:${_wCols>=4?'7px 3px':'9px 5px'};min-height:${_wCols>=4?'68px':'78px'};min-width:0;text-align:center;display:flex;flex-direction:column;justify-content:center;gap:3px;overflow:hidden" title="اضغط لعرض كشف حركة ${esc(v)}">
   <div style="font-size:${_wCols>=4?'16px':'19px'};line-height:1">${WIC[v]||'👛'}</div>
   <div style="font-size:${_wCols>=4?'10px':'11.5px'};font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(v)}</div>
   <div class="${wal(v)<0?'bad':'ok'}" style="font-size:${_wCols>=4?'11.5px':'14px'};font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${fmt(wal(v))}</div>
   <div class="mut" style="font-size:9.5px">الرصيد</div>
-  ${(inWarn||outWarn)?`<div class="bad" style="font-size:10px">${inWarn?'تجاوز حد الداخل':''}${inWarn&&outWarn?' / ':''}${outWarn?'تجاوز حد الخارج':''}</div>`:''}
+  ${(inWarn||outWarn)?`<div class="bad" style="font-size:9.5px">${inWarn?'⚠️ حد استلام':''}${inWarn&&outWarn?' / ':''}${outWarn?'⚠️ حد إرسال':''}</div>`:''}
 </div>`;}).join('')}</div>
-${UN&&wlist.length?`<details style="margin-top:8px"><summary class="mut" style="cursor:pointer;font-size:12px">⚙️ إعداد حدود/رصيد المحافظ</summary><div style="margin-top:8px;display:grid;gap:8px">${wlist.map(v=>{const lim=wlim(v),maxIn=+lim.maxIn||0,maxOut=+lim.maxOut||0; return `<div class="card" style="margin:0;padding:10px"><b style="font-size:13px">${WIC[v]||'👛'} ${esc(v)}</b><div class="mut" style="font-size:11px;margin-top:4px">الرصيد الحالي: <b class="${wal(v)<0?'bad':'ok'}">${fmt(wal(v))}</b></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px"><label style="font-size:11px">تعديل الرصيد الحالي إلى<input type="number" step="any" data-wsetbal="${esc(v)}" placeholder="${fmt(wal(v))}"></label><label style="font-size:11px">رصيد أول المدة<input type="number" step="any" data-ob="${esc(v)}" value="${(S.pb[v]||{}).open??''}"></label></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px"><label style="font-size:11px">حد يومي داخل (استلام)<input type="number" step="any" data-wmaxin="${esc(v)}" value="${maxIn||''}" placeholder="60000"></label><label style="font-size:11px">حد يومي خارج (إرسال)<input type="number" step="any" data-wmaxout="${esc(v)}" value="${maxOut||''}" placeholder="60000"></label></div><div class="mut" style="font-size:10px;margin-top:4px">الداخل والخارج بيحسبوا منفصلين (مش مجموع واحد)</div></div>`;}).join('')}</div></details>`:''}
+${UN&&wlist.length?`<details style="margin-top:8px"><summary class="mut" style="cursor:pointer;font-size:12px">⚙️ إعداد حدود/رصيد المحافظ — ${esc(pmonLabel(_pm))}</summary><div style="margin-top:8px;display:grid;gap:8px">${wlist.map(v=>{const lim=wlim(v),inD=walInD(v),outD=walOutD(v),inM=walInM(v),outM=walOutM(v),maxIn=+lim.maxIn||0,maxOut=+lim.maxOut||0,limInM=+lim.inM||0,limOutM=+lim.outM||0;
+const _bar=(lbl,u,l,clr)=>{const p=l>0?Math.min(100,Math.round(u/l*100)):0,c=p>=100?'#ef4444':p>=80?'#f59e0b':clr;return `<div style="font-size:10.5px;margin-top:4px"><div style="display:flex;justify-content:space-between;gap:6px"><span>${lbl}</span><b>${fmt(u)}${l>0?' / '+fmt(l)+' ('+p+'%)':''}</b></div>${l>0?`<div style="height:5px;border-radius:99px;background:rgba(148,163,184,.2);overflow:hidden;margin-top:2px"><div style="height:100%;width:${p}%;background:${c}"></div></div>`:''}</div>`};
+return `<div class="card" style="margin:0;padding:10px"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap"><b style="font-size:13px">${WIC[v]||'👛'} ${esc(v)}</b><button type="button" class="btn g sm" data-w60200="${esc(v)}" style="padding:2px 8px;min-height:26px;font-size:10.5px">⚡ 60k / 200k</button></div><div class="mut" style="font-size:11px;margin-top:4px">الرصيد الحالي: <b class="${wal(v)<0?'bad':'ok'}">${fmt(wal(v))}</b></div>
+<div style="padding:6px 8px;border-radius:9px;background:var(--surf-2,rgba(148,163,184,.08));margin-top:6px">
+  ${_bar('📥 استلام اليوم',inD,maxIn,'#10b981')}${_bar('📥 استلام '+esc(pmonLabel(_pm)),inM,limInM,'#14b8a6')}
+  ${_bar('📤 إرسال اليوم',outD,maxOut,'#38bdf8')}${_bar('📤 إرسال '+esc(pmonLabel(_pm)),outM,limOutM,'#a855f7')}
+</div>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px"><label style="font-size:11px">تعديل الرصيد الحالي إلى<input type="number" step="any" data-wsetbal="${esc(v)}" placeholder="${fmt(wal(v))}"></label><label style="font-size:11px">رصيد أول المدة<input type="number" step="any" data-ob="${esc(v)}" value="${(S.pb[v]||{}).open??''}"></label></div>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:6px"><label style="font-size:11px">📥 استلام يومي<input type="number" step="any" min="0" data-wmaxin="${esc(v)}" value="${maxIn||''}" placeholder="60000"></label><label style="font-size:11px">📥 استلام شهري<input type="number" step="any" min="0" data-wmaxinm="${esc(v)}" value="${limInM||''}" placeholder="200000"></label><label style="font-size:11px">📤 إرسال يومي<input type="number" step="any" min="0" data-woutd="${esc(v)}" value="${maxOut||''}" placeholder="60000"></label><label style="font-size:11px">📤 إرسال شهري<input type="number" step="any" min="0" data-woutm="${esc(v)}" value="${limOutM||''}" placeholder="200000"></label></div>
+<div class="mut" style="font-size:10px;margin-top:4px">الحد اليومي يتصفّر تلقائياً الساعة 12 بالليل، والحد الشهري يتصفّر بداية كل شهر ميلادي جديد.</div></div>`;}).join('')}</div></details>`:''}
 ${wlist.length?'':'<div class="empty" style="padding:10px">مفيش محافظ ظاهرة — اضغط ⚙️ المحافظ لإظهارها.</div>'}</div>
 ${UN?`<div class="grid"><div class="card stat"><small>عدد العمليات</small><b>${T.length}</b></div><div class="card stat"><small>حجم التعاملات</small><b>${fmt(sm(T,x=>x.amt))}</b></div><div class="card stat"><small>العمولات</small><b class="ok">${fmt(fee)}</b></div><div class="card stat"><small>صافي ربح الدفع الإلكتروني</small><b class="${fee-cst>=0?'ok':'bad'}">${fmt(fee-cst)}</b></div></div>`:''}
 ${T.some(x=>x.pend)?`<div class="mut" style="margin:-2px 0 10px">⏳ نقد معلّق: ${T.filter(x=>x.pend).length} عملية — لسه ما اتستلمش/اتسلّمش. بعد الاستلام اضغط «✅ استلمت» في سجل العمليات.</div>`:''}
@@ -2312,10 +2348,14 @@ ${UN?epAnalysis(t0):''}
 <div class="card"><b>🔎 سجل العمليات والفواتير</b><input id="eq" placeholder="🔍 ابحث برقم الفاتورة أو الاسم" value="${esc(EPQ)}" style="margin:10px 0"><div class="tw"><table><thead><tr><th>التاريخ</th><th>الخدمة</th><th>النوع</th><th>المبلغ</th>${UN?'<th>العمولة</th><th>الربح</th><th>نسبة الربح</th>':''}<th>المرجع</th><th>الحالة</th>${UN?'<th></th>':''}</tr></thead><tbody id="eptb">${epRows()}</tbody></table></div></div>`;
 document.querySelectorAll('[data-ob]').forEach(i=>i.onchange=()=>{S.pb[i.dataset.ob]={open:+i.value||0};save();render()});
 document.querySelectorAll('[data-wcols]').forEach(b=>b.onclick=()=>{try{localStorage.setItem('magd_wal_cols',b.dataset.wcols)}catch(e){}render()});
-document.querySelectorAll('[data-wmaxin]').forEach(i=>i.onchange=()=>{S.wlimits=S.wlimits||{};const k=i.dataset.wmaxin,val=+i.value||0;S.wlimits[k]=S.wlimits[k]||{};S.wlimits[k].maxIn=val;S.wlim=S.wlim||{};S.wlim[k]=Object.assign({},S.wlim[k]||{},{inD:val});save();render()});
-document.querySelectorAll('[data-wmaxout]').forEach(i=>i.onchange=()=>{S.wlimits=S.wlimits||{};const k=i.dataset.wmaxout,val=+i.value||0;S.wlimits[k]=S.wlimits[k]||{};S.wlimits[k].maxOut=val;S.wlim=S.wlim||{};S.wlim[k]=Object.assign({},S.wlim[k]||{},{outD:val});save();render()});
+const _saveWlim=(k,patch)=>{S.wlim=S.wlim||{};const cur=Object.assign({inD:0,inM:0,outD:0,outM:0},S.wlim[k]||{},patch);if(cur.inM>0&&cur.inD>cur.inM){const t=cur.inD;cur.inD=cur.inM;cur.inM=t;}if(cur.outM>0&&cur.outD>cur.outM){const t=cur.outD;cur.outD=cur.outM;cur.outM=t;}cur.ld=Math.max(cur.inD||0,cur.outD||0);cur.lm=Math.max(cur.inM||0,cur.outM||0);S.wlim[k]=cur;S.wlimits=S.wlimits||{};S.wlimits[k]=Object.assign({},S.wlimits[k]||{},{maxIn:cur.inD,maxOut:cur.outD});save();render();};
+document.querySelectorAll('[data-wmaxin]').forEach(i=>i.onchange=()=>_saveWlim(i.dataset.wmaxin,{inD:+i.value||0}));
+document.querySelectorAll('[data-wmaxinm]').forEach(i=>i.onchange=()=>_saveWlim(i.dataset.wmaxinm,{inM:+i.value||0}));
+document.querySelectorAll('[data-woutd],[data-wmaxout]').forEach(i=>i.onchange=()=>_saveWlim(i.dataset.woutd||i.dataset.wmaxout,{outD:+i.value||0}));
+document.querySelectorAll('[data-woutm]').forEach(i=>i.onchange=()=>_saveWlim(i.dataset.woutm,{outM:+i.value||0}));
+document.querySelectorAll('[data-w60200]').forEach(b=>b.onclick=()=>{_saveWlim(b.dataset.w60200,{inD:60000,inM:200000,outD:60000,outM:200000});try{if(window.uxToast)uxToast('تم ضبط 60,000 يومي / 200,000 شهري ✅',{type:'ok'})}catch(_){}});
 document.querySelectorAll('[data-wsetbal]').forEach(i=>i.onchange=()=>{const v=i.dataset.wsetbal; const desired=+i.value; if(!Number.isFinite(desired)) return; const curOpen=((S.pb[v]||{}).open||0); const curBal=curOpen + sm((S.pt||[]).filter(x=>_mdxNP(x.prov)===_mdxNP(v)),_ptWalAmt) + sm((S.wr||[]).filter(x=>_mdxNP(x.prov)===_mdxNP(v)&&x.adj),x=>+x.diff||0) + _peWalSum(v); S.pb[v]={open: curOpen + (desired-curBal)}; save(); render();});
-document.querySelectorAll('[data-ob],[data-wmaxin],[data-wmaxout],[data-wsetbal]').forEach(i=>{i.onclick=e=>e.stopPropagation();});
+document.querySelectorAll('[data-ob],[data-wmaxin],[data-wmaxinm],[data-woutd],[data-woutm],[data-wmaxout],[data-wsetbal]').forEach(i=>{i.onclick=e=>e.stopPropagation();});
 document.querySelectorAll('[data-mper]').forEach(b=>b.onclick=()=>{MPER=b.dataset.mper;MSEL=null;render()});
 document.querySelectorAll('[data-mmet]').forEach(b=>b.onclick=()=>{MMET=b.dataset.mmet;MSEL=null;render()});
 document.querySelectorAll('[data-mbk]').forEach(b=>b.onclick=()=>{MSEL=+b.dataset.mbk;render()});
@@ -2469,8 +2509,8 @@ const plr=(a,b)=>{const g=sm(S.sales.filter(s=>s.date>=a&&s.date<b),s=>s.qty*(s.
 function plv(){
 if(!UN){$('view').innerHTML='<div class="card empty">🔒 الأرباح والخسائر للمالك فقط<br><br><button class="btn" id="unl">فتح بكلمة السر</button></div>';return}
 const now=Date.now(),N=new Date(),t0=per0(),t1=per1(),INF=t1;
-const pS=PER==='day'?t0-DAY:PER==='yesterday'?t0-DAY:PER==='month'?new Date(N.getFullYear(),N.getMonth()-1,1).getTime():PER==='custom'?Math.max(0,t0-(t1-t0)):0;
-const pE=PER==='day'?t0:PER==='yesterday'?t0:PER==='month'?new Date(N.getFullYear(),N.getMonth(),1).getTime():PER==='custom'?t0:0;
+const _pmR=pmonObj(),pS=PER==='day'?t0-DAY:PER==='yesterday'?t0-DAY:PER==='month'?new Date(_pmR.y,_pmR.m-1,1).getTime():PER==='custom'?Math.max(0,t0-(t1-t0)):0;
+const pE=PER==='day'?t0:PER==='yesterday'?t0:PER==='month'?new Date(_pmR.y,_pmR.m,1).getTime():PER==='custom'?t0:0;
 const C=plr(t0,INF),P=PER==='all'?null:plr(pS,pE);
 const dl=(a,b)=>!P||!b?'':`<small class="${a>=b?'ok':'bad'}">${a>=b?'▲':'▼'} ${Math.abs(Math.round((a-b)/Math.abs(b)*100))}% عن السابق</small>`;
 const B=PD==='d'?[...Array(14)].map((_,i)=>{const a=sod(now)-(13-i)*DAY;return{a,l:new Date(a).getDate(),...plr(a,a+DAY)}}):[...Array(6)].map((_,i)=>{const a=new Date(N.getFullYear(),N.getMonth()-5+i,1).getTime(),b=new Date(N.getFullYear(),N.getMonth()-4+i,1).getTime();return{a,l:new Date(a).toLocaleDateString('ar-EG',{month:'short'}),...plr(a,b)}});
@@ -2524,8 +2564,8 @@ const top5=(o,n)=>Object.entries(o).map(e=>({n:e[0],v:e[1]})).sort((a,b)=>b.v-a.
 const tbar=(D,k,sg,si)=>{const m=Math.max(1,...D.map(d=>Math.abs(d[k])));return `<div class="ch">${D.map((d,i)=>{const v=d[k],l=new Date(d.a).getDate();return sg?`<div class="pb ${i===si?'on':''}" data-ct="${i}"><div class="up">${v>0?`<i style="height:${v/m*100}%"></i>`:''}</div><div class="dn">${v<0?`<i class="neg" style="height:${-v/m*100}%"></i>`:''}</div><small>${l}</small></div>`:`<div class="bc ${i===si?'on':''}" data-ct="${i}"><i style="height:${Math.max(2,v/m*100)}%"></i><small>${l}</small></div>`}).join('')}</div><div class="row"><b>${new Date(D[si].a).toLocaleDateString('ar-EG',{weekday:'long',day:'numeric',month:'short'})}</b><b class="${D[si][k]<0?'bad':''}">${fmt(D[si][k])}</b></div>`};
 function cc(){
 if(!UN){$('view').innerHTML='<div class="card empty">🔒 مركز التحكم للمالك فقط<br><br><button class="btn" id="unl">فتح بكلمة السر</button></div>';return}
-const now=Date.now(),N=new Date(),t0=per0(),t1=per1(),INF=t1,pS=PER==='day'?t0-DAY:PER==='yesterday'?t0-DAY:PER==='month'?new Date(N.getFullYear(),N.getMonth()-1,1).getTime():PER==='custom'?Math.max(0,t0-(t1-t0)):0;
-const pE=PER==='day'?t0:PER==='yesterday'?t0:PER==='month'?new Date(N.getFullYear(),N.getMonth(),1).getTime():PER==='custom'?t0:0;
+const now=Date.now(),N=new Date(),t0=per0(),t1=per1(),INF=t1,_pmC=pmonObj(),pS=PER==='day'?t0-DAY:PER==='yesterday'?t0-DAY:PER==='month'?new Date(_pmC.y,_pmC.m-1,1).getTime():PER==='custom'?Math.max(0,t0-(t1-t0)):0;
+const pE=PER==='day'?t0:PER==='yesterday'?t0:PER==='month'?new Date(_pmC.y,_pmC.m,1).getTime():PER==='custom'?t0:0;
 const rv=(a,b)=>sm(S.sales.filter(s=>s.date>=a&&s.date<b),s=>s.qty*s.price);
 const C=plr(t0,INF),P=PER==='all'?null:plr(pS,pE),rev=rv(t0,INF),prv=P?rv(pS,pE):null;
 const D=[...Array(14)].map((_,i)=>{const a=sod(now)-(13-i)*DAY,r=plr(a,a+DAY);return{a,...r,r:rv(a,a+DAY),ep:r.f-r.c}});
@@ -3469,15 +3509,32 @@ function epAnalysis(t0){
   const rows=Object.entries(g).sort((a,b)=>b[1].p-a[1].p),ta=sm(A,x=>+x.amt||0),tp=sm(A,x=>(+x.fee||0)-(+x.cost||0)),pc=(p,a)=>a?(p/a*100).toFixed(2)+'%':'-';
   return `<div class="card"><b>📊 تحليل الربح ونسبته (حسب الخدمة)</b><div class="chips sc" style="margin:10px 0">${[['all','الكل'],['bill','فواتير'],['dep','إيداع'],['wd','سحب']].map(c=>`<button class="${EPF===c[0]?'on':''}" data-ef="${c[0]}">${c[1]}</button>`).join('')}</div><div class="tw"><table><thead><tr><th>الخدمة</th><th>عدد</th><th>المبلغ</th><th>العمولة</th><th>الرسوم</th><th>صافي الربح</th><th>نسبة الربح</th></tr></thead><tbody>${rows.length?rows.map(r=>`<tr><td><b>${esc(r[0])}</b></td><td>${r[1].n}</td><td>${fmt(r[1].a)}</td><td>${fmt(r[1].f)}</td><td>${fmt(r[1].c)}</td><td class="${r[1].p>=0?'ok':'bad'}"><b>${fmt(r[1].p)}</b></td><td><b>${pc(r[1].p,r[1].a)}</b></td></tr>`).join(''):'<tr><td colspan="7" class="empty">لا توجد عمليات في الفترة</td></tr>'}<tr style="background:var(--surf-2)"><td><b>الإجمالي</b></td><td><b>${A.length}</b></td><td><b>${fmt(ta)}</b></td><td><b>${fmt(sm(A,x=>+x.fee||0))}</b></td><td><b>${fmt(sm(A,x=>+x.cost||0))}</b></td><td class="${tp>=0?'ok':'bad'}"><b>${fmt(tp)}</b></td><td><b>${pc(tp,ta)}</b></td></tr></tbody></table></div></div>`;
 }
+let EPPER='all',EPMON=null,EPCUS={from:'',to:''},EP_SHOW_OPEN=true;
 function epdv(){
 if(!UN){$('view').innerHTML='<div class="card empty">🔒 مدينو الدفع للمالك فقط<br><br><button class="btn" id="unl">فتح بكلمة السر</button></div>';return}
-const s0=sod(Date.now()),ALL=S.ep.map(x=>({x,...epInfo(x.id)}));
+const now=Date.now(),s0=sod(now);
+const epMonO=()=>EPMON||{y:new Date().getFullYear(),m:new Date().getMonth()};
+const epIsCurM=()=>{const o=epMonO(),d=new Date();return o.y===d.getFullYear()&&o.m===d.getMonth()};
+const epA=EPPER==='day'?s0:EPPER==='yesterday'?s0-DAY:EPPER==='month'?new Date(epMonO().y,epMonO().m,1).getTime():EPPER==='custom'?(EPCUS.from?new Date(EPCUS.from+'T00:00:00').getTime():0):0;
+const epB=EPPER==='day'?s0+DAY:EPPER==='yesterday'?s0:EPPER==='month'?new Date(epMonO().y,epMonO().m+1,1).getTime():EPPER==='custom'?(EPCUS.to?new Date(EPCUS.to+'T23:59:59.999').getTime()+1:now+DAY*365):now+DAY*365;
+const inEpR=t=>EPPER==='all'||((+t||0)>=epA&&(+t||0)<epB);
+const epPeriodAct=pid=>{
+  if(EPPER==='all')return 0;
+  const ptN=(S.pt||[]).filter(x=>x.pid===pid&&inEpR(x.date)).length;
+  const dN=(S.epd||[]).filter(x=>x.pid===pid&&inEpR(x.date)).length;
+  const pN=(S.epp||[]).filter(x=>x.pid===pid&&inEpR(x.date)).length;
+  const mN=(S.epm||[]).filter(x=>x.pid===pid&&inEpR(x.date)).length;
+  return ptN+dN+pN+mN;
+};
+const ALL0=S.ep.map(x=>({x,...epInfo(x.id),pAct:epPeriodAct(x.id)}));
+const ALL=EPPER==='all'?ALL0:ALL0.filter(p=>p.pAct>0||(EP_SHOW_OPEN&&(p.net>0.005||p.credit>0.005||p.pending>0||p.pendIn>0||p.pendOut>0)));
 const q=(EPDQ||'').trim().toLowerCase(),F=EPDF||'all';
 const match=p=>{if(!q)return true;const x=p.x;if(((x.name||'')+' '+(x.phone||'')).toLowerCase().includes(q))return true;return (S.epm||[]).some(m=>m.pid===x.id&&(((m.ref||'')+' '+(m.note||'')+' '+(m.pm||'')).toLowerCase().includes(q)))};
 const inF=p=>F==='all'||(F==='due'&&(p.net>0||p.pendIn>0))||(F==='late'&&p.net>0&&p.due&&p.due<s0)||(F==='credit'&&(p.credit>0||p.pendOut>0))||(F==='pending'&&(p.pending>0||p.pendIn>0||p.pendOut>0))||(F==='clear'&&p.net<=0&&!p.credit&&!p.pending&&!p.pendIn&&!p.pendOut);
 const P=ALL.filter(p=>match(p)&&inF(p)).sort((a,b)=>(b.net||0)-(a.net||0)||((a.due||9e15)-(b.due||9e15)));
 const tot=sm(P.filter(p=>p.net>0),p=>p.net),cred=sm(P,p=>p.credit),pend=sm(P,p=>p.pending+p.pendIn+p.pendOut);
 const od=P.filter(p=>p.net>0&&p.due&&p.due<s0),wk=P.filter(p=>p.net>0&&p.due&&p.due>=s0&&p.due<s0+7*DAY);
+const epPerBar=`<div class="card" style="padding:9px 12px;margin-bottom:10px"><div class="chips" style="align-items:center;flex-wrap:wrap;gap:6px;margin:0">${[['all','الكل'],['month',epIsCurM()?'هذا الشهر':'شهر محدد'],['day','اليوم'],['yesterday','أمس'],['custom','مخصص']].map(c=>`<button type="button" class="${EPPER===c[0]?'on':''}" data-epper="${c[0]}">${c[1]}</button>`).join('')}${_pmonNavHtml('epmon',epMonO())}${EPPER==='custom'?`<input type="date" id="epcFrom" value="${esc(EPCUS.from||'')}" style="max-width:142px;padding:5px 8px;font-size:12px"><input type="date" id="epcTo" value="${esc(EPCUS.to||'')}" style="max-width:142px;padding:5px 8px;font-size:12px"><button type="button" class="btn sm g" id="epcApply">تطبيق</button>`:''}</div>${EPPER!=='all'?`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:7px;font-size:11.5px"><label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;margin:0"><input type="checkbox" id="epShowOpen" style="width:16px;height:16px" ${EP_SHOW_OPEN?'checked':''}> إبقاء أصحاب الرصيد المفتوح من الشهور السابقة ظاهرين</label><span class="mut">معروض <b>${ALL.length}</b> من ${ALL0.length} حساب</span></div>`:'<div class="mut" style="font-size:11px;margin-top:5px">وضع <b>الكل</b> يعرض جميع الحسابات والأرصدة المفتوحة من كل الشهور بدون إخفاء.</div>'}</div>`;
 const DD='<option value="1">غداً</option><option value="7">أسبوع</option><option value="14">أسبوعين</option><option value="30" selected>شهر</option><option value="0">بدون موعد</option>';
 const CH=(k,n)=>`<button class="${F===k?'on':''}" data-edf="${k}">${n}</button>`;
 const PMN={cash:'كاش',wallet:'محفظة',bank:'بنك',insta:'إنستاباي'};
@@ -3497,7 +3554,7 @@ if(sel){
  <div class="tw" style="margin-top:8px"><table><thead><tr><th>التاريخ</th><th>البيان</th><th>المبلغ</th><th>الرصيد</th><th></th></tr></thead><tbody>${E.slice(-40).map(e=>`<tr><td>${new Date(e.t).toLocaleDateString('en-GB')}</td><td>${esc(e.x)}</td><td class="${e.a<0?'ok':e.a>0?'warn':''}">${e.a?fmt(e.a):'-'}</td><td>${fmt(e.b)}</td><td>${e.p?`<button class="btn sm" data-ptok1="${e.p.id}">${e.p.type==='wd'?'✅ دفعت':'✅ استلمت'}</button>`:''}${e.m?`${e.m.pending?`<button class="btn sm" data-epmc="${e.m.id}">تأكيد</button> `:''}<button class="btn d sm" data-epmd="${e.m.id}">${delArm===e.m.id?'تأكيد؟':'حذف'}</button>`:''}</td></tr>`).join('')}</tbody></table></div>
  <div class="full" style="margin-top:8px"><button class="btn" data-epm="${sel.id}">💵 تسجيل كاش/تحويل</button><button class="btn g" data-epl="${sel.id}">إغلاق الكشف</button></div></div>`;
 }
-// ===== v3.5.0: Visual Command Panel (Diverging Balance + Status Donut + Aging Buckets) =====
+// ===== v3.6.0: Visual Command Panel (Diverging Balance + Status Donut + Aging Buckets) =====
 const allDueT=sm(ALL.filter(p=>p.net>0),p=>p.net);
 const allLateT=sm(ALL.filter(p=>p.net>0&&p.due&&p.due<s0),p=>p.net);
 const allCurDueT=r2(Math.max(0,allDueT-allLateT));
@@ -3560,14 +3617,19 @@ const edChartsHtml=`<div style="display:grid;grid-template-columns:repeat(auto-f
 </div>`;
 $('view').innerHTML=`<div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><div><b>📋 عملاء الدفع (مدينو الدفع)</b><div class="mut" style="font-size:12px">تحليل تفاعلي لكل الحسابات</div></div><button class="btn g sm" id="goCaEpd">🔬 تحليل العملاء</button></div><div class="mut" style="margin-bottom:8px">📋 ناس عليها فلوس بسبب خدمات الدفع الإلكتروني، منفصلة عن ديون البضاعة — عليهم (مستحق لنا) أو ليهم (مستحق عليهم). وكل تأكيد الاستلام أو الدفع بيتعمل من هنا.</div>
 <div class="card" style="border-color:var(--pri)"><b>🔁 تحويل وارد / كاش لاحق</b><div class="mut" style="margin-top:4px">لو حد حوّل لك فلوس دلوقتي وهتسلّمه كاش بعدين: اضغط <b>📥 استلمت تحويل</b>، ولما تسلّمه اضغط <b>📤 سلّمت كاش</b>. ولو حد شحن رصيد/خدمة ويسدد بعدين: اضغط <b>➕ شحن/مستحق</b> وحدد الموعد.</div></div>
+${epPerBar}
 <div class="grid"><div class="card stat"><small>إجمالي المستحق لنا</small><b class="warn">${fmt(tot)}</b></div><div class="card stat"><small>متأخر عن الموعد</small><b class="bad">${fmt(sm(od,p=>p.net))}</b><br><small>${od.length} شخص</small></div><div class="card stat"><small>مستحق خلال أسبوع</small><b>${fmt(sm(wk,p=>p.net))}</b><br><small>${wk.length} شخص</small></div>${cred||pend?`<div class="card stat"><small>ليهم عندنا / معلق</small><b class="ok">${fmt(cred)}</b>${pend?`<br><small class="warn">⏳ ${fmt(pend)}</small>`:''}</div>`:''}</div>
 ${edChartsHtml}
 <div class="card"><b>🔍 بحث في مدينو الدفع</b><input id="epdq" placeholder="اسم / موبايل / رقم مرجع / ملاحظة" value="${esc(EPDQ||'')}" style="margin:8px 0 4px"><div class="chips">${CH('all','الكل ('+ALL.length+')')}${CH('due','عليهم ('+ALL.filter(p=>p.net>0||p.pendIn>0).length+')')}${CH('late','متأخر ('+ALL.filter(p=>p.net>0&&p.due&&p.due<s0).length+')')}${CH('credit','ليهم ('+ALL.filter(p=>p.credit>0||p.pendOut>0).length+')')}${CH('pending','معلق ('+ALL.filter(p=>p.pending>0||p.pendIn>0||p.pendOut>0).length+')')}${CH('clear','مسدد ('+ALL.filter(p=>p.net<=0&&!p.credit&&!p.pending&&!p.pendIn&&!p.pendOut).length+')')}</div><div class="mut" style="margin-top:6px">${P.length} من ${ALL.length} · فاضل لنا <b class="warn">${fmt(tot)}</b>${cred?' · ليهم <b class="ok">'+fmt(cred)+'</b>':''}${pend?' · معلق <b>'+fmt(pend)+'</b>':''}</div><div class="full" style="margin-top:8px"><button class="btn g sm" id="edcsv">📥 تصدير النتائج CSV</button><button class="btn g sm" id="edclr">✖ مسح البحث</button><button class="btn g sm" id="edwm">👛 محافظ الكاش</button></div></div>
 <div class="card" id="eplist"><b>👥 الحسابات (${P.length})</b>${P.length?P.map(p=>{const x=p.x,bal=Math.max(0,p.net),m='السلام عليكم '+x.name+'، المتبقي عليكم '+fmt(bal)+(p.due?' وموعد السداد '+new Date(p.due).toLocaleDateString('en-GB'):'')+'. شكراً لتعاملكم.';TXT['e'+x.id]=m;
-const meta=[x.area?esc('📍 '+x.area):'',x.phone?esc(x.phone):'',p.net>0&&p.due?'الموعد '+new Date(p.due).toLocaleDateString('en-GB')+(p.due<s0?' (متأخر '+Math.ceil((s0-p.due)/DAY)+' يوم)':''):'',p.open.length?p.open.length+' عملية مفتوحة':p.net>0?'رصيد كاش/تحويل':'',p.pending?'⏳ '+fmt(p.pending)+' معلق':'',p.pendIn?'⏳ استلام '+fmt(p.pendIn):'',p.pendOut?'⏳ دفع '+fmt(p.pendOut):'',p.credit?'💚 ليه '+fmt(p.credit):''].filter(Boolean).join(' · ');
+const meta=[x.area?esc('📍 '+x.area):'',x.phone?esc(x.phone):'',EPPER!=='all'?(p.pAct>0?'📅 '+p.pAct+' حركة بالفترة':'📌 رصيد مفتوح سابق'):'',p.net>0&&p.due?'الموعد '+new Date(p.due).toLocaleDateString('en-GB')+(p.due<s0?' (متأخر '+Math.ceil((s0-p.due)/DAY)+' يوم)':''):'',p.open.length?p.open.length+' عملية مفتوحة':p.net>0?'رصيد كاش/تحويل':'',p.pending?'⏳ '+fmt(p.pending)+' معلق':'',p.pendIn?'⏳ استلام '+fmt(p.pendIn):'',p.pendOut?'⏳ دفع '+fmt(p.pendOut):'',p.credit?'💚 ليه '+fmt(p.credit):''].filter(Boolean).join(' · ');
 return `<div class="lr" style="flex-direction:column;align-items:stretch"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(x.name)}</b><b class="${(p.net>0||p.pendIn>0)?'warn':p.credit>0?'ok':''}">${p.net>0?'عليه '+fmt(p.net):p.credit>0?'ليه '+fmt(p.credit):'مسدد ✅'}${p.pendIn?' · ⏳ عليه '+fmt(p.pendIn):''}${p.pendOut?' · ⏳ ليه '+fmt(p.pendOut):''}</b></div><div class="mut">${meta}</div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">${p.net>0?`<input type="number" min="0" step="any" placeholder="المدفوع" id="ep${x.id}" style="width:100px;display:inline-block"><button class="btn sm" data-epp="${x.id}">✅ سداد</button><button class="btn g sm" data-eprecv="${x.id}">✅ استلمت الكل</button><button class="btn g sm" data-cp="e${x.id}">📋</button><a class="btn g sm" href="${wa(m,x.phone)}" target="_blank" rel="noopener" style="text-decoration:none">📲</a>`:''}${p.credit>0?`<button class="btn sm" data-eppay="${x.id}">✅ دفعت الكل</button>`:''}${p.pendIn>0?`<button class="btn sm" data-ptok="${x.id}">✅ استلمت كاش ${fmt(p.pendIn)}</button>`:''}${p.pendOut>0?`<button class="btn sm" data-ptpay="${x.id}">✅ دفعت كاش ${fmt(p.pendOut)}</button>`:''}${(typeof cfgOn==='function'?cfgOn('csh'):true)?`<button class="btn sm" data-epm="${x.id}">💵 كاش/تحويل</button><button class="btn g sm" data-epin="${x.id}">📥 استلمت تحويل</button><button class="btn g sm" data-epout="${x.id}">📤 سلّمت كاش</button>`:''}<button class="btn g sm" data-edue="${x.id}">➕ شحن/مستحق</button>${p.pending>0?`<button class="btn g sm" data-epmp="${x.id}">⏳ تأكيد معلق</button>`:''}<button class="btn g sm" data-epl="${x.id}">كشف</button>${p.net<=0&&!p.credit&&!p.pending&&!p.pendIn&&!p.pendOut?`<button class="btn d sm" data-epx="${x.id}">${delArm===x.id?'تأكيد؟':'حذف'}</button>`:''}</div></div>`}).join(''):'<div class="empty">لا يوجد نتائج</div>'}<div id="cpm2" class="ok"></div></div><div class="card"><b>➕ إضافة شخص</b><div class="mut" style="margin-top:4px">اكتب الاسم أو الموبايل — لو العميل موجود اختاره من النتائج وافتح حسابه، ولو جديد كمّل البيانات وأضفه.</div><form id="epf" style="margin-top:10px"><label style="position:relative;flex:1;min-width:200px">الاسم (بحث ذكي)<input name="name" id="epnq" required autocomplete="off" placeholder="🔍 ابحث بالاسم أو الموبايل..."><div id="epnl" class="card" style="display:none;position:absolute;z-index:40;left:0;right:0;top:100%;max-height:220px;overflow:auto;padding:6px;margin-top:4px"></div></label><label>الموبايل<input name="phone" id="epph" type="tel"></label><label>المنطقة / المدينة<input name="area" id="epar" placeholder="مثال: المعادي، حلوان..."></label><div class="full"><button class="btn">➕ إضافة / فتح الحساب</button></div></form></div>
 ${S.ep.length?`<div class="card"><b>💵 تسجيل مبلغ مستحق / ليه</b><div class="mut">سجّل مبلغ ليه أو عليه من قبل — «عليه» يعني مستحق لنا، و«ليه» يعني مستحق عليه. واختر الشخص بالبحث.</div><form id="edf" style="margin-top:10px"><label style="position:relative;flex:1;min-width:200px">الشخص (بحث)<input type="hidden" name="pid" id="edpid"><input id="edps" required autocomplete="off" placeholder="🔍 ابحث بالاسم أو الموبايل..."><div id="edpl" class="card" style="display:none;position:absolute;z-index:40;left:0;right:0;top:100%;max-height:220px;overflow:auto;padding:6px;margin-top:4px"></div></label><label>النوع<select name="dir"><option value="in">عليه — مستحق لنا</option><option value="out">ليه — مستحق عليه</option></select></label><label>المبلغ<input name="amt" type="number" step="any" min="1" required></label><label>موعد السداد<select name="dd">${DD}</select></label><label>أو تاريخ محدد<input name="dt" type="date"></label><label>ملاحظة<input name="note"></label><div class="full"><button class="btn">إضافة</button></div></form></div>`:''}
 ${led}`;
+document.querySelectorAll('[data-epper]').forEach(b=>b.onclick=()=>{EPPER=b.dataset.epper;if(EPPER==='month')EPMON=null;render()});
+document.querySelectorAll('[data-epmon]').forEach(b=>b.onclick=()=>{const o=epMonO(),d=new Date(o.y,o.m+(+b.dataset.epmon||0),1);EPMON={y:d.getFullYear(),m:d.getMonth()};EPPER='month';render()});
+if($('epcApply'))$('epcApply').onclick=()=>{EPCUS={from:($('epcFrom')||{}).value||'',to:($('epcTo')||{}).value||''};render()};
+if($('epShowOpen'))$('epShowOpen').onchange=e=>{EP_SHOW_OPEN=!!e.target.checked;render()};
 document.querySelectorAll('[data-edpick]').forEach(b=>b.onclick=()=>{EPSEL=EPSEL===b.dataset.edpick?null:b.dataset.edpick;render();if(EPSEL){setTimeout(()=>{try{const cds=document.querySelectorAll('#view .card');const last=cds[cds.length-1];if(last)last.scrollIntoView({behavior:'smooth',block:'start'})}catch(_){}},60)}});
 $('epf').onsubmit=ev=>{ev.preventDefault();const f=new FormData(ev.target),nm=(f.get('name')||'').trim();if(!nm)return;const ex=S.ep.find(p=>epNorm(p.name)===epNorm(nm));if(ex){EPSEL=ex.id;render();return}S.ep.push({id:uid(),co:mdxCoId(),name:nm,phone:(f.get('phone')||'').trim(),area:(f.get('area')||'').trim()});logA('إضافة شخص لمدينو الدفع: '+nm);save();render()};
 if($('edf'))$('edf').onsubmit=ev=>{ev.preventDefault();const f=new FormData(ev.target),dt=f.get('dt'),dd=+f.get('dd'),pid=f.get('pid'),dir=f.get('dir')==='out'?'out':'in';let amt=+f.get('amt');if(!pid){alert('اختار الشخص من نتائج البحث');return}if(!(amt>0)){alert('اكتب مبلغ صحيح');return}S.epd.push({id:uid(),co:mdxCoId(),pid,amt,dir,due:dt?new Date(dt).getTime():dd?Date.now()+dd*DAY:0,note:(f.get('note')||'').trim(),date:Date.now()});logA((dir==='out'?'مستحق عليه ':'مبلغ مستحق على ')+epn(pid)+': '+fmt(amt));save();render()};
@@ -3759,7 +3821,7 @@ function exportPePng(data){
       ctx.textAlign='left';ctx.fillText(data.mask?'•••• ج':fmt(z[1]),80,y+29);ctx.textAlign='right';
     });
     ctx.textAlign='center';ctx.fillStyle='#64748b';ctx.font='600 17px system-ui,sans-serif';
-    ctx.fillText('Magd ERP v3.5.0 · '+new Date().toLocaleDateString('en-GB')+(data.mask?' · وضع الخصوصية':''),450,1140);
+    ctx.fillText('Magd ERP v3.6.0 · '+new Date().toLocaleDateString('en-GB')+(data.mask?' · وضع الخصوصية':''),450,1140);
     const a=document.createElement('a');a.download='magd-personal-'+new Date().toISOString().slice(0,10)+'.png';a.href=c.toDataURL('image/png');a.click();
     try{if(window.uxToast)uxToast('تم حفظ كارت الختام الشهري PNG 📸',{type:'ok'})}catch(_){}
   }catch(e){try{alert('تعذر تصدير الصورة')}catch(_){}}
@@ -4612,8 +4674,8 @@ S.dc=Array.isArray(S.dc)?S.dc:[];try{PUBF.push('mdl')}catch(e){}
 S.wlim=S.wlim||{};Object.keys(S.pb||{}).forEach(k=>{const o=S.pb[k]||{};if('ld' in o||'lm' in o){S.wlim[k]={ld:o.ld,lm:o.lm};if('open' in o){delete o.ld;delete o.lm}else delete S.pb[k]}});
 const walDir=t=>(t==='wd'||t==='trin')?'in':'out';
 const L0=v=>{const o=(S.wlim||{})[v]||{},wl=(S.wlimits||{})[v]||{};let inD=+o.inD||+o.ld||+wl.maxIn||0,inM=+o.inM||+o.lm||0,outD=+o.outD||+o.ld||+wl.maxOut||0,outM=+o.outM||+o.lm||0;if(inM>0&&inD>inM){const _t=inD;inD=inM;inM=_t;}if(outM>0&&outD>outM){const _t=outD;outD=outM;outM=_t;}return{inD,inM,outD,outM,d:Math.max(inD,outD),m:Math.max(inM,outM)}};
-const usedD=(v,dir)=>sm(S.pt.filter(x=>x.prov===v&&x.date>=sod(Date.now())&&(!dir||walDir(x.type)===dir)),x=>x.amt);
-const usedM=(v,dir)=>{const d=new Date(),t=new Date(d.getFullYear(),d.getMonth(),1).getTime();return sm(S.pt.filter(x=>x.prov===v&&x.date>=t&&(!dir||walDir(x.type)===dir)),x=>x.amt)};
+const usedD=(v,dir)=>(typeof _walFlow==='function')?_walFlow(v,dir,sod(Date.now()),sod(Date.now())+DAY):sm(S.pt.filter(x=>_mdxNP(x.prov)===_mdxNP(v)&&!(x.pend&&x.pendCashOut)&&x.date>=sod(Date.now())&&(!dir||walDir(x.type)===dir)),x=>+x.amt||0);
+const usedM=(v,dir)=>{const d=new Date(),t0=new Date(d.getFullYear(),d.getMonth(),1).getTime(),t1=new Date(d.getFullYear(),d.getMonth()+1,1).getTime();return (typeof _walFlow==='function')?_walFlow(v,dir,t0,t1):sm(S.pt.filter(x=>_mdxNP(x.prov)===_mdxNP(v)&&!(x.pend&&x.pendCashOut)&&x.date>=t0&&x.date<t1&&(!dir||walDir(x.type)===dir)),x=>+x.amt||0)};
 const cls=(u,l)=>!l?'':u>=l?'bad':u>=l*.8?'warn':'ok';
 document.addEventListener('submit',e=>{if(!e.target||e.target.id!=='yf')return;const f=new FormData(e.target),v=f.get('prov'),dir=walDir(f.get('type')),amt=+f.get('amt')||0,L=L0(v),ld=dir==='in'?L.inD:L.outD,lm=dir==='in'?L.inM:L.outM,ud=usedD(v,dir),um=usedM(v,dir),lbl=dir==='in'?'الاستلام (داخل/سحب عميل)':'الإرسال (خارج/إيداع أو تحويل)';let m='';
  if(ld&&ud+amt>ld)m+='هتتخطى حد '+lbl+' اليومي لـ«'+v+'» ('+fmt(ld)+'). المتبقي: '+fmt(Math.max(0,ld-ud))+'\n';
