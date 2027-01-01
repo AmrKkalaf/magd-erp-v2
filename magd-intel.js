@@ -216,11 +216,18 @@
       pm[k].v += Math.max(0, n(x.qty) * (n(x.price) - n(x.cost)) - (n(x.disc) + n(x.discount)));
     });
     var em = {};
+    var epByNm = {}; (S.ep || []).forEach(function (e) { if (e && e.name) epByNm[normAr(e.name)] = e; });
     PT.forEach(function (x) {
-      if (!x.pid) return;
-      var nm = (typeof epn === 'function' ? epn(x.pid) : x.pid) || x.pid;
-      if (!em[x.pid]) em[x.pid] = { name: nm, v: 0 };
-      em[x.pid].v += Math.max(0, n(x.fee) - n(x.cost));
+      var pid = x.pid || '';
+      var nm = '';
+      if (pid) nm = (typeof epn === 'function' ? epn(pid) : pid) || pid;
+      else if (x.ref) {
+        var rnm = normAr(x.ref);
+        if (epByNm[rnm]) { pid = epByNm[rnm].id; nm = epByNm[rnm].name; }
+        else { pid = 'ref:' + rnm; nm = String(x.ref).trim(); }
+      } else return;
+      if (!em[pid]) em[pid] = { name: nm, v: 0 };
+      em[pid].v += Math.max(0, n(x.fee) - n(x.cost));
     });
     var outIdx = 1; var prodP = buildCurve(pm);
     outIdx = 1; var epP = buildCurve(em);
@@ -298,7 +305,7 @@
     });
     (S.pt || []).filter(function (x) { return x && x.type !== 'trin' && x.type !== 'tout' && n(x.date) >= a && n(x.date) < b; }).forEach(function (p) {
       var e = p.pid ? epById[p.pid] : null;
-      var name = (e && e.name) || p.pname || '';
+      var name = (e && e.name) || p.pname || p.ref || '';
       var phone = (e && e.phone) || p.phone || '';
       var k = keyOf(name, phone); if (!k) return;
       if (!epMap[k]) epMap[k] = { key: k, name: name || phone, phone: phone, n: 0, vol: 0 };

@@ -260,19 +260,27 @@
     var allSales = rawArr('sales'), allPt = rawArr('pt'), allDbt = rawArr('dbt'), allPay = rawArr('pay');
     var allEpd = rawArr('epd'), allEpp = rawArr('epp'), allBr = rawArr('br');
 
+    var nAr = function (s) {
+      if (window.MDX && window.MDX.normAr) return window.MDX.normAr(s);
+      return String(s == null ? '' : s).replace(/[\u064B-\u065F\u0670\u0640]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/\s+/g, ' ').trim().toLowerCase();
+    };
     var vPhone = function (p) { var d = nPhone(p); return d && d.length >= 8 ? d : ''; };
-    var custById = {}, custByPh = {}, epById = {}, epByPh = {}, dupPhones = {};
+    var custById = {}, custByPh = {}, custByNm = {}, dupCustNm = {}, epById = {}, epByPh = {}, epByNm = {}, dupEpNm = {}, dupPhones = {};
     customers.forEach(function (c) {
       if (!c) return;
       if (c.id) custById[c.id] = c;
       var ph = vPhone(c.phone);
       if (ph) { if (custByPh[ph] && custByPh[ph].id !== c.id) dupPhones[ph] = (dupPhones[ph] || [custByPh[ph].name]).concat([c.name]); custByPh[ph] = c; }
+      var nm = nAr(c.name);
+      if (nm) { if (custByNm[nm] && custByNm[nm].id !== c.id) dupCustNm[nm] = 1; else custByNm[nm] = c; }
     });
     epList.forEach(function (e) {
       if (!e) return;
       if (e.id) epById[e.id] = e;
       var ph = vPhone(e.phone);
       if (ph) { if (epByPh[ph] && epByPh[ph].id !== e.id) dupPhones[ph] = (dupPhones[ph] || [epByPh[ph].name]).concat([e.name]); epByPh[ph] = e; }
+      var nm = nAr(e.name);
+      if (nm) { if (epByNm[nm] && epByNm[nm].id !== e.id) dupEpNm[nm] = 1; else epByNm[nm] = e; }
     });
 
     var brMap = {}, cshSet = {};
@@ -289,15 +297,34 @@
     function keyForPt(x) {
       if (x && x.pid && epById[x.pid]) return keyForEp(epById[x.pid]);
       var ph = vPhone(x && x.phone); if (ph && !dupPhones[ph]) return 'ph:' + ph;
-      var nm = String((x && (x.pname || x.name)) || '').trim();
-      return nm ? ('nm:' + nm.toLowerCase()) : 'anon';
+      var raw = String((x && (x.pname || x.name || x.ref)) || '').trim();
+      if (raw) {
+        var nm = nAr(raw);
+        if (nm && epByNm[nm] && !dupEpNm[nm]) return keyForEp(epByNm[nm]);
+        if (nm && custByNm[nm] && !dupCustNm[nm]) return keyForCust(custByNm[nm]);
+        var rph = vPhone(raw);
+        if (rph && !dupPhones[rph] && epByPh[rph]) return keyForEp(epByPh[rph]);
+        if (rph && !dupPhones[rph] && custByPh[rph]) return keyForCust(custByPh[rph]);
+        return 'nm:' + (nm || raw.toLowerCase());
+      }
+      return 'anon';
     }
     function nameForPt(x) {
       if (x && x.pid && epById[x.pid]) return epById[x.pid].name || 'عميل دفع';
       var ph = vPhone(x && x.phone);
       if (ph && !dupPhones[ph] && epByPh[ph]) return epByPh[ph].name || ph;
       if (ph && !dupPhones[ph] && custByPh[ph]) return custByPh[ph].name || ph;
-      return String((x && (x.pname || x.name || x.phone)) || 'عمليات نقدية (بدون عميل)').trim();
+      var raw = String((x && (x.pname || x.name || x.ref)) || '').trim();
+      if (raw) {
+        var nm = nAr(raw);
+        if (nm && epByNm[nm] && !dupEpNm[nm]) return epByNm[nm].name || raw;
+        if (nm && custByNm[nm] && !dupCustNm[nm]) return custByNm[nm].name || raw;
+        var rph = vPhone(raw);
+        if (rph && !dupPhones[rph] && epByPh[rph]) return epByPh[rph].name || raw;
+        if (rph && !dupPhones[rph] && custByPh[rph]) return custByPh[rph].name || raw;
+        return raw;
+      }
+      return String((x && x.phone) || 'عمليات نقدية (بدون عميل)').trim();
     }
 
     // All-time debt & last payment/activity maps (for accurate aging & churn!)

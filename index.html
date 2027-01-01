@@ -2548,7 +2548,7 @@ ${T.some(x=>x.pend)?`<div class="mut" style="margin:-2px 0 10px">⏳ نقد مع
 <label>رسوم عليك (اختياري)<input name="cost" type="number" step="any" min="0" value="0"></label>
 <label>رقم الفاتورة / العميل<input name="ref"></label>
 <label>طريقة التحصيل<select name="pm"><option value="cash">1. 💵 كاش دلوقتي (استلمت/سلّمت النقد)</option><option value="credit">2. 📝 آجل (العميل يدفع بعدين)</option><option value="transfer">3. 🏦 العميل حوّل بس مستلمش كاش من الدرج (له عندي)</option><option value="pending">4. ⏳ دفعت للعميل كاش من الدرج وهو لسه ما حوّلش (عليه ليا)</option></select></label><div class="full" id="ypmHint" style="font-size:12px;padding:8px 10px;border-radius:10px;background:var(--surf-2);border:1px solid var(--bd);line-height:1.6"></div>
-<div id="ycr" class="full" style="display:none;flex-wrap:wrap"><label style="flex:1;min-width:190px;position:relative">الشخص (بحث بالاسم أو الموبايل)<input type="hidden" name="pid" id="ypid"><input id="ypse" type="search" autocomplete="off" placeholder="🔍 ابحث بالاسم أو رقم الموبايل..."><div id="ypsl" class="card" style="display:none;position:absolute;z-index:30;left:0;right:0;top:100%;max-height:220px;overflow:auto;padding:6px;margin-top:4px"></div></label><label style="flex:1;min-width:140px">اسم الشخص الجديد<input name="pname"></label><label style="flex:1;min-width:140px">موبايله<input name="pph" type="tel"></label><label style="flex:1;min-width:140px">موعد السداد<select name="dd"><option value="1">غداً</option><option value="7">أسبوع</option><option value="14">أسبوعين</option><option value="30" selected>شهر</option><option value="0">بدون موعد</option></select></label><div class="full mut" style="font-size:11px">لو العملية على عميل، اختاره هنا عشان تظهر في «مدينو الدفع» وتأكد استلام أو دفع النقد من هناك.</div></div>
+<div id="ycr" class="full" style="display:flex;flex-wrap:wrap"><label style="flex:1;min-width:190px;position:relative">العميل (اختياري للكاش · بحث سريع)<input type="hidden" name="pid" id="ypid"><input id="ypse" type="search" autocomplete="off" placeholder="🔍 اكتب أول حرف من الاسم أو الموبايل..."><div id="ypsl" class="card" style="display:none;position:absolute;z-index:30;left:0;right:0;top:100%;max-height:220px;overflow:auto;padding:6px;margin-top:4px"></div></label><label style="flex:1;min-width:140px">اسم عميل جديد<input name="pname" placeholder="اختياري"></label><label style="flex:1;min-width:140px">موبايله<input name="pph" type="tel" placeholder="اختياري"></label><label id="ycrDd" style="flex:1;min-width:140px;display:none">موعد السداد<select name="dd"><option value="1">غداً</option><option value="7">أسبوع</option><option value="14">أسبوعين</option><option value="30" selected>شهر</option><option value="0">بدون موعد</option></select></label><div class="full mut" id="ycrHint" style="font-size:11px">💡 اختياري في الكاش: اختر العميل هنا (أو اكتب اسمه في رقم الفاتورة) عشان العملية تتحسب في إحصائياته فوراً بدون ما تأثر على حساب دينه.</div></div>
 ${UN?'<label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" name="svr" style="width:auto"> حفظ النسبة لهذه الخدمة</label><div class="full" id="ypv" style="padding:8px 10px;border-radius:10px;background:var(--surf-2);border:1px solid var(--bd);font-size:13px;font-weight:700">صافي ربح العملية: 0 ج</div>':''}
 <div class="full"><button class="btn">تسجيل</button></div></form><div id="ym" class="warn"></div></div>
 ${UN?epAnalysis(t0):''}
@@ -2594,7 +2594,7 @@ document.querySelectorAll('[data-mdrill]').forEach(b=>b.onclick=()=>{
 });
 document.querySelectorAll('[data-mgo]').forEach(b=>b.onclick=()=>{const t=b.dataset.mgo;if(t==='wal'){MMET='wal';MSEL=null;render()}else if(typeof go==='function')go(t)});
 document.querySelectorAll('[data-cnt]').forEach(el=>{const v=+el.dataset.cnt;if(!isFinite(v)||matchMedia('(prefers-reduced-motion: reduce)').matches)return;const t0=performance.now(),dur=620;const step=t=>{const p=Math.min(1,(t-t0)/dur),e=1-Math.pow(1-p,3);el.textContent=fmt(v*e);if(p<1)requestAnimationFrame(step)};requestAnimationFrame(step)});
-{const fm=$('yf'),g=n=>+fm.elements[n].value||0,upd=ev=>{if(ev&&(ev.target.name==='amt'||ev.target.name==='rate')&&g('rate')>0&&g('amt')>0)fm.elements.fee.value=Math.round(g('amt')*g('rate'))/100;if($('ypv')){const np=r2(g('fee')-g('cost')),pct=g('amt')>0?(np/g('amt')*100).toFixed(2):'0.00',isTr=fm.elements.pm.value==='transfer',dueNet=Math.max(0,r2(g('amt')-g('fee')));$('ypv').className='full '+(np<0?'bad':np>0?'ok':'mut');$('ypv').textContent='صافي ربح العملية: '+fmt(np)+(g('amt')>0?' ('+pct+'%)':'')+(isTr&&g('amt')>0?' · المستحق للعميل (له عندي بعد خصم العمولة): '+fmt(dueNet):'')}};fm.oninput=upd;const updHint=()=>{const v=fm.elements.pm.value,h=$('ypmHint');if(!h)return;const hints={cash:'💵 <b>كاش دلوقتي:</b> المحفظة تتحدث فوراً · الدرج يتحدث فوراً · حساب العميل: <b>0</b> (عملية منتهية).',credit:'📝 <b>آجل (عليه ليا):</b> المحفظة تتحدث فوراً · الدرج: <b>0</b> · يتسجل <b>عليه ليا</b> (المبلغ + العمولة) في «مدينو الدفع».',transfer:'🏦 <b>العميل حوّل ومستلمش من الدرج (له عندي):</b> المحفظة <b>+ المبلغ كامل</b> · الدرج: <b>0</b> (مفيش كاش طلع) · يتسجل <b>له عندي (المبلغ − العمولة)</b> في «ناس ليهم فلوس / مدينو الدفع» ولما تسلّمه اضغط «✅ سلّمته الكاش».',pending:'⏳ <b>دفعت للعميل كاش وهو لسه ما حوّلش (عليه ليا):</b> الدرج <b>− المبلغ فوراً</b> · المحفظة: <b>0</b> (لسه ما وصلش) · يتسجل <b>عليه ليا</b> في «مدينو الدفع» ولما يحوّل اضغط «✅ وصل التحويل».'};h.innerHTML=hints[v]||hints.cash};fm.elements.pm.onchange=()=>{const v=fm.elements.pm.value,needP=(v==='credit'||v==='pending'||v==='transfer');$('ycr').style.display=needP?'flex':'none';if(!needP){if($('ypid'))$('ypid').value='';if($('ypse'))$('ypse').value='';}if($('ym'))$('ym').textContent='';updHint();upd()};fm.elements.prov.onchange=()=>{fm.elements.rate.value=S.rt[fm.elements.prov.value]||'';upd({target:{name:'rate'}})};upd();updHint();}
+{const fm=$('yf'),g=n=>+fm.elements[n].value||0,upd=ev=>{if(ev&&(ev.target.name==='amt'||ev.target.name==='rate')&&g('rate')>0&&g('amt')>0)fm.elements.fee.value=Math.round(g('amt')*g('rate'))/100;if($('ypv')){const np=r2(g('fee')-g('cost')),pct=g('amt')>0?(np/g('amt')*100).toFixed(2):'0.00',isTr=fm.elements.pm.value==='transfer',dueNet=Math.max(0,r2(g('amt')-g('fee')));$('ypv').className='full '+(np<0?'bad':np>0?'ok':'mut');$('ypv').textContent='صافي ربح العملية: '+fmt(np)+(g('amt')>0?' ('+pct+'%)':'')+(isTr&&g('amt')>0?' · المستحق للعميل (له عندي بعد خصم العمولة): '+fmt(dueNet):'')}};fm.oninput=upd;const updHint=()=>{const v=fm.elements.pm.value,h=$('ypmHint');if(!h)return;const hints={cash:'💵 <b>كاش دلوقتي:</b> المحفظة تتحدث فوراً · الدرج يتحدث فوراً · حساب العميل: <b>0</b> (عملية منتهية).',credit:'📝 <b>آجل (عليه ليا):</b> المحفظة تتحدث فوراً · الدرج: <b>0</b> · يتسجل <b>عليه ليا</b> (المبلغ + العمولة) في «مدينو الدفع».',transfer:'🏦 <b>العميل حوّل ومستلمش من الدرج (له عندي):</b> المحفظة <b>+ المبلغ كامل</b> · الدرج: <b>0</b> (مفيش كاش طلع) · يتسجل <b>له عندي (المبلغ − العمولة)</b> في «ناس ليهم فلوس / مدينو الدفع» ولما تسلّمه اضغط «✅ سلّمته الكاش».',pending:'⏳ <b>دفعت للعميل كاش وهو لسه ما حوّلش (عليه ليا):</b> الدرج <b>− المبلغ فوراً</b> · المحفظة: <b>0</b> (لسه ما وصلش) · يتسجل <b>عليه ليا</b> في «مدينو الدفع» ولما يحوّل اضغط «✅ وصل التحويل».'};h.innerHTML=hints[v]||hints.cash};fm.elements.pm.onchange=()=>{const v=fm.elements.pm.value,needP=(v==='credit'||v==='pending'||v==='transfer');$('ycr').style.display='flex';if($('ycrDd'))$('ycrDd').style.display=needP?'':'none';if($('ycrHint'))$('ycrHint').textContent=needP?'مطلوب: اختر الشخص أو اكتب اسمه عشان العملية تظهر في «مدينو الدفع» و«تحليل العملاء».':'💡 اختياري في الكاش: اختر العميل هنا (أو اكتب اسمه في رقم الفاتورة) عشان العملية تتحسب في إحصائياته فوراً بدون ما تأثر على حساب دينه.';if($('ym'))$('ym').textContent='';updHint();upd()};fm.elements.prov.onchange=()=>{fm.elements.rate.value=S.rt[fm.elements.prov.value]||'';upd({target:{name:'rate'}})};upd();updHint();}
 /* بحث ذكي عن الشخص داخل تسجيل الآجل */
 {const psel=$('ypse'),phid=$('ypid'),plist=$('ypsl');
  if(psel&&phid&&plist){
@@ -2631,6 +2631,8 @@ $('yf').onsubmit=ev=>{
   const needsPerson=(pmv==='credit'||pend||trf);
   if(!pid){
     const nm=String(f.get('pname')||'').trim(),ph=String(f.get('pph')||'').trim();
+    const typedRef=String(f.get('ref')||'').trim();
+    const typedSearch=String(($('ypse')&&$('ypse').value)||'').trim();
     if(nm||ph){
       const np=_mdxNPh(ph),nn=_mdxNA(nm);
       const ex=(S.ep||[]).find(z=>(np&&np.length>=8&&_mdxNPh(z.phone)===np)||(nn&&_mdxNA(z.name)===nn));
@@ -2639,7 +2641,11 @@ $('yf').onsubmit=ev=>{
         if(!nm){if(ym)ym.textContent='اكتب اسم الشخص الجديد أو اختره من البحث';return}
         pid=uid();S.ep.push({id:pid,co:mdxCoId(),name:nm,phone:ph,created:Date.now(),upd:Date.now()});
       }
-    }else if(needsPerson){
+    }else if(typedSearch||typedRef){
+      const _matchEp=txt=>{const nr=_mdxNA(txt),nph=_mdxNPh(txt);const m=(S.ep||[]).filter(z=>(nph&&nph.length>=8&&_mdxNPh(z.phone)===nph)||(nr&&_mdxNA(z.name)===nr));return m.length===1?m[0].id:''};
+      pid=(typedSearch&&_matchEp(typedSearch))||(typedRef&&_matchEp(typedRef))||'';
+    }
+    if(!pid&&needsPerson){
       if(ym)ym.textContent='اختر الشخص أو اكتب اسمه عشان العملية تظهر في «مدينو الدفع» و«تحليل العملاء»';
       return;
     }
@@ -6071,7 +6077,7 @@ function epCash(pid,opt){
 <script>
 /* ===== تثبيت التطبيق (PWA) ===== */
 if("serviceWorker" in navigator&&/^https?:$/i.test(location.protocol)){
-  navigator.serviceWorker.register("./sw.js?v=3806",{updateViaCache:"none"}).catch(function(){});
+  navigator.serviceWorker.register("./sw.js?v=3807",{updateViaCache:"none"}).catch(function(){});
 }
 var deferredPrompt=null;
 var pwaBtn=document.getElementById("pwaBtn");
@@ -7887,7 +7893,8 @@ function attModal(){
       var moves=(S.epm||[]).filter(function(m){return m.pid===p.id});
       var pays=(S.epp||[]).filter(function(x){return x.pid===p.id});
       var dues=(S.epd||[]).filter(function(x){return x.pid===p.id});
-      var ptsAll=(S.pt||[]).filter(function(x){return x&&x.pid===p.id&&x.type!=='trin'&&x.type!=='tout'});
+      var _pnm=_nAr(p.name||''),_pph=_nPh(p.phone||'');
+      var ptsAll=(S.pt||[]).filter(function(x){if(!x||x.type==='trin'||x.type==='tout')return false;if(x.pid===p.id)return true;if(!x.pid&&x.ref){var r=_nAr(x.ref),rp=_nPh(x.ref);if(_pnm&&r===_pnm)return true;if(_pph&&_pph.length>=8&&rp===_pph)return true;}return false;});
       var pts=ptsAll.filter(function(x){return inR(x.date,a,b)});
       var movesR=moves.filter(function(m){return inR(m.date,a,b)});
       var paysR=pays.filter(function(x){return inR(x.date,a,b)});
@@ -9306,33 +9313,33 @@ function attModal(){
   try{ const _sv = window.save; if(typeof _sv==='function' && !_sv.__kdbWrapped){ const w=function(){ const r=_sv.apply(this, arguments); try{ if(typeof tab!=='undefined' && tab==='kdb' && typeof renderKdb==='function') renderKdb(); }catch(e){} return r; }; w.__kdbWrapped=true; w.__orig=_sv; window.save=w; } }catch(e){}
 })();
 </script>
-<script src="./magd-hooks.js?v=3806"></script>
-<script src="./magd-sec.js?v=3806"></script>
-<script src="./magd-health.js?v=3806"></script>
-<script src="./magd-barcode.js?v=3806"></script>
-<script src="./magd-aging.js?v=3806"></script>
-<script src="./magd-store.js?v=3806"></script>
-<script src="./magd-time.js?v=3806"></script>
-<script src="./magd-dash.js?v=3806"></script>
-<script src="./magd-profit.js?v=3806"></script>
-<script src="./magd-cash.js?v=3806"></script>
-<script src="./magd-epay.js?v=3806"></script>
-<script src="./magd-growth.js?v=3806"></script>
-<script src="./magd-expert.js?v=3806"></script>
-<script src="./magd-read.js?v=3806"></script>
-<script src="./magd-charts.js?v=3806"></script>
-<script src="./magd-vision.js?v=3806"></script>
-<script src="./magd-pro.js?v=3806"></script>
-<script src="./magd-scope.js?v=3806"></script>
-<script src="./magd-analytics.js?v=3806"></script>
-<script src="./magd-demo.js?v=3806"></script>
-<script src="./magd-daily.js?v=3806"></script>
-<script src="./magd-cfo.js?v=3806"></script>
-<script src="./magd-bi.js?v=3806"></script>
-<script src="./magd-cust-bi.js?v=3806"></script>
-<script src="./magd-ux.js?v=3806"></script>
-<script src="./magd-ops.js?v=3806"></script>
-<script src="./magd-intel.js?v=3806"></script>
+<script src="./magd-hooks.js?v=3807"></script>
+<script src="./magd-sec.js?v=3807"></script>
+<script src="./magd-health.js?v=3807"></script>
+<script src="./magd-barcode.js?v=3807"></script>
+<script src="./magd-aging.js?v=3807"></script>
+<script src="./magd-store.js?v=3807"></script>
+<script src="./magd-time.js?v=3807"></script>
+<script src="./magd-dash.js?v=3807"></script>
+<script src="./magd-profit.js?v=3807"></script>
+<script src="./magd-cash.js?v=3807"></script>
+<script src="./magd-epay.js?v=3807"></script>
+<script src="./magd-growth.js?v=3807"></script>
+<script src="./magd-expert.js?v=3807"></script>
+<script src="./magd-read.js?v=3807"></script>
+<script src="./magd-charts.js?v=3807"></script>
+<script src="./magd-vision.js?v=3807"></script>
+<script src="./magd-pro.js?v=3807"></script>
+<script src="./magd-scope.js?v=3807"></script>
+<script src="./magd-analytics.js?v=3807"></script>
+<script src="./magd-demo.js?v=3807"></script>
+<script src="./magd-daily.js?v=3807"></script>
+<script src="./magd-cfo.js?v=3807"></script>
+<script src="./magd-bi.js?v=3807"></script>
+<script src="./magd-cust-bi.js?v=3807"></script>
+<script src="./magd-ux.js?v=3807"></script>
+<script src="./magd-ops.js?v=3807"></script>
+<script src="./magd-intel.js?v=3807"></script>
 <script>(function(){
   function syncBtn(){
     var b=document.getElementById('hdrThemeBtn');

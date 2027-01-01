@@ -109,20 +109,33 @@
   }
 
   function epMaps() {
-    var byId = {}, byPhone = {};
+    var byId = {}, byPhone = {}, byName = {}, dupName = {};
+    var nAr = function (s) {
+      if (window.MDX && window.MDX.normAr) return window.MDX.normAr(s);
+      return String(s == null ? '' : s).replace(/[\u064B-\u065F\u0670\u0640]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/\s+/g, ' ').trim().toLowerCase();
+    };
     (S.ep || []).forEach(function (e) {
       if (!e) return;
       if (e.id) byId[e.id] = e;
       var ph = nPhone(e.phone);
       if (ph && ph.length >= 8) byPhone[ph] = e;
+      var nm = nAr(e.name);
+      if (nm) { if (byName[nm] && byName[nm].id !== e.id) dupName[nm] = 1; else byName[nm] = e; }
     });
-    return { byId: byId, byPhone: byPhone };
+    return { byId: byId, byPhone: byPhone, byName: byName, dupName: dupName, nAr: nAr };
   }
   function resolveEp(x, maps) {
     if (!x) return null;
     if (x.pid && maps.byId[x.pid]) return maps.byId[x.pid];
     var ph = nPhone(x.phone);
     if (ph && ph.length >= 8 && maps.byPhone[ph]) return maps.byPhone[ph];
+    var raw = String(x.pname || x.name || x.ref || x.cust || '').trim();
+    if (raw && maps.nAr) {
+      var nm = maps.nAr(raw);
+      if (nm && maps.byName[nm] && !maps.dupName[nm]) return maps.byName[nm];
+      var rph = nPhone(raw);
+      if (rph && rph.length >= 8 && maps.byPhone[rph]) return maps.byPhone[rph];
+    }
     return null;
   }
   function personKey(x, maps) {
@@ -131,13 +144,13 @@
     if (x && x.pid) return 'id:' + x.pid;
     var ph = nPhone(x && x.phone);
     if (ph && ph.length >= 8) return 'ph:' + ph;
-    var nm = String((x && (x.pname || x.name || x.cust)) || '').trim();
-    return nm ? ('nm:' + nm.toLowerCase()) : 'anon';
+    var nm = String((x && (x.pname || x.name || x.cust || x.ref)) || '').trim();
+    return nm ? ('nm:' + (maps && maps.nAr ? maps.nAr(nm) : nm.toLowerCase())) : 'anon';
   }
   function personName(x, maps) {
     var ep = maps ? resolveEp(x, maps) : null;
     if (ep && ep.name) return ep.name;
-    var nm = String((x && (x.pname || x.name || x.cust)) || '').trim();
+    var nm = String((x && (x.pname || x.name || x.cust || x.ref)) || '').trim();
     if (nm) return nm;
     var ph = String((x && x.phone) || '').trim();
     return ph || 'عملية نقدية (بدون عميل)';

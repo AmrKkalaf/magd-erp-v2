@@ -273,23 +273,46 @@
     var allSales = rawArr('sales'), allPt = rawArr('pt'), allExp = rawArr('expenses');
     var allWr = rawArr('wr'), allSl = rawArr('sl'), allDbt = rawArr('dbt'), allPay = rawArr('pay'), allBr = rawArr('br');
 
+    var nAr = function (s) {
+      if (window.MDX && window.MDX.normAr) return window.MDX.normAr(s);
+      return String(s == null ? '' : s).replace(/[\u064B-\u065F\u0670\u0640]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/\s+/g, ' ').trim().toLowerCase();
+    };
     var vPhone = function (p) { var d = nPhone(p); return d && d.length >= 8 ? d : ''; };
-    var epById = {}, epByPh = {}, custById = {}, custByPh = {};
-    epList.forEach(function (e) { if (!e) return; if (e.id) epById[e.id] = e; var ph = vPhone(e.phone); if (ph) epByPh[ph] = e; });
-    customers.forEach(function (c) { if (!c) return; if (c.id) custById[c.id] = c; var ph = vPhone(c.phone); if (ph) custByPh[ph] = c; });
+    var epById = {}, epByPh = {}, epByNm = {}, dupEpNm = {}, custById = {}, custByPh = {}, custByNm = {}, dupCustNm = {};
+    epList.forEach(function (e) { if (!e) return; if (e.id) epById[e.id] = e; var ph = vPhone(e.phone); if (ph) epByPh[ph] = e; var nm = nAr(e.name); if (nm) { if (epByNm[nm] && epByNm[nm].id !== e.id) dupEpNm[nm] = 1; else epByNm[nm] = e; } });
+    customers.forEach(function (c) { if (!c) return; if (c.id) custById[c.id] = c; var ph = vPhone(c.phone); if (ph) custByPh[ph] = c; var nm = nAr(c.name); if (nm) { if (custByNm[nm] && custByNm[nm].id !== c.id) dupCustNm[nm] = 1; else custByNm[nm] = c; } });
 
     function epKeyOf(x) {
       if (x && x.pid && epById[x.pid]) return 'ep:' + x.pid;
       var ph = vPhone(x && x.phone); if (ph) return 'ph:' + ph;
-      var nm = String((x && (x.pname || x.name)) || '').trim();
-      return nm ? ('nm:' + nm.toLowerCase()) : 'anon';
+      var raw = String((x && (x.pname || x.name || x.ref)) || '').trim();
+      if (raw) {
+        var nm = nAr(raw);
+        if (nm && epByNm[nm] && !dupEpNm[nm]) { var ep = epByNm[nm], eph = vPhone(ep.phone); return eph ? ('ph:' + eph) : ('ep:' + ep.id); }
+        if (nm && custByNm[nm] && !dupCustNm[nm]) { var cu = custByNm[nm], cph = vPhone(cu.phone); return cph ? ('ph:' + cph) : ('cu:' + cu.id); }
+        var rph = vPhone(raw);
+        if (rph && epByPh[rph]) return 'ph:' + rph;
+        if (rph && custByPh[rph]) return 'ph:' + rph;
+        return 'nm:' + (nm || raw.toLowerCase());
+      }
+      return 'anon';
     }
     function epNameOf(x) {
       if (x && x.pid && epById[x.pid]) return epById[x.pid].name || 'عميل';
       var ph = vPhone(x && x.phone);
       if (ph && epByPh[ph]) return epByPh[ph].name || ph;
       if (ph && custByPh[ph]) return custByPh[ph].name || ph;
-      return String((x && (x.pname || x.name || x.phone)) || 'عملية نقدية').trim();
+      var raw = String((x && (x.pname || x.name || x.ref)) || '').trim();
+      if (raw) {
+        var nm = nAr(raw);
+        if (nm && epByNm[nm] && !dupEpNm[nm]) return epByNm[nm].name || raw;
+        if (nm && custByNm[nm] && !dupCustNm[nm]) return custByNm[nm].name || raw;
+        var rph = vPhone(raw);
+        if (rph && epByPh[rph]) return epByPh[rph].name || raw;
+        if (rph && custByPh[rph]) return custByPh[rph].name || raw;
+        return raw;
+      }
+      return String((x && x.phone) || 'عملية نقدية').trim();
     }
 
     var brMap = {}, cshSet = {};
