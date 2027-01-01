@@ -190,9 +190,9 @@
 
   /* ============ ENGINE 2: Unified Pareto 80/20 ============ */
   function computePareto(a, b) {
-    var SLS = (S.sales || []).filter(function (x) { return n(x.date) >= a && n(x.date) < b; });
-    var PT = (S.pt || []).filter(function (x) { return n(x.date) >= a && n(x.date) < b; });
-    var shopProf = r2(sum(SLS, function (x) { return n(x.qty) * (n(x.price) - n(x.cost)); }));
+    var SLS = (S.sales || []).filter(function (x) { return x && n(x.date) >= a && n(x.date) < b; });
+    var PT = (S.pt || []).filter(function (x) { return x && x.type !== 'trin' && x.type !== 'tout' && n(x.date) >= a && n(x.date) < b; });
+    var shopProf = r2(sum(SLS, function (x) { return n(x.qty) * (n(x.price) - n(x.cost)) - (n(x.disc) + n(x.discount)); }));
     var epProf = r2(sum(PT, function (x) { return n(x.fee) - n(x.cost); }));
     var totProf = Math.max(0, shopProf) + Math.max(0, epProf);
 
@@ -213,13 +213,14 @@
     SLS.forEach(function (x) {
       var k = x.pid || x.name || 'منتج';
       if (!pm[k]) pm[k] = { name: x.name || k, v: 0 };
-      pm[k].v += Math.max(0, n(x.qty) * (n(x.price) - n(x.cost)));
+      pm[k].v += Math.max(0, n(x.qty) * (n(x.price) - n(x.cost)) - (n(x.disc) + n(x.discount)));
     });
     var em = {};
     PT.forEach(function (x) {
-      var nm = x.pid ? ((typeof epn === 'function' ? epn(x.pid) : x.pid) || x.pid) : (x.ref || x.prov || 'نقدي');
-      if (!em[nm]) em[nm] = { name: nm, v: 0 };
-      em[nm].v += Math.max(0, n(x.fee) - n(x.cost));
+      if (!x.pid) return;
+      var nm = (typeof epn === 'function' ? epn(x.pid) : x.pid) || x.pid;
+      if (!em[x.pid]) em[x.pid] = { name: nm, v: 0 };
+      em[x.pid].v += Math.max(0, n(x.fee) - n(x.cost));
     });
     var outIdx = 1; var prodP = buildCurve(pm);
     outIdx = 1; var epP = buildCurve(em);
@@ -282,23 +283,23 @@
 
     function keyOf(name, phone) {
       var ph = normPhone(phone);
-      if (ph) return 'ph:' + ph;
+      if (ph && ph.length >= 8) return 'ph:' + ph;
       var nm = normAr(name);
       return nm ? 'nm:' + nm : '';
     }
 
-    (S.sales || []).filter(function (x) { return n(x.date) >= a && n(x.date) < b; }).forEach(function (s) {
+    (S.sales || []).filter(function (x) { return x && n(x.date) >= a && n(x.date) < b; }).forEach(function (s) {
       var c = s.cid ? custById[s.cid] : null;
       var name = (c && c.name) || s.cust || s.customer || s.cname || '';
       var phone = (c && c.phone) || s.phone || '';
       var k = keyOf(name, phone); if (!k) return;
       if (!shopMap[k]) shopMap[k] = { key: k, name: name || phone, phone: phone, n: 0, vol: 0 };
-      shopMap[k].n++; shopMap[k].vol += n(s.qty) * n(s.price);
+      shopMap[k].n++; shopMap[k].vol += n(s.qty) * n(s.price) - (n(s.disc) + n(s.discount));
     });
-    (S.pt || []).filter(function (x) { return n(x.date) >= a && n(x.date) < b; }).forEach(function (p) {
+    (S.pt || []).filter(function (x) { return x && x.type !== 'trin' && x.type !== 'tout' && n(x.date) >= a && n(x.date) < b; }).forEach(function (p) {
       var e = p.pid ? epById[p.pid] : null;
-      var name = (e && e.name) || p.ref || '';
-      var phone = (e && e.phone) || '';
+      var name = (e && e.name) || p.pname || '';
+      var phone = (e && e.phone) || p.phone || '';
       var k = keyOf(name, phone); if (!k) return;
       if (!epMap[k]) epMap[k] = { key: k, name: name || phone, phone: phone, n: 0, vol: 0 };
       epMap[k].n++; epMap[k].vol += n(p.amt);
@@ -347,12 +348,12 @@
     var dayName = '';
     try { dayName = new Date(d0).toLocaleDateString('ar-EG', { weekday: 'long' }); } catch (e) { dayName = 'اليوم'; }
     function statsOf(a, b) {
-      var sls = (S.sales || []).filter(function (x) { return n(x.date) >= a && n(x.date) < b; });
-      var pt = (S.pt || []).filter(function (x) { return n(x.date) >= a && n(x.date) < b; });
-      var ex = (S.expenses || []).filter(function (x) { return n(x.date) >= a && n(x.date) < b; });
+      var sls = (S.sales || []).filter(function (x) { return x && n(x.date) >= a && n(x.date) < b; });
+      var pt = (S.pt || []).filter(function (x) { return x && x.type !== 'trin' && x.type !== 'tout' && n(x.date) >= a && n(x.date) < b; });
+      var ex = (S.expenses || []).filter(function (x) { return x && n(x.date) >= a && n(x.date) < b; });
       return {
-        sales: r2(sum(sls, function (x) { return n(x.qty) * n(x.price); })),
-        sProf: r2(sum(sls, function (x) { return n(x.qty) * (n(x.price) - n(x.cost)); })),
+        sales: r2(sum(sls, function (x) { return n(x.qty) * n(x.price) - (n(x.disc) + n(x.discount)); })),
+        sProf: r2(sum(sls, function (x) { return n(x.qty) * (n(x.price) - n(x.cost)) - (n(x.disc) + n(x.discount)); })),
         epVol: r2(sum(pt, function (x) { return n(x.amt); })),
         epProf: r2(sum(pt, function (x) { return n(x.fee) - n(x.cost); })),
         exp: r2(sum(ex, function (x) { return n(x.amt); }))
@@ -409,8 +410,9 @@
   function computeLeakage(a, b) {
     var C = cfg(), minM = n(C.minMarginPct), minF = n(C.minFeePct);
     var saleLeaks = [], epLeaks = [];
-    (S.sales || []).filter(function (x) { return n(x.date) >= a && n(x.date) < b; }).forEach(function (s) {
-      var rev = n(s.qty) * n(s.price), prof = n(s.qty) * (n(s.price) - n(s.cost));
+    (S.sales || []).filter(function (x) { return x && n(x.date) >= a && n(x.date) < b; }).forEach(function (s) {
+      var d = n(s.disc) + n(s.discount);
+      var rev = n(s.qty) * n(s.price) - d, prof = rev - n(s.qty) * n(s.cost);
       if (rev <= 0) return;
       var mg = prof / rev * 100;
       if (mg < minM) {
@@ -541,8 +543,8 @@
     var drw = 0; try { if (typeof window.cashBal === 'function') drw = n(window.cashBal()); } catch (e) {}
     var wTot = sum(getProviders(), walBal);
     var d0 = sod(Date.now());
-    var dayP = sum((S.sales || []).filter(function (x) { return n(x.date) >= d0 && n(x.date) < d0 + DAY; }), function (x) { return n(x.qty) * (n(x.price) - n(x.cost)); }) +
-      sum((S.pt || []).filter(function (x) { return n(x.date) >= d0 && n(x.date) < d0 + DAY; }), function (x) { return n(x.fee) - n(x.cost); }) -
+    var dayP = sum((S.sales || []).filter(function (x) { return x && n(x.date) >= d0 && n(x.date) < d0 + DAY; }), function (x) { return n(x.qty) * (n(x.price) - n(x.cost)) - (n(x.disc) + n(x.discount)); }) +
+      sum((S.pt || []).filter(function (x) { return x && x.type !== 'trin' && x.type !== 'tout' && n(x.date) >= d0 && n(x.date) < d0 + DAY; }), function (x) { return n(x.fee) - n(x.cost); }) -
       sum((S.expenses || []).filter(function (x) { return n(x.date) >= d0 && n(x.date) < d0 + DAY; }), function (x) { return n(x.amt); });
     var fcRisk = computeForecast().filter(function (r) { return r.status === 'bad'; }).length;
     box.innerHTML = '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 10px;border-radius:11px;background:var(--card);border:1px solid var(--bd);font-size:11.5px">' +

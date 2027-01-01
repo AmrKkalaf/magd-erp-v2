@@ -6070,7 +6070,7 @@ function epCash(pid,opt){
 <script>
 /* ===== تثبيت التطبيق (PWA) ===== */
 if("serviceWorker" in navigator&&/^https?:$/i.test(location.protocol)){
-  navigator.serviceWorker.register("./sw.js?v=3804",{updateViaCache:"none"}).catch(function(){});
+  navigator.serviceWorker.register("./sw.js?v=3805",{updateViaCache:"none"}).catch(function(){});
 }
 var deferredPrompt=null;
 var pwaBtn=document.getElementById("pwaBtn");
@@ -7886,7 +7886,7 @@ function attModal(){
       var moves=(S.epm||[]).filter(function(m){return m.pid===p.id});
       var pays=(S.epp||[]).filter(function(x){return x.pid===p.id});
       var dues=(S.epd||[]).filter(function(x){return x.pid===p.id});
-      var ptsAll=(S.pt||[]).filter(function(x){return x.pid===p.id});
+      var ptsAll=(S.pt||[]).filter(function(x){return x&&x.pid===p.id&&x.type!=='trin'&&x.type!=='tout'});
       var pts=ptsAll.filter(function(x){return inR(x.date,a,b)});
       var movesR=moves.filter(function(m){return inR(m.date,a,b)});
       var paysR=pays.filter(function(x){return inR(x.date,a,b)});
@@ -9305,33 +9305,33 @@ function attModal(){
   try{ const _sv = window.save; if(typeof _sv==='function' && !_sv.__kdbWrapped){ const w=function(){ const r=_sv.apply(this, arguments); try{ if(typeof tab!=='undefined' && tab==='kdb' && typeof renderKdb==='function') renderKdb(); }catch(e){} return r; }; w.__kdbWrapped=true; w.__orig=_sv; window.save=w; } }catch(e){}
 })();
 </script>
-<script src="./magd-hooks.js?v=3804"></script>
-<script src="./magd-sec.js?v=3804"></script>
-<script src="./magd-health.js?v=3804"></script>
-<script src="./magd-barcode.js?v=3804"></script>
-<script src="./magd-aging.js?v=3804"></script>
-<script src="./magd-store.js?v=3804"></script>
-<script src="./magd-time.js?v=3804"></script>
-<script src="./magd-dash.js?v=3804"></script>
-<script src="./magd-profit.js?v=3804"></script>
-<script src="./magd-cash.js?v=3804"></script>
-<script src="./magd-epay.js?v=3804"></script>
-<script src="./magd-growth.js?v=3804"></script>
-<script src="./magd-expert.js?v=3804"></script>
-<script src="./magd-read.js?v=3804"></script>
-<script src="./magd-charts.js?v=3804"></script>
-<script src="./magd-vision.js?v=3804"></script>
-<script src="./magd-pro.js?v=3804"></script>
-<script src="./magd-scope.js?v=3804"></script>
-<script src="./magd-analytics.js?v=3804"></script>
-<script src="./magd-demo.js?v=3804"></script>
-<script src="./magd-daily.js?v=3804"></script>
-<script src="./magd-cfo.js?v=3804"></script>
-<script src="./magd-bi.js?v=3804"></script>
-<script src="./magd-cust-bi.js?v=3804"></script>
-<script src="./magd-ux.js?v=3804"></script>
-<script src="./magd-ops.js?v=3804"></script>
-<script src="./magd-intel.js?v=3804"></script>
+<script src="./magd-hooks.js?v=3805"></script>
+<script src="./magd-sec.js?v=3805"></script>
+<script src="./magd-health.js?v=3805"></script>
+<script src="./magd-barcode.js?v=3805"></script>
+<script src="./magd-aging.js?v=3805"></script>
+<script src="./magd-store.js?v=3805"></script>
+<script src="./magd-time.js?v=3805"></script>
+<script src="./magd-dash.js?v=3805"></script>
+<script src="./magd-profit.js?v=3805"></script>
+<script src="./magd-cash.js?v=3805"></script>
+<script src="./magd-epay.js?v=3805"></script>
+<script src="./magd-growth.js?v=3805"></script>
+<script src="./magd-expert.js?v=3805"></script>
+<script src="./magd-read.js?v=3805"></script>
+<script src="./magd-charts.js?v=3805"></script>
+<script src="./magd-vision.js?v=3805"></script>
+<script src="./magd-pro.js?v=3805"></script>
+<script src="./magd-scope.js?v=3805"></script>
+<script src="./magd-analytics.js?v=3805"></script>
+<script src="./magd-demo.js?v=3805"></script>
+<script src="./magd-daily.js?v=3805"></script>
+<script src="./magd-cfo.js?v=3805"></script>
+<script src="./magd-bi.js?v=3805"></script>
+<script src="./magd-cust-bi.js?v=3805"></script>
+<script src="./magd-ux.js?v=3805"></script>
+<script src="./magd-ops.js?v=3805"></script>
+<script src="./magd-intel.js?v=3805"></script>
 <script>(function(){
   function syncBtn(){
     var b=document.getElementById('hdrThemeBtn');

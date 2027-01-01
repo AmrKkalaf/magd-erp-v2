@@ -227,13 +227,13 @@
     var R = rng(), a = R.a, b = R.b, C = cfg(), t = Date.now(), t0 = sod(t);
     var SLS = (S.sales || []).filter(function (x) { return inR(x, a, b); });
     var EX = (S.expenses || []).filter(function (x) { return inR(x, a, b); });
-    var PT = (S.pt || []).filter(function (x) { return inR(x, a, b); });
+    var PT = (S.pt || []).filter(function (x) { return x && x.type !== 'trin' && x.type !== 'tout' && inR(x, a, b); });
     var SLS_P = R.isAll ? [] : (S.sales || []).filter(function (x) { return inR(x, R.pa, R.pb); });
     var EX_P = R.isAll ? [] : (S.expenses || []).filter(function (x) { return inR(x, R.pa, R.pb); });
-    var PT_P = R.isAll ? [] : (S.pt || []).filter(function (x) { return inR(x, R.pa, R.pb); });
+    var PT_P = R.isAll ? [] : (S.pt || []).filter(function (x) { return x && x.type !== 'trin' && x.type !== 'tout' && inR(x, R.pa, R.pb); });
     var EX30 = (S.expenses || []).filter(function (x) { return n(x.date) >= t - 30 * DAY; });
 
-    var rev = sum(SLS, function (x) { return n(x.qty) * n(x.price); });
+    var rev = sum(SLS, function (x) { return n(x.qty) * n(x.price) - (n(x.disc) + n(x.discount)); });
     var cogs = sum(SLS, function (x) { return n(x.qty) * n(x.cost); });
     var gross = rev - cogs;
     var ex = sum(EX, function (x) { return n(x.amt); });
@@ -242,8 +242,8 @@
     var epNet = epFee - epCost;
     var net = gross + epNet - ex;
 
-    var prevRev = sum(SLS_P, function (x) { return n(x.qty) * n(x.price); });
-    var prevNet = sum(SLS_P, function (x) { return n(x.qty) * (n(x.price) - n(x.cost)); }) + sum(PT_P, function (x) { return n(x.fee) - n(x.cost); }) - sum(EX_P, function (x) { return n(x.amt); });
+    var prevRev = sum(SLS_P, function (x) { return n(x.qty) * n(x.price) - (n(x.disc) + n(x.discount)); });
+    var prevNet = sum(SLS_P, function (x) { return n(x.qty) * (n(x.price) - n(x.cost)) - (n(x.disc) + n(x.discount)); }) + sum(PT_P, function (x) { return n(x.fee) - n(x.cost); }) - sum(EX_P, function (x) { return n(x.amt); });
 
     // Real schema: stock (fallback qty), S.sp/sbal, epInfo().bal, debt(), walf()
     var inv = sum(S.products || [], function (p) { return pStock(p) * n(p.cost || p.price || 0); });

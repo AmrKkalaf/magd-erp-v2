@@ -216,7 +216,7 @@
     var mOut = sum(rawArr('epm').filter(function (x) { return x && x.pid === pid && x.type === 'out'; }), function (x) { return n(x.amt); });
     var mPend = sum(rawArr('epm').filter(function (x) { return x && x.pid === pid && x.type === 'in' && x.pending; }), function (x) { return n(x.amt); });
     var ptCr = sum(rawArr('pt').filter(function (x) { return x && x.pid === pid && x.credit; }), function (x) { return n(x.amt) + n(x.fee); });
-    var ptTr = sum(rawArr('pt').filter(function (x) { return x && x.pid === pid && x.transfer && !x.credit; }), function (x) { return n(x.amt); });
+    var ptTr = sum(rawArr('pt').filter(function (x) { return x && x.pid === pid && x.transfer && !x.credit; }), function (x) { return Math.max(0, n(x.amt) - n(x.fee)); });
     var ptPo = sum(rawArr('pt').filter(function (x) { return x && x.pid === pid && x.pendCashOut; }), function (x) { return n(x.amt); });
     var net = r2(d - dOut + ptCr + ptPo - ptTr - p - mIn + mOut);
     return { bal: Math.max(0, net), credit: Math.max(0, -net), net: net, pending: mPend, pendIn: 0, pendOut: 0, due: null, open: [] };
@@ -273,22 +273,23 @@
     var allSales = rawArr('sales'), allPt = rawArr('pt'), allExp = rawArr('expenses');
     var allWr = rawArr('wr'), allSl = rawArr('sl'), allDbt = rawArr('dbt'), allPay = rawArr('pay'), allBr = rawArr('br');
 
+    var vPhone = function (p) { var d = nPhone(p); return d && d.length >= 8 ? d : ''; };
     var epById = {}, epByPh = {}, custById = {}, custByPh = {};
-    epList.forEach(function (e) { if (!e) return; if (e.id) epById[e.id] = e; var ph = nPhone(e.phone); if (ph) epByPh[ph] = e; });
-    customers.forEach(function (c) { if (!c) return; if (c.id) custById[c.id] = c; var ph = nPhone(c.phone); if (ph) custByPh[ph] = c; });
+    epList.forEach(function (e) { if (!e) return; if (e.id) epById[e.id] = e; var ph = vPhone(e.phone); if (ph) epByPh[ph] = e; });
+    customers.forEach(function (c) { if (!c) return; if (c.id) custById[c.id] = c; var ph = vPhone(c.phone); if (ph) custByPh[ph] = c; });
 
     function epKeyOf(x) {
       if (x && x.pid && epById[x.pid]) return 'ep:' + x.pid;
-      var ph = nPhone(x && x.phone); if (ph) return 'ph:' + ph;
-      var nm = String((x && (x.pname || x.ref || x.name)) || '').trim();
+      var ph = vPhone(x && x.phone); if (ph) return 'ph:' + ph;
+      var nm = String((x && (x.pname || x.name)) || '').trim();
       return nm ? ('nm:' + nm.toLowerCase()) : 'anon';
     }
     function epNameOf(x) {
       if (x && x.pid && epById[x.pid]) return epById[x.pid].name || 'عميل';
-      var ph = nPhone(x && x.phone);
+      var ph = vPhone(x && x.phone);
       if (ph && epByPh[ph]) return epByPh[ph].name || ph;
       if (ph && custByPh[ph]) return custByPh[ph].name || ph;
-      return String((x && (x.pname || x.ref || x.phone)) || 'عميل دفع').trim();
+      return String((x && (x.pname || x.name || x.phone)) || 'عملية نقدية').trim();
     }
 
     var brMap = {}, cshSet = {};
@@ -311,7 +312,7 @@
       return true;
     }
     function passPt(x, a, b, skip) {
-      if (!x || !passDate(x, a, b) || STATE.act === 'shop') return false;
+      if (!x || x.type === 'trin' || x.type === 'tout' || !passDate(x, a, b) || STATE.act === 'shop') return false;
       if (skip !== 'co' && effCo !== '__all' && coOf(x) !== effCo) return false;
       if (skip !== 'prov' && STATE.xf.prov && nProv(x.prov) !== STATE.xf.prov) return false;
       if (skip !== 'epType' && STATE.xf.epType && nType(x.type || x.kind) !== STATE.xf.epType) return false;
@@ -334,7 +335,7 @@
 
     function aggPeriod(a, b, coOvr) {
       var ss = allSales.filter(function (s) { return coOvr ? (s && passDate(s, a, b) && (coOvr === '__all' || coOf(s) === coOvr)) : passSale(s, a, b); });
-      var pp = allPt.filter(function (x) { return coOvr ? (x && passDate(x, a, b) && (coOvr === '__all' || coOf(x) === coOvr)) : passPt(x, a, b); });
+      var pp = allPt.filter(function (x) { return coOvr ? (x && x.type !== 'trin' && x.type !== 'tout' && passDate(x, a, b) && (coOvr === '__all' || coOf(x) === coOvr)) : passPt(x, a, b); });
       var ee = allExp.filter(function (e) { return passExp(e, a, b, coOvr); });
       var ww = allWr.filter(function (w) { return passWr(w, a, b, coOvr); });
       var shopRev = 0, shopCost = 0, shopDisc = 0, ivSet = {};
@@ -453,26 +454,26 @@
       if (name && (o.name === 'عميل' || !o.name)) o.name = name;
       return o;
     }
-    customers.forEach(function (c) { if (!c || (effCo !== '__all' && coOf(c) !== effCo)) return; var ph = nPhone(c.phone); touchUni(ph ? ('ph:' + ph) : ('cu:' + c.id), c.name, c.phone, '', c.id); });
+    customers.forEach(function (c) { if (!c || (effCo !== '__all' && coOf(c) !== effCo)) return; var ph = vPhone(c.phone); touchUni(ph ? ('ph:' + ph) : ('cu:' + c.id), c.name, c.phone, '', c.id); });
     epList.forEach(function (e) {
       if (!e || (effCo !== '__all' && coOf(e) !== effCo)) return;
-      var ph = nPhone(e.phone), o = touchUni(ph ? ('ph:' + ph) : ('ep:' + e.id), e.name, e.phone, e.id, ''), inf = epInfoSafe(e.id);
+      var ph = vPhone(e.phone), o = touchUni(ph ? ('ph:' + ph) : ('ep:' + e.id), e.name, e.phone, e.id, ''), inf = epInfoSafe(e.id);
       o.bal += Math.max(0, n(inf.net)); o.payable += Math.max(0, -n(inf.net)); o.pend += n(inf.pending) + n(inf.pendIn) + n(inf.pendOut);
     });
     cur.sales.forEach(function (s) {
       if (!s.cid || !custById[s.cid]) return;
-      var c = custById[s.cid], ph = nPhone(c.phone), o = touchUni(ph ? ('ph:' + ph) : ('cu:' + c.id), c.name, c.phone, '', c.id);
+      var c = custById[s.cid], ph = vPhone(c.phone), o = touchUni(ph ? ('ph:' + ph) : ('cu:' + c.id), c.name, c.phone, '', c.id);
       var lr = n(s.qty) * n(s.price) - n(s.disc); o.shopRev += lr; o.shopProfit += lr - n(s.qty) * n(s.cost); o.shopCnt++;
     });
     var allEpLast = {}, allEpCnt = {}, allEpProf = {}, beforeEpSet = {};
     allPt.forEach(function (x) {
-      if (!x || (effCo !== '__all' && coOf(x) !== effCo)) return;
-      var ph = nPhone(x.phone) || (x.pid && epById[x.pid] ? nPhone(epById[x.pid].phone) : ''), k = ph ? ('ph:' + ph) : epKeyOf(x);
+      if (!x || x.type === 'trin' || x.type === 'tout' || (effCo !== '__all' && coOf(x) !== effCo)) return;
+      var ph = vPhone(x.phone) || (x.pid && epById[x.pid] ? vPhone(epById[x.pid].phone) : ''), k = ph ? ('ph:' + ph) : epKeyOf(x);
       allEpLast[k] = Math.max(allEpLast[k] || 0, n(x.date)); allEpCnt[k] = (allEpCnt[k] || 0) + 1; allEpProf[k] = (allEpProf[k] || 0) + (n(x.fee) - n(x.cost));
       if (R.a > 0 && n(x.date) < R.a) beforeEpSet[k] = 1;
     });
     allPt.filter(function (x) { return passPt(x, R.a, R.b, 'epCust'); }).forEach(function (x) {
-      var ep = x.pid ? epById[x.pid] : null, ph = nPhone(x.phone || (ep && ep.phone)), k = ph ? ('ph:' + ph) : epKeyOf(x);
+      var ep = x.pid ? epById[x.pid] : null, ph = vPhone(x.phone || (ep && ep.phone)), k = ph ? ('ph:' + ph) : epKeyOf(x);
       var o = touchUni(k, epNameOf(x), x.phone || (ep && ep.phone) || '', x.pid || '', '');
       var tk = nType(x.type || x.kind), bkt = (tk === 'wd' || tk === 'dep' || tk === 'trf') ? tk : 'bill';
       o.epVol += n(x.amt); o.epFee += n(x.fee); o.epProfit += n(x.fee) - n(x.cost); o.epCnt++; o.lastEp = Math.max(o.lastEp, n(x.date));
@@ -513,7 +514,7 @@
 
     var segCounts = { gold: 0, epOnly: 0, shopOnly: 0 };
     uniList.forEach(function (u) { segCounts[u.segment] = (segCounts[u.segment] || 0) + 1; });
-    var epTopCusts = uniList.filter(function (u) { return u.epCnt > 0 || u.epVol > 0; }).sort(function (a, b) { return b.epProfit - a.epProfit; });
+    var epTopCusts = uniList.filter(function (u) { return u.key !== 'anon' && (u.epCnt > 0 || u.epVol > 0); }).sort(function (a, b) { return b.epProfit - a.epProfit; });
     var epByVol = epTopCusts.slice().sort(function (a, b) { return b.epVol - a.epVol; });
     var epRecords = {
       biggestCustVol: epByVol[0] || null,

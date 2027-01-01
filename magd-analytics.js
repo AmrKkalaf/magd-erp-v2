@@ -403,8 +403,8 @@
       if (!t || !t.pid) return;
       epPids[t.pid] = 1;
       if (t.transfer && !t.credit) {
-        // Option 3: customer transferred to our wallet, hasn't taken cash yet -> we owe them (-amt)
-        epPaid[t.pid] = (epPaid[t.pid] || 0) + n(t.amt);
+        // Option 3: customer transferred to our wallet, hasn't taken cash yet -> we owe them -(amt - fee)
+        epPaid[t.pid] = (epPaid[t.pid] || 0) + Math.max(0, Math.round((n(t.amt) - n(t.fee)) * 100) / 100);
       } else if (t.pend && t.pendCashOut && !t.credit) {
         // Option 4: we paid cash from drawer, customer hasn't transferred yet -> they owe us (+amt)
         if (!epByP[t.pid]) epByP[t.pid] = [];

@@ -114,7 +114,7 @@
       if (!e) return;
       if (e.id) byId[e.id] = e;
       var ph = nPhone(e.phone);
-      if (ph) byPhone[ph] = e;
+      if (ph && ph.length >= 8) byPhone[ph] = e;
     });
     return { byId: byId, byPhone: byPhone };
   }
@@ -122,7 +122,7 @@
     if (!x) return null;
     if (x.pid && maps.byId[x.pid]) return maps.byId[x.pid];
     var ph = nPhone(x.phone);
-    if (ph && maps.byPhone[ph]) return maps.byPhone[ph];
+    if (ph && ph.length >= 8 && maps.byPhone[ph]) return maps.byPhone[ph];
     return null;
   }
   function personKey(x, maps) {
@@ -130,17 +130,17 @@
     if (ep && ep.id) return 'id:' + ep.id;
     if (x && x.pid) return 'id:' + x.pid;
     var ph = nPhone(x && x.phone);
-    if (ph) return 'ph:' + ph;
-    var nm = String((x && (x.pname || x.ref || x.name || x.cust)) || '').trim();
+    if (ph && ph.length >= 8) return 'ph:' + ph;
+    var nm = String((x && (x.pname || x.name || x.cust)) || '').trim();
     return nm ? ('nm:' + nm.toLowerCase()) : 'anon';
   }
   function personName(x, maps) {
     var ep = maps ? resolveEp(x, maps) : null;
     if (ep && ep.name) return ep.name;
-    var nm = String((x && (x.pname || x.ref || x.name || x.cust)) || '').trim();
+    var nm = String((x && (x.pname || x.name || x.cust)) || '').trim();
     if (nm) return nm;
     var ph = String((x && x.phone) || '').trim();
-    return ph || 'عميل غير مسجل';
+    return ph || 'عملية نقدية (بدون عميل)';
   }
   function profitPT(x) { return n(x.fee) - n(x.cost); }
   function amtPT(x) { return n(x.amt); }
@@ -157,7 +157,7 @@
     var mOut = sum((S.epm || []).filter(function (x) { return x && x.pid === pid && x.type === 'out'; }), function (x) { return n(x.amt); });
     var mPend = sum((S.epm || []).filter(function (x) { return x && x.pid === pid && x.type === 'in' && x.pending; }), function (x) { return n(x.amt); });
     var ptCr = sum((S.pt || []).filter(function (x) { return x && x.pid === pid && x.credit; }), function (x) { return n(x.amt) + n(x.fee); });
-    var ptTr = sum((S.pt || []).filter(function (x) { return x && x.pid === pid && x.transfer && !x.credit; }), function (x) { return n(x.amt); });
+    var ptTr = sum((S.pt || []).filter(function (x) { return x && x.pid === pid && x.transfer && !x.credit; }), function (x) { return Math.max(0, n(x.amt) - n(x.fee)); });
     var ptPo = sum((S.pt || []).filter(function (x) { return x && x.pid === pid && x.pendCashOut; }), function (x) { return n(x.amt); });
     var net = r2(d - dOut + ptCr + ptPo - ptTr - p - mIn + mOut);
     return { bal: Math.max(0, net), credit: Math.max(0, -net), net: net, pending: mPend, pendIn: 0, pendOut: 0, due: null, open: [] };
@@ -193,6 +193,7 @@
     var qn = Q.trim().toLowerCase();
     return (S.pt || []).filter(function (x) {
       if (!x) return false;
+      if (x.type === 'trin' || x.type === 'tout') return false;
       if (!ignoreDate && !(typeof window !== 'undefined' && window.mdxTime ? window.mdxTime.bounds('epay').isAll : RANGE === 0) && !inR(x, a, b)) return false;
       if (applyFilters && !matchFilters(x, maps, qn)) return false;
       return true;
@@ -257,7 +258,7 @@
     var marginRate = amt > 0 ? (profit / amt) * 100 : 0;
 
     var pendingList = cur.filter(function (x) { return isPendingPT(x) || isPendCashOutOpen(x); });
-    var pendingAmt = sum(pendingList, function (x) { return amtPT(x) + n(x.fee); });
+    var pendingAmt = sum(pendingList, function (x) { return amtPT(x) + (x.pendCashOut ? 0 : n(x.fee)); });
     var creditAmt = sum(cur.filter(isCreditPT), function (x) { return amtPT(x) + n(x.fee); });
 
     // Group by person

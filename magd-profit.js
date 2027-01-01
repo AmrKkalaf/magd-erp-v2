@@ -64,7 +64,7 @@
       var q = n(s.qty), pr = n(s.price), co = n(s.cost), d = n(s.disc) + n(s.discount);
       if (s.r || q < 0) {
         returnsAmt += Math.abs(q * pr);
-        cogs += q * co;
+        cogs -= Math.abs(q) * co;
       } else {
         grossSales += q * pr;
         cogs += q * co;
@@ -80,7 +80,7 @@
     var shopGross = netRev - cogs;
     var margin = netRev > 0 ? (shopGross / netRev) * 100 : 0;
 
-    var pts = (S.pt || []).filter(function (x) { return x && n(x.date) >= a && n(x.date) < b; });
+    var pts = (S.pt || []).filter(function (x) { return x && x.type !== 'trin' && x.type !== 'tout' && n(x.date) >= a && n(x.date) < b; });
     var epNet = pts.reduce(function (acc, x) { return acc + n(x.fee) - n(x.cost); }, 0);
 
     var exps = (S.expenses || []).filter(function (x) { return x && n(x.date) >= a && n(x.date) < b; });
@@ -96,10 +96,16 @@
     // Last 30 days baseline for break-even stability
     var a30 = now - 30 * DAY;
     var rev30 = 0, cogs30 = 0, ids30 = {};
-    (S.sales || []).filter(function (s) { return s && n(s.qty) > 0 && n(s.date) >= a30 && n(s.date) < b; }).forEach(function (s) {
-      rev30 += n(s.qty) * n(s.price);
-      cogs30 += n(s.qty) * n(s.cost);
-      ids30[s.iv || s.id] = 1;
+    (S.sales || []).filter(function (s) { return s && n(s.date) >= a30 && n(s.date) < b; }).forEach(function (s) {
+      var q3 = n(s.qty), d3 = n(s.disc) + n(s.discount);
+      if (s.r || q3 < 0) {
+        rev30 -= Math.abs(q3) * n(s.price);
+        cogs30 -= Math.abs(q3) * n(s.cost);
+      } else {
+        rev30 += q3 * n(s.price) - d3;
+        cogs30 += q3 * n(s.cost);
+        ids30[s.iv || s.id] = 1;
+      }
     });
     var gross30 = rev30 - cogs30;
     var margin30 = rev30 > 0 ? (gross30 / rev30) * 100 : 0;
@@ -122,11 +128,16 @@
       if (!p) return;
       map[p.id] = { id: p.id, name: p.name || 'منتج', cat: p.cat || '', cost: n(p.cost), price: n(p.price), stock: n(p.stock), sold: 0, rev: 0, gross: 0 };
     });
-    (S.sales || []).filter(function (s) { return s && n(s.qty) > 0 && n(s.date) >= a; }).forEach(function (s) {
+    (S.sales || []).filter(function (s) { return s && n(s.date) >= a && n(s.date) < b; }).forEach(function (s) {
       var pid = s.pid; if (!pid) return;
       if (!map[pid]) map[pid] = { id: pid, name: s.name || pid, cat: s.cat || '', cost: n(s.cost), price: n(s.price), stock: 0, sold: 0, rev: 0, gross: 0 };
       var q = n(s.qty), pr = n(s.price), co = n(s.cost), d = n(s.disc) + n(s.discount);
-      map[pid].sold += q; map[pid].rev += q * pr - d; map[pid].gross += q * (pr - co) - d;
+      if (s.r || q < 0) {
+        var aq = Math.abs(q);
+        map[pid].sold -= aq; map[pid].rev -= aq * pr; map[pid].gross -= aq * (pr - co);
+      } else {
+        map[pid].sold += q; map[pid].rev += q * pr - d; map[pid].gross += q * (pr - co) - d;
+      }
     });
     var qn = Q.trim().toLowerCase();
     return Object.keys(map).map(function (k) {

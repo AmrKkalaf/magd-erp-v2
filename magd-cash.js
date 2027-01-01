@@ -43,7 +43,7 @@
     var cashSales = sum((S.sales || []).filter(function (s) { return s && inRange(s, a, b) && !s.credit && n(s.qty) > 0; }), function (s) { return n(s.qty) * n(s.price) - n(s.disc); });
     var returnsOut = sum((S.sales || []).filter(function (s) { return s && inRange(s, a, b) && (s.r || n(s.qty) < 0); }), function (s) { return Math.abs(n(s.qty) * n(s.price)); });
     var custPay = sum((S.pay || []).filter(function (x) { return x && inRange(x, a, b); }), function (x) { return n(x.amt); });
-    var epFee = sum((S.pt || []).filter(function (x) { return x && inRange(x, a, b); }), function (x) { return n(x.fee) - n(x.cost); });
+    var epFee = sum((S.pt || []).filter(function (x) { return x && inRange(x, a, b) && x.type !== 'trin' && x.type !== 'tout'; }), function (x) { return n(x.fee) - n(x.cost); });
     var exp = sum((S.expenses || []).filter(function (x) { return x && inRange(x, a, b); }), function (x) { return n(x.amt); });
     var supPay = sum((S.sl || []).filter(function (x) { return x && inRange(x, a, b) && n(x.amt) < 0; }), function (x) { return Math.abs(n(x.amt)); });
     var cdrIn = sum((S.cdr || []).filter(function (x) { return x && inRange(x, a, b) && x.type === 'in'; }), function (x) { return n(x.amt); });

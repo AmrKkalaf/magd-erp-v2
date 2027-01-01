@@ -541,7 +541,7 @@
         else {
           var ptCr = (S.pt || []).filter(function (x) { return x && x.pid === p.id && x.credit && n(x.date) < nowP; }).reduce(function (a, x) { return a + n(x.amt) + n(x.fee); }, 0);
           var ptPco = (S.pt || []).filter(function (x) { return x && x.pid === p.id && x.pend && x.pendCashOut && !x.credit && !x.transfer && n(x.date) < nowP; }).reduce(function (a, x) { return a + n(x.amt); }, 0);
-          var ptTr = (S.pt || []).filter(function (x) { return x && x.pid === p.id && x.transfer && !x.credit && n(x.date) < nowP; }).reduce(function (a, x) { return a + n(x.amt); }, 0);
+          var ptTr = (S.pt || []).filter(function (x) { return x && x.pid === p.id && x.transfer && !x.credit && n(x.date) < nowP; }).reduce(function (a, x) { return a + Math.max(0, n(x.amt) - n(x.fee)); }, 0);
           var epdN = (S.epd || []).filter(function (x) { return x && x.pid === p.id && n(x.date) < nowP; }).reduce(function (a, x) { return a + (x.dir === 'out' ? -n(x.amt) : n(x.amt)); }, 0);
           var paid = (S.epp || []).filter(function (x) { return x && x.pid === p.id && n(x.date) < nowP; }).reduce(function (a, x) { return a + n(x.amt); }, 0)
             + (S.epm || []).filter(function (x) { return x && x.pid === p.id && x.type === 'in' && !x.pending && n(x.date) < nowP; }).reduce(function (a, x) { return a + n(x.amt); }, 0);

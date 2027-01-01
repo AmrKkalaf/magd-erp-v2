@@ -303,6 +303,22 @@
     return 'other';
   }
 
+  function validPhoneKey(p) {
+    var d = normPhone(p);
+    return d.length >= 8 ? d : '';
+  }
+
+  function isInternalPt(x) {
+    var t = x && (x.type || x.kind);
+    return t === 'trin' || t === 'tout';
+  }
+
+  function ptTrNet(x) {
+    var a = Number(x && x.amt) || 0;
+    var f = Number(x && x.fee) || 0;
+    return Math.max(0, Math.round((a - f + Number.EPSILON) * 100) / 100);
+  }
+
   window.MDX = {
     version: '3.8.0',
     logErr: logErr,
@@ -322,6 +338,9 @@
     moneyLat: moneyLat,
     normAr: normAr,
     normPhone: normPhone,
+    validPhoneKey: validPhoneKey,
+    isInternalPt: isInternalPt,
+    ptTrNet: ptTrNet,
     normProv: normProv,
     normPtType: normPtType
   };

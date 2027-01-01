@@ -104,8 +104,11 @@
 
     // Capital allocation & annualized ROCE (last 30 days)
     var a30 = Date.now() - 30 * DAY;
-    var shopGP30 = sum((data.sales || []).filter(function (s) { return s && n(s.qty) > 0 && n(s.date) >= a30; }), function (s) { return n(s.qty) * (n(s.price) - n(s.cost)); });
-    var epNet30 = sum((data.pt || []).filter(function (x) { return x && n(x.date) >= a30; }), function (x) { return n(x.fee) - n(x.cost); });
+    var shopGP30 = sum((data.sales || []).filter(function (s) { return s && n(s.date) >= a30; }), function (s) {
+      var q = n(s.qty), d = n(s.disc) + n(s.discount);
+      return (s.r || q < 0) ? -(Math.abs(q) * (n(s.price) - n(s.cost))) : (q * (n(s.price) - n(s.cost)) - d);
+    });
+    var epNet30 = sum((data.pt || []).filter(function (x) { return x && n(x.date) >= a30 && x.type !== 'trin' && x.type !== 'tout'; }), function (x) { return n(x.fee) - n(x.cost); });
     var shopRoce = invCost > 0 ? r2(((shopGP30 * 12) / invCost) * 100) : 0;
     var epRoce = wallets > 0 ? r2(((epNet30 * 12) / wallets) * 100) : 0;
 

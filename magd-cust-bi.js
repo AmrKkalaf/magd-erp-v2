@@ -191,7 +191,7 @@
     var mOut = sum(rawArr('epm').filter(function (x) { return x && x.pid === pid && x.type === 'out'; }), function (x) { return n(x.amt); });
     var mPend = sum(rawArr('epm').filter(function (x) { return x && x.pid === pid && x.type === 'in' && x.pending; }), function (x) { return n(x.amt); });
     var ptCr = sum(rawArr('pt').filter(function (x) { return x && x.pid === pid && x.credit; }), function (x) { return n(x.amt) + n(x.fee); });
-    var ptTr = sum(rawArr('pt').filter(function (x) { return x && x.pid === pid && x.transfer && !x.credit; }), function (x) { return n(x.amt); });
+    var ptTr = sum(rawArr('pt').filter(function (x) { return x && x.pid === pid && x.transfer && !x.credit; }), function (x) { return Math.max(0, n(x.amt) - n(x.fee)); });
     var ptPo = sum(rawArr('pt').filter(function (x) { return x && x.pid === pid && x.pendCashOut; }), function (x) { return n(x.amt); });
     var net = r2(d - dOut + ptCr + ptPo - ptTr - p - mIn + mOut);
     return { bal: Math.max(0, net), credit: Math.max(0, -net), net: net, pending: mPend, pendIn: 0, pendOut: 0 };
@@ -260,9 +260,20 @@
     var allSales = rawArr('sales'), allPt = rawArr('pt'), allDbt = rawArr('dbt'), allPay = rawArr('pay');
     var allEpd = rawArr('epd'), allEpp = rawArr('epp'), allBr = rawArr('br');
 
-    var custById = {}, custByPh = {}, epById = {}, epByPh = {};
-    customers.forEach(function (c) { if (!c) return; if (c.id) custById[c.id] = c; var ph = nPhone(c.phone); if (ph) custByPh[ph] = c; });
-    epList.forEach(function (e) { if (!e) return; if (e.id) epById[e.id] = e; var ph = nPhone(e.phone); if (ph) epByPh[ph] = e; });
+    var vPhone = function (p) { var d = nPhone(p); return d && d.length >= 8 ? d : ''; };
+    var custById = {}, custByPh = {}, epById = {}, epByPh = {}, dupPhones = {};
+    customers.forEach(function (c) {
+      if (!c) return;
+      if (c.id) custById[c.id] = c;
+      var ph = vPhone(c.phone);
+      if (ph) { if (custByPh[ph] && custByPh[ph].id !== c.id) dupPhones[ph] = (dupPhones[ph] || [custByPh[ph].name]).concat([c.name]); custByPh[ph] = c; }
+    });
+    epList.forEach(function (e) {
+      if (!e) return;
+      if (e.id) epById[e.id] = e;
+      var ph = vPhone(e.phone);
+      if (ph) { if (epByPh[ph] && epByPh[ph].id !== e.id) dupPhones[ph] = (dupPhones[ph] || [epByPh[ph].name]).concat([e.name]); epByPh[ph] = e; }
+    });
 
     var brMap = {}, cshSet = {};
     allBr.forEach(function (b) { if (b && b.id) brMap[b.id] = b.name || b.id; });
@@ -273,20 +284,20 @@
     var effCo = STATE.xf.co || STATE.co || '__all';
     var qNorm = String(STATE.q || '').trim().toLowerCase();
 
-    function keyForCust(c) { var ph = nPhone(c && c.phone); return ph ? ('ph:' + ph) : ('cu:' + c.id); }
-    function keyForEp(e) { var ph = nPhone(e && e.phone); return ph ? ('ph:' + ph) : ('ep:' + e.id); }
+    function keyForCust(c) { var ph = vPhone(c && c.phone); return ph && !dupPhones[ph] ? ('ph:' + ph) : ('cu:' + c.id); }
+    function keyForEp(e) { var ph = vPhone(e && e.phone); return ph && !dupPhones[ph] ? ('ph:' + ph) : ('ep:' + e.id); }
     function keyForPt(x) {
       if (x && x.pid && epById[x.pid]) return keyForEp(epById[x.pid]);
-      var ph = nPhone(x && x.phone); if (ph) return 'ph:' + ph;
-      var nm = String((x && (x.pname || x.ref || x.name)) || '').trim();
+      var ph = vPhone(x && x.phone); if (ph && !dupPhones[ph]) return 'ph:' + ph;
+      var nm = String((x && (x.pname || x.name)) || '').trim();
       return nm ? ('nm:' + nm.toLowerCase()) : 'anon';
     }
     function nameForPt(x) {
       if (x && x.pid && epById[x.pid]) return epById[x.pid].name || 'عميل دفع';
-      var ph = nPhone(x && x.phone);
-      if (ph && epByPh[ph]) return epByPh[ph].name || ph;
-      if (ph && custByPh[ph]) return custByPh[ph].name || ph;
-      return String((x && (x.pname || x.ref || x.phone)) || 'عميل دفع').trim();
+      var ph = vPhone(x && x.phone);
+      if (ph && !dupPhones[ph] && epByPh[ph]) return epByPh[ph].name || ph;
+      if (ph && !dupPhones[ph] && custByPh[ph]) return custByPh[ph].name || ph;
+      return String((x && (x.pname || x.name || x.phone)) || 'عمليات نقدية (بدون عميل)').trim();
     }
 
     // All-time debt & last payment/activity maps (for accurate aging & churn!)
@@ -319,7 +330,7 @@
 
     var epFirstAll = {}, epLastAll = {}, epAllCnt = {}, epAllProf = {}, epLastPay = {}, epOldestDebt = {};
     allPt.forEach(function (x) {
-      if (!x || (effCo !== '__all' && coOf(x) !== effCo)) return;
+      if (!x || x.type === 'trin' || x.type === 'tout' || (effCo !== '__all' && coOf(x) !== effCo)) return;
       var k = keyForPt(x), t = n(x.date);
       if (!epFirstAll[k] || t < epFirstAll[k]) epFirstAll[k] = t;
       if (!epLastAll[k] || t > epLastAll[k]) epLastAll[k] = t;
@@ -488,8 +499,9 @@
 
     // Process period e-pay transactions
     var epRecs = { biggestWd: null, biggestDep: null, biggestTrf: null };
+    var sysEpProf = 0, unlinkedEpProf = 0, unlinkedEpVol = 0, unlinkedEpCnt = 0;
     allPt.forEach(function (x) {
-      if (!x || (effCo !== '__all' && coOf(x) !== effCo)) return;
+      if (!x || x.type === 'trin' || x.type === 'tout' || (effCo !== '__all' && coOf(x) !== effCo)) return;
       var prof = n(x.fee) - n(x.cost), amt = n(x.amt), tk = nType(x.type || x.kind), pv = nProv(x.prov);
       var k = keyForPt(x);
       if (R.pa !== 0 && inRange(x, R.pa, R.pb)) {
@@ -502,6 +514,24 @@
       if (STATE.xf.epType && tk !== STATE.xf.epType) return;
       if (STATE.xf.bucket && bucketOf(x.date, R) !== STATE.xf.bucket) return;
       if (STATE.xf.custKey && k !== STATE.xf.custKey) return;
+
+      sysEpProf += prof;
+      if (k === 'anon') {
+        unlinkedEpProf += prof; unlinkedEpVol += amt; unlinkedEpCnt++;
+        var bkA = bucketOf(x.date, R);
+        if (tk === 'wd' && (!epRecs.biggestWd || amt > epRecs.biggestWd.amt)) epRecs.biggestWd = { amt: amt, name: 'عملية نقدية', prov: pv, date: x.date, key: '' };
+        if (tk === 'dep' && (!epRecs.biggestDep || amt > epRecs.biggestDep.amt)) epRecs.biggestDep = { amt: amt, name: 'عملية نقدية', prov: pv, date: x.date, key: '' };
+        if (tk === 'trf' && (!epRecs.biggestTrf || amt > epRecs.biggestTrf.amt)) epRecs.biggestTrf = { amt: amt, name: 'عملية نقدية', prov: pv, date: x.date, key: '' };
+        provAgg[pv] = provAgg[pv] || { name: pv, vol: 0, prof: 0, n: 0, custs: {} };
+        provAgg[pv].vol += amt; provAgg[pv].prof += prof; provAgg[pv].n++;
+        var bktA = (tk === 'wd' || tk === 'dep' || tk === 'trf') ? tk : 'bill';
+        epTypeAgg[bktA] = epTypeAgg[bktA] || { key: bktA, name: tLabel(bktA), vol: 0, prof: 0, n: 0 };
+        epTypeAgg[bktA].vol += amt; epTypeAgg[bktA].prof += prof; epTypeAgg[bktA].n++;
+        var dA = new Date(n(x.date));
+        if (isFinite(dA.getHours())) epHourArr[dA.getHours()]++;
+        if (isFinite(dA.getDay())) epDowArr[dA.getDay()]++;
+        return;
+      }
 
       var ep = x.pid ? epById[x.pid] : null;
       var u = ensureUni(k, nameForPt(x), x.phone || (ep && ep.phone) || '', '', x.pid || '', coOf(x), false, ep && ep.area);
@@ -516,7 +546,7 @@
       var dObj = new Date(n(x.date)), hr = dObj.getHours(), dw = dObj.getDay();
       if (isFinite(hr)) { u.eHours[hr] = (u.eHours[hr] || 0) + 1; epHourArr[hr]++; }
       if (isFinite(dw)) { u.eDows[dw] = (u.eDows[dw] || 0) + 1; epDowArr[dw]++; }
-      u.timeline.push({ ts: n(x.date), kind: 'epay', icon: '💳', text: tLabel(tk) + ' — ' + pv, amt: amt, sub: 'ربح ' + money(prof), tone: prof >= 0 ? 'info' : 'bad' });
+      u.timeline.push({ ts: n(x.date), kind: 'epay', icon: '💳', text: tLabel(tk) + ' — ' + pv + (x.ref ? (' · ' + x.ref) : ''), amt: amt, sub: 'عمولة ' + money(x.fee) + (n(x.cost) ? (' − رسوم ' + money(x.cost)) : '') + ' = ' + money(prof), tone: prof >= 0 ? 'info' : 'bad' });
 
       if (tk === 'wd' && (!epRecs.biggestWd || amt > epRecs.biggestWd.amt)) epRecs.biggestWd = { amt: amt, name: u.name, prov: pv, date: x.date, key: k };
       if (tk === 'dep' && (!epRecs.biggestDep || amt > epRecs.biggestDep.amt)) epRecs.biggestDep = { amt: amt, name: u.name, prov: pv, date: x.date, key: k };
@@ -830,6 +860,18 @@
       '(مبيعات محل مسجّلة ' + moneyShort(totSRev) + ' + حركة دفع ' + moneyShort(totEVol) + '). ' +
       'أكبر ' + ar(count80) + ' عميل يصنعون 80% من الأرباح، وصحة القاعدة ' + healthScore + '/100.';
 
+    var dupPhoneCount = Object.keys(dupPhones).length;
+    var recon = {
+      sysEpProf: r2(sysEpProf),
+      linkedEpProf: r2(totEProf),
+      unlinkedEpProf: r2(unlinkedEpProf),
+      unlinkedEpVol: r2(unlinkedEpVol),
+      unlinkedEpCnt: unlinkedEpCnt,
+      diff: r2(sysEpProf - (totEProf + unlinkedEpProf)),
+      dupPhoneCount: dupPhoneCount,
+      dupPhones: dupPhones
+    };
+
     return {
       R: R, cos: cos, brOpts: brOpts, cashierOpts: cashierOpts, effCo: effCo,
       allList: allList, filtered: filtered, activeCusts: activeCusts, uniSorted: uniSorted,
@@ -846,7 +888,8 @@
       growthSeries: growthSeries, provRows: provRows, epTypeRows: epTypeRows, catRows: catRows, payModeRows: payModeRows,
       wsMix: wsMix, epHourArr: epHourArr, epDowArr: epDowArr,
       activeDelta: activeDelta, ltvDelta: ltvDelta, actions: actions, story: story,
-      topLtvCust: uniSorted[0] || null
+      topLtvCust: uniSorted[0] || null,
+      recon: recon
     };
   }
 
@@ -1102,13 +1145,24 @@
       kpiCard('تركّز ربح الدفع', pct(A.top3Share), 'أكبر عميل: ' + pct(A.top1Share) + ' · أكبر 5: ' + pct(A.top5Share), null, A.top1Share > 40 ? P.bad : '#8b5cf6', '🎯') +
       '</div>';
 
-    // E-Pay Customer Records Strip
+    // E-Pay Profit Reconciliation & Data Quality Audit Strip
+    var rc = A.recon || { sysEpProf: A.totEProf, linkedEpProf: A.totEProf, unlinkedEpProf: 0, unlinkedEpCnt: 0, diff: 0, dupPhoneCount: 0 };
+    var rcOk = Math.abs(rc.diff) < 0.01 && rc.dupPhoneCount === 0;
+    h += '<div id="cbiReconBar" class="cbi-card" style="padding:9px 12px;margin-bottom:10px;border-right:4px solid ' + (rcOk ? P.ok : P.warn) + ';display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:11.5px">' +
+      '<span><b>' + (rcOk ? '✅ مطابقة أرباح الدفع سليمة' : '⚠️ مراجعة جودة البيانات والمطابقة') + ':</b> ' +
+      'ربح النظام <b class="cbi-num">' + money(rc.sysEpProf) + '</b> = عملاء مسجلين <b class="cbi-num">' + money(rc.linkedEpProf) + '</b>' +
+      (rc.unlinkedEpCnt > 0 ? (' + نقدي بدون عميل <b class="cbi-num">' + money(rc.unlinkedEpProf) + '</b> <small class="cbi-mut">(' + ar(rc.unlinkedEpCnt) + ' عملية)</small>') : '') +
+      ' · الفرق: <b class="cbi-num" style="color:' + (Math.abs(rc.diff) < 0.01 ? P.ok : P.bad) + '">' + money(rc.diff) + '</b></span>' +
+      (rc.dupPhoneCount > 0 ? ('<span style="color:' + P.warn + ';font-weight:700">⚠️ ' + ar(rc.dupPhoneCount) + ' رقم موبايل مكرر (تم فصله بالـ ID لمنع الخلط)</span>') : '<span class="cbi-mut">اضغط أي كارت بالأسفل لعرض تفصيل العمليات 🔍</span>') +
+      '</div>';
+
+    // E-Pay Customer Records Strip (clickable -> opens #cbiProfOv audit breakdown!)
     h += '<div class="cbi-grid-kpi" style="margin-bottom:10px">' +
-      '<div class="cbi-kpi" style="--kc:#f59e0b"><div class="cbi-kpi-glow"></div><small class="cbi-mut">🏆 أكبر عميل حركة</small><div style="font-size:15px;font-weight:900;margin-top:5px">' + (er.topVol ? esc2(dispName(er.topVol.name, 0)) : '—') + '</div><div class="cbi-num" style="font-size:12px;color:#f59e0b;font-weight:700">' + (er.topVol ? money(er.topVol.eVol) : '—') + '</div></div>' +
-      '<div class="cbi-kpi" style="--kc:#10b981"><div class="cbi-kpi-glow"></div><small class="cbi-mut">💎 أعلى ربح دفع</small><div style="font-size:15px;font-weight:900;margin-top:5px">' + (er.topProf ? esc2(dispName(er.topProf.name, 0)) : '—') + '</div><div class="cbi-num" style="font-size:12px;color:#10b981;font-weight:700">' + (er.topProf ? money(er.topProf.eProfit) : '—') + '</div></div>' +
-      '<div class="cbi-kpi" style="--kc:#ef4444"><div class="cbi-kpi-glow"></div><small class="cbi-mut">🔻 أقل هامش /1000ج</small><div style="font-size:15px;font-weight:900;margin-top:5px">' + (er.drain ? esc2(dispName(er.drain.name, 0)) : '—') + '</div><div class="cbi-num" style="font-size:12px;color:#ef4444;font-weight:700">' + (er.drain ? (money(er.drain.per1k) + ' / 1K') : '—') + '</div></div>' +
-      '<div class="cbi-kpi" style="--kc:#0891b2"><div class="cbi-kpi-glow"></div><small class="cbi-mut">⚡ الأكثر تكراراً</small><div style="font-size:15px;font-weight:900;margin-top:5px">' + (er.topCnt ? esc2(dispName(er.topCnt.name, 0)) : '—') + '</div><div class="cbi-num" style="font-size:12px;color:#0891b2;font-weight:700">' + (er.topCnt ? (ar(er.topCnt.eCnt) + ' عملية') : '—') + '</div></div>' +
-      '<div class="cbi-kpi" style="--kc:#8b5cf6"><div class="cbi-kpi-glow"></div><small class="cbi-mut">🧩 بطل تعدد الخدمات</small><div style="font-size:15px;font-weight:900;margin-top:5px">' + (er.topMulti ? esc2(dispName(er.topMulti.name, 0)) : '—') + '</div><div class="cbi-num" style="font-size:12px;color:#8b5cf6;font-weight:700">' + (er.topMulti ? (er.topMulti.svcCount + ' خدمات') : '—') + '</div></div>' +
+      '<div class="cbi-kpi" ' + (er.topVol ? 'data-cbiprof="' + esc2(er.topVol.key) + '" title="اضغط لعرض العمليات"' : '') + ' style="--kc:#f59e0b;' + (er.topVol ? 'cursor:pointer' : '') + '"><div class="cbi-kpi-glow"></div><small class="cbi-mut">🏆 أكبر عميل حركة</small><div style="font-size:15px;font-weight:900;margin-top:5px">' + (er.topVol ? esc2(dispName(er.topVol.name, 0)) : '—') + '</div><div class="cbi-num" style="font-size:12px;color:#f59e0b;font-weight:700">' + (er.topVol ? (money(er.topVol.eVol) + ' · ' + ar(er.topVol.eCnt) + ' عملية') : '—') + '</div></div>' +
+      '<div class="cbi-kpi" ' + (er.topProf ? 'data-cbiprof="' + esc2(er.topProf.key) + '" title="اضغط لمراجعة تفصيل العمولة والرسوم"' : '') + ' style="--kc:#10b981;' + (er.topProf ? 'cursor:pointer' : '') + '"><div class="cbi-kpi-glow"></div><small class="cbi-mut">💎 أعلى ربح دفع 🔍</small><div style="font-size:15px;font-weight:900;margin-top:5px">' + (er.topProf ? esc2(dispName(er.topProf.name, 0)) : '—') + '</div><div class="cbi-num" style="font-size:12px;color:#10b981;font-weight:700">' + (er.topProf ? money(er.topProf.eProfit) : '—') + '</div>' + (er.topProf ? '<div class="cbi-mut" style="font-size:10px">عمولة ' + moneyShort(er.topProf.eFee) + (er.topProf.eCost ? (' − رسوم ' + moneyShort(er.topProf.eCost)) : '') + ' · ' + ar(er.topProf.eCnt) + ' عملية</div>' : '') + '</div>' +
+      '<div class="cbi-kpi" ' + (er.drain ? 'data-cbiprof="' + esc2(er.drain.key) + '" title="اضغط لعرض العمليات"' : '') + ' style="--kc:#ef4444;' + (er.drain ? 'cursor:pointer' : '') + '"><div class="cbi-kpi-glow"></div><small class="cbi-mut">🔻 أقل هامش /1000ج</small><div style="font-size:15px;font-weight:900;margin-top:5px">' + (er.drain ? esc2(dispName(er.drain.name, 0)) : '—') + '</div><div class="cbi-num" style="font-size:12px;color:#ef4444;font-weight:700">' + (er.drain ? (money(er.drain.per1k) + ' / 1K') : '—') + '</div></div>' +
+      '<div class="cbi-kpi" ' + (er.topCnt ? 'data-cbiprof="' + esc2(er.topCnt.key) + '" title="اضغط لعرض العمليات"' : '') + ' style="--kc:#0891b2;' + (er.topCnt ? 'cursor:pointer' : '') + '"><div class="cbi-kpi-glow"></div><small class="cbi-mut">⚡ الأكثر تكراراً</small><div style="font-size:15px;font-weight:900;margin-top:5px">' + (er.topCnt ? esc2(dispName(er.topCnt.name, 0)) : '—') + '</div><div class="cbi-num" style="font-size:12px;color:#0891b2;font-weight:700">' + (er.topCnt ? (ar(er.topCnt.eCnt) + ' عملية') : '—') + '</div></div>' +
+      '<div class="cbi-kpi" ' + (er.topMulti ? 'data-cbiprof="' + esc2(er.topMulti.key) + '" title="اضغط لعرض العمليات"' : '') + ' style="--kc:#8b5cf6;' + (er.topMulti ? 'cursor:pointer' : '') + '"><div class="cbi-kpi-glow"></div><small class="cbi-mut">🧩 بطل تعدد الخدمات</small><div style="font-size:15px;font-weight:900;margin-top:5px">' + (er.topMulti ? esc2(dispName(er.topMulti.name, 0)) : '—') + '</div><div class="cbi-num" style="font-size:12px;color:#8b5cf6;font-weight:700">' + (er.topMulti ? (er.topMulti.svcCount + ' خدمات') : '—') + '</div></div>' +
       '<div class="cbi-kpi" style="--kc:#f97316"><div class="cbi-kpi-glow"></div><small class="cbi-mut">⬇️/⬆️ أكبر سحب وإيداع</small><div style="font-size:13px;font-weight:900;margin-top:5px" class="cbi-num">س: ' + (er.biggestWd ? moneyShort(er.biggestWd.amt) : '—') + ' · إ: ' + (er.biggestDep ? moneyShort(er.biggestDep.amt) : '—') + '</div><div class="cbi-mut" style="font-size:10.5px">تحويل: ' + (er.biggestTrf ? moneyShort(er.biggestTrf.amt) : '—') + '</div></div>' +
       '</div>';
 
