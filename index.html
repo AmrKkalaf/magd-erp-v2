@@ -7005,11 +7005,11 @@ function mdxCheckReminder(){
   mdxOpenReminder();
  }catch(e){}
 }
-function mdxSetTarget(){
+async function mdxSetTarget(){
  var act=activeCo(),cur=0;
  if(act==='__all'){var g=n(S.goalAll);if(g>0)cur=g;else{var A=allowedCos();A.forEach(function(c){cur+=n(c.goal);});if(!cur)cur=n(S.goal);}}
  else{var A2=companies();for(var i=0;i<A2.length;i++){if(A2[i].id===act){cur=A2[i].goal!=null?n(A2[i].goal):n(S.goal);break;}}}
- var v=prompt('هدف المبيعات الشهري'+(act==='__all'?' المجمّع':'')+' (بـ'+(act==='__all'?'ج':coCur(act))+'):',cur||'');
+ var v=window.uxPrompt?await window.uxPrompt('هدف المبيعات الشهري'+(act==='__all'?' المجمّع':'')+' (بـ'+(act==='__all'?'ج':coCur(act))+'):',cur||'','🎯 هدف المبيعات الشهري'):prompt('هدف المبيعات الشهري'+(act==='__all'?' المجمّع':'')+' (بـ'+(act==='__all'?'ج':coCur(act))+'):',cur||'');
  if(v===null)return;v=n(String(v).replace(/[^\d.]/g,''));
  if(act==='__all'){S.goalAll=v;}else{var A3=companies();for(var j=0;j<A3.length;j++){if(A3[j].id===act){A3[j].goal=v;A3[j].upd=Date.now();break;}}}
  try{if(typeof save==='function')save();}catch(e){}
