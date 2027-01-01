@@ -82,7 +82,7 @@
 
   function rail(key) {
     var cur = current(key), A = stats();
-    var h = '<div class="card" style="background:#f8fafc;border-right:4px solid #0f766e">';
+    var h = '<div class="card" style="background:var(--surf-2,var(--card));color:var(--tx);border-right:4px solid #0f766e">';
     h += '<div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:6px"><div><b style="font-size:13px">🏢 نطاق التحليل</b>' +
       '<div class="mut" style="font-size:10px">اختر شركة… كل الأرقام والرسوم أدناه تتغير معاك. البيانات مفيهاش شركة بتُحسب على الشركة الرئيسية.</div></div>' +
       '<button class="btn g sm" data-railcsv="' + esc2(key) + '">⬇️ مقارنة الشركات</button></div>';

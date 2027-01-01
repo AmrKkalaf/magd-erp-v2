@@ -479,7 +479,7 @@
     return '<div id="intelRoot">' +
       '<div class="card" style="background:linear-gradient(135deg,rgba(15,118,110,.15),rgba(99,102,241,.10));border:1px solid rgba(15,118,110,.22)">' +
       '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">' +
-      '<div><b style="font-size:18px">🎯 مركز الذكاء التحليلي (Data Studio)</b>' +
+      '<div><b style="font-size:18px">🎯 مركز الذكاء التحليلي</b>' +
       '<div class="mut" style="font-size:12px;margin-top:3px">5 محرّكات تحليل ذكية على بياناتك الحقيقية · ' + esc2(B.label) + '</div></div>' +
       '<span class="mut" style="font-size:11px">v' + VER + '</span></div>' +
       (tBar ? '<div style="margin-top:10px;padding:6px 8px;border-radius:11px;background:var(--card);border:1px solid var(--bd)">' + tBar + '</div>' : '') +
