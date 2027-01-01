@@ -1911,6 +1911,7 @@ const epRawBalAt=(pid,t)=>{
 const epBalAt=(pid,t)=>Math.max(0,epRawBalAt(pid,t));
 const epCredAt=(pid,t)=>Math.max(0,-epRawBalAt(pid,t));
 function moneyCfg(){
+ if(!window.__lastMV&&typeof moneyDash==='function'){try{moneyDash()}catch(_){}}
  if(typeof UN!=='undefined'&&!UN)return;
  const cfg=mcfg();
  let draft={
@@ -3688,9 +3689,10 @@ const _cats=[
  {k:'fin',n:'💰 مالية وتقفيل',ids:['rpt','z','clo','cashd','rates','stmt','wrec','rep']},
  {k:'inv',n:'📦 مخزن وشراء',ids:['pinv','reorder','bulk','count','ai']},
  {k:'ppl',n:'👥 عملاء وموظفين',ids:['debts','emp','users']},
- {k:'cfg',n:'⚙️ إعدادات ومزامنة',ids:['sync','lay','set']}
+ {k:'cfg',n:'⚙️ إعدادات ومزامنة',ids:['sync','lay','set']},
+ {k:'bi',n:'🧠 تحليلات وذكاء إضافي',ids:[]}
 ];
-const _catOf=id=>{const c=_cats.find(x=>x.ids.includes(id));return c?c.k:'cfg'};
+const _catOf=id=>{const c=_cats.find(x=>x.ids.includes(id));return c?c.k:'bi'};
 const _tFilt=TLX.filter(t=>(_tCat==='all'||_catOf(t[0])===_tCat)&&(!_tq||_norm(t[2]).indexOf(_norm(_tq))>=0||String(t[0]).indexOf(_tq)>=0));
 const _tFav=_tFilt.filter(t=>_fav.includes(t[0]));
 const _tileHtml=t=>`<div style="position:relative;display:flex"><button class="tile" data-tl="${t[0]}" aria-label="${esc(t[2])}" style="flex:1"><span>${t[1]}</span><small>${t[2]}</small></button><button type="button" data-fav="${t[0]}" aria-label="مفضلة" title="تثبيت في المفضلة" style="position:absolute;top:4px;left:4px;background:transparent;border:0;cursor:pointer;font-size:13px;opacity:${_fav.includes(t[0])?1:0.35}">${_fav.includes(t[0])?'⭐':'☆'}</button></div>`;

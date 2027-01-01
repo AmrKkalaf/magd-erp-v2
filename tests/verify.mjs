@@ -495,7 +495,7 @@ test('v2.5.0 CFO e-pay analytics: 7 restored sections, 12-month trend, walf fix,
 
   // Version parity across files (bumped to v3.8.0)
   assert.ok(html.includes('<title>Magd ERP v3.9.0</title>'), 'index.html title must be v3.9.0');
-  assert.ok(sw.includes("const CACHE = 'magd-erp-v3900';"), 'sw.js CACHE must be magd-erp-v3900');
+  assert.ok(sw.includes("const CACHE = 'magd-erp-v3901';"), 'sw.js CACHE must be magd-erp-v3901');
   assert.ok(fs.readFileSync(path.join(root, 'manifest.webmanifest'), 'utf8').includes('v3.8.0'), 'manifest must be v3.8.0');
   assert.ok(fs.readFileSync(path.join(root, 'magd-hooks.js'), 'utf8').includes("version: '3.8.0'"), 'magd-hooks version must be 3.0.0');
 
@@ -1289,7 +1289,7 @@ test('v3.8.0 Full-System Accounting Audit & Cross-Module Reconciliation', () => 
 test('v3.9.0 Full 20-Item UI/UX Pro Suite (magd-ui-pro.js + index.html + sw.js)', () => {
   const uip = fs.readFileSync(path.join(root, 'magd-ui-pro.js'), 'utf8');
   assert.ok(sw.includes("'./magd-ui-pro.js'"), 'sw.js must pre-cache magd-ui-pro.js');
-  assert.ok(sw.includes('magd-erp-v3900'), 'sw.js cache must be bumped to magd-erp-v3900');
+  assert.ok(sw.includes('magd-erp-v3901'), 'sw.js cache must be bumped to magd-erp-v3901');
   assert.ok(html.includes('src="./magd-ui-pro.js?v=3900"'), 'index.html must load magd-ui-pro.js?v=3900');
   assert.ok(!uip.includes('document.write('), 'magd-ui-pro.js must not use document.write');
   // #1 clear Arabic tab labels
