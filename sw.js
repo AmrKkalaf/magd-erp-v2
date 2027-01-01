@@ -96,7 +96,7 @@ self.addEventListener('fetch', (e) => {
 
   if (isDoc || isCode) {
     e.respondWith(
-      fetch(req)
+      fetch(req, { cache: 'no-cache' })
         .then((res) => {
           if (res && res.ok) return putOk(res);
           return fromCache().then((r) => r || res);
