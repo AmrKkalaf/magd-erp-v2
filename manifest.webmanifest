@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "Magd ERP v3.7.0",
+  "name": "Magd ERP v3.8.0",
   "short_name": "Magd ERP",
-  "description": "Magd ERP v3.7.0 — نظام إدارة المحل: مبيعات، مخزون، ديون، دفع إلكتروني، تقارير، بوابة المدير BI.",
+  "description": "Magd ERP v3.8.0 — نظام إدارة المحل: مبيعات، مخزون، ديون، دفع إلكتروني، تقارير، بوابة المدير BI.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

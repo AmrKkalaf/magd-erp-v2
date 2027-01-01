@@ -10,7 +10,7 @@
 (function () {
   'use strict';
 
-  var VER = '3.7.0';
+  var VER = '3.8.0';
   var DAY = 86400000;
   var K_CFG = 'magd_time_cfg';
   var K_ST = 'magd_time_st';
@@ -42,7 +42,9 @@
     ['profit', 'مركز الربح'],
     ['cash', 'مركز السيولة'],
     ['vision', 'لوحة القيادة البصرية'],
-    ['growth', 'تحليل النمو']
+    ['growth', 'تحليل النمو 50'],
+    ['expert', 'العقل المالي 35'],
+    ['intel', 'الذكاء التحليلي (Data Studio)']
   ];
 
   var DEFAULT_CFG = {
@@ -404,6 +406,7 @@
     if (k === 'bi') return !!document.getElementById('biRoot');
     if (k === 'cbi') return !!document.getElementById('cbiRoot');
     if (k === 'wstmt') return !!document.getElementById('wstmtOv');
+    if (k === 'intel') return !!document.getElementById('intelRoot');
     return false;
   }
 

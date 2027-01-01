@@ -1,5 +1,5 @@
 /* ============================================================
-   Magd ERP v3.7.0 — magd-ops.js
+   Magd ERP v3.8.0 — magd-ops.js
    Pro Operations Suite (8 Commercial Modules — Audited & Hardened):
    1) Smart Egyptian Cash SMS Parser + inline live preview + dup-ref guard
    2) Tiered Commission Engine + overlap detection + Profit Erosion Guard
@@ -13,7 +13,7 @@
 (function () {
   'use strict';
 
-  var VER = '3.7.0';
+  var VER = '3.8.0';
   var K_SNAPS = 'magd_ops_snaps';
   var ACTIVE_TAB = 'sms';
   var DENOMS = [200, 100, 50, 20, 10, 5, 1];
