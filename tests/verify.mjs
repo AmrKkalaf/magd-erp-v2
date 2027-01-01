@@ -495,7 +495,7 @@ test('v2.5.0 CFO e-pay analytics: 7 restored sections, 12-month trend, walf fix,
 
   // Version parity across files (bumped to v3.8.0)
   assert.ok(html.includes('<title>Magd ERP v3.8.0</title>'), 'index.html title must be v3.8.0');
-  assert.ok(sw.includes("const CACHE = 'magd-erp-v3812';"), 'sw.js CACHE must be magd-erp-v3812');
+  assert.ok(sw.includes("const CACHE = 'magd-erp-v3813';"), 'sw.js CACHE must be magd-erp-v3813');
   assert.ok(fs.readFileSync(path.join(root, 'manifest.webmanifest'), 'utf8').includes('v3.8.0'), 'manifest must be v3.8.0');
   assert.ok(fs.readFileSync(path.join(root, 'magd-hooks.js'), 'utf8').includes("version: '3.8.0'"), 'magd-hooks version must be 3.0.0');
 
@@ -1292,6 +1292,7 @@ test('Verified 4 safe upgrades: grouped Tools (5 cats), styled dialogs + Undo, w
   assert.ok(uxC.includes('window.uxConfirmPro = uxConfirmPro') && uxC.includes('window.uxPrompt = uxPrompt') && uxC.includes('window.uxUndo = uxUndo'));
   assert.ok(html.includes('id="wsLimBars"') && html.includes('(S.wlim||{})[v]') && !html.includes('uip-cardable'));
   assert.ok(html.includes('function applyMobNav(') && html.includes('data-nc-mob=') && html.includes('scrollbar-gutter:stable'));
+  assert.ok(html.includes("CH('open','الكل عدا مسدد") && html.includes("F==='open'&&!isClr(p)"));
 });
 
 console.log(`\nSummary: ${passed} passed, ${failed} failed`);
