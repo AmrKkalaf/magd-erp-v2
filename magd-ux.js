@@ -738,8 +738,9 @@
         dWal = isIn ? amt : -amt;
         dCust = isIn ? (amt - fee) : (amt + fee);
       } else if (pm === 'transfer') {
+        var trNet = Math.max(0, Math.round((amt - fee) * 100) / 100);
         dWal = amt;
-        dCust = -amt; // له عندي
+        dCust = -trNet; // له عندي (المبلغ − العمولة)
       } else if (pm === 'pending') {
         dCash = -amt;
         dCust = amt; // عليه ليا
@@ -749,10 +750,11 @@
         var txt = (val > 0 ? '+' : '') + fmtMoney(val);
         return '<div class="ux-pv-box ' + cls + '"><small>' + lbl + '</small><b>' + txt + '</b>' + (note ? '<small style="font-size:10px">' + note + '</small>' : '') + '</div>';
       };
+      var custNote = dCust > 0 ? 'عليه ليا' : dCust < 0 ? (pm === 'transfer' && fee > 0 ? 'له عندي (صافي)' : 'له عندي') : (pm === 'transfer' && amt > 0 && fee > amt ? 'العمولة > المبلغ' : '');
       box.innerHTML =
         cell('المحفظة', dWal, dWal === 0 ? '' : '') +
         cell('الدرج', dCash, dCash === 0 ? '' : '') +
-        cell('العميل', dCust, dCust > 0 ? 'عليه ليا' : dCust < 0 ? 'له عندي' : '') +
+        cell('العميل', dCust, custNote) +
         cell('الربح', net, amt > 0 ? ((net / amt) * 100).toFixed(1) + '%' : '');
     }
 
