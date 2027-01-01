@@ -495,7 +495,7 @@ test('v2.5.0 CFO e-pay analytics: 7 restored sections, 12-month trend, walf fix,
 
   // Version parity across files (bumped to v3.8.0)
   assert.ok(html.includes('<title>Magd ERP v3.8.0</title>'), 'index.html title must be v3.8.0');
-  assert.ok(sw.includes("const CACHE = 'magd-erp-v3805';"), 'sw.js CACHE must be magd-erp-v3805');
+  assert.ok(sw.includes("const CACHE = 'magd-erp-v3806';"), 'sw.js CACHE must be magd-erp-v3806');
   assert.ok(fs.readFileSync(path.join(root, 'manifest.webmanifest'), 'utf8').includes('v3.8.0'), 'manifest must be v3.8.0');
   assert.ok(fs.readFileSync(path.join(root, 'magd-hooks.js'), 'utf8').includes("version: '3.8.0'"), 'magd-hooks version must be 3.0.0');
 
@@ -560,7 +560,7 @@ test('v2.5.0 CFO e-pay analytics: 7 restored sections, 12-month trend, walf fix,
 test('v2.9.0 Executive BI Visual Studio (magd-bi.js): records, equilibrium, X-Ray, RFM Lite, radial gauge, glow orbs, halo labels, responsive polish', () => {
   const biCode = fs.readFileSync(path.join(root, 'magd-bi.js'), 'utf8');
   assert.ok(sw.includes("'./magd-bi.js'"), 'magd-bi.js missing from sw.js CORE');
-  assert.ok(html.includes('src="./magd-bi.js?v=3805"'), 'magd-bi.js script tag missing from index.html');
+  assert.ok(html.includes('src="./magd-bi.js?v=3806"'), 'magd-bi.js script tag missing from index.html');
   assert.ok(html.includes('id="hdrThemeBtn"') && html.includes('id="hdrBiBtn"'), 'global header theme & BI shortcut buttons missing');
   assert.ok(!biCode.includes('document.write('), 'document.write forbidden in magd-bi.js');
   assert.ok(biCode.includes("sandbox', 'allow-same-origin allow-modals"), 'PDF print iframe must be sandboxed');
@@ -667,7 +667,7 @@ test('v2.9.0 Executive BI Visual Studio (magd-bi.js): records, equilibrium, X-Ra
 test('v3.8.0 Customer Power BI Studio (magd-cust-bi.js): unified 360, sales & e-pay deep dives, churn, aging, companies, privacy, exports', () => {
   const cbiCode = fs.readFileSync(path.join(root, 'magd-cust-bi.js'), 'utf8');
   assert.ok(sw.includes("'./magd-cust-bi.js'"), 'magd-cust-bi.js missing from sw.js CORE');
-  assert.ok(html.includes('src="./magd-cust-bi.js?v=3805"'), 'magd-cust-bi.js script tag missing from index.html');
+  assert.ok(html.includes('src="./magd-cust-bi.js?v=3806"'), 'magd-cust-bi.js script tag missing from index.html');
   assert.ok(html.includes('id="hdrCbiBtn"'), '#hdrCbiBtn header shortcut missing from index.html');
   assert.ok(!cbiCode.includes('document.write('), 'document.write forbidden in magd-cust-bi.js');
   assert.ok(cbiCode.includes("sandbox', 'allow-same-origin allow-modals"), 'PDF print iframe must be sandboxed');
@@ -831,7 +831,7 @@ test('v3.8.0 UX & analytics: cart toggle, 1st-letter pickers, customer area, Bes
 test('v3.8.0 UI/UX Suite (all 5 pillars + P0 fixes): magd-ux.js, Ctrl+K, Focus Mode, Daily Brief, #yf preview, mobile bottom nav sync, inline backup banner, LTR minus, invoice unit fix', () => {
   const ux = fs.readFileSync(path.join(root, 'magd-ux.js'), 'utf8');
   assert.ok(sw.includes("'./magd-ux.js'"), 'sw.js must pre-cache magd-ux.js');
-  assert.ok(html.includes('src="./magd-ux.js?v=3805"'), 'index.html must load magd-ux.js?v=3805');
+  assert.ok(html.includes('src="./magd-ux.js?v=3806"'), 'index.html must load magd-ux.js?v=3806');
   assert.ok(ux.includes('uxYfCopyBtn') && ux.includes('repeat(8,minmax(0,1fr))'), '#yf must show 8 boxes side-by-side on desktop with header copy button');
   assert.ok(!ux.includes('nav#nav{display:none!important}'), 'mobile scrollable nav#nav bar must stay visible');
   assert.ok(html.includes('function openNavCustomize()') && html.includes('magd_nav_cfg') && html.includes('data-t="__navcfg"'), 'nav icon customizer (show/hide/reorder) must exist');
@@ -855,7 +855,7 @@ test('v3.8.0 UI/UX Suite (all 5 pillars + P0 fixes): magd-ux.js, Ctrl+K, Focus M
 test('v3.8.0 Pro Operations Suite (magd-ops.js): all 8 modules, SMS parser w/ Arabic digits & dup guard, tiered fees, CSV preview, PIN security, cloud sync, SW cache', () => {
   const opsCode = fs.readFileSync(path.join(root, 'magd-ops.js'), 'utf8');
   assert.ok(sw.includes("'./magd-ops.js'"), 'sw.js must pre-cache magd-ops.js');
-  assert.ok(html.includes('src="./magd-ops.js?v=3805"'), 'index.html must load magd-ops.js?v=3805');
+  assert.ok(html.includes('src="./magd-ops.js?v=3806"'), 'index.html must load magd-ops.js?v=3806');
   assert.ok(html.includes('opsTiers:S.opsTiers||{}') && html.includes('opsShifts:S.opsShifts||[]') && html.includes('pack.opsSec=S.opsSec||{}'), 'fbPack must sync ops fields and gate opsSec behind _syncAuth');
   assert.ok(!opsCode.includes('document.write(') && !opsCode.includes('eval('), 'magd-ops.js must not use document.write or eval');
   assert.ok(!/\balert\(|\bconfirm\(|\bprompt\(/.test(opsCode), 'magd-ops.js must not use native alert/confirm/prompt');
@@ -1016,8 +1016,8 @@ test('v3.8.0 month rollover, wallet daily/monthly limit reset, debtors period fi
 test('v3.8.0 Unified Time Engine (magd-time.js): 7 modes, smart arrows, rollover, epd safe default, linkAll toggle, cloud sync & all 7 BI modules wired', () => {
   const mtCode = fs.readFileSync(path.join(root, 'magd-time.js'), 'utf8');
   assert.ok(sw.includes("'./magd-time.js'"), 'sw.js must pre-cache magd-time.js');
-  assert.ok(html.includes('src="./magd-time.js?v=3805"'), 'index.html must load magd-time.js?v=3805');
-  assert.ok(html.indexOf('src="./magd-time.js?v=3805"') < html.indexOf('src="./magd-dash.js?v=3805"'), 'magd-time.js must load before magd-dash.js');
+  assert.ok(html.includes('src="./magd-time.js?v=3806"'), 'index.html must load magd-time.js?v=3806');
+  assert.ok(html.indexOf('src="./magd-time.js?v=3806"') < html.indexOf('src="./magd-dash.js?v=3806"'), 'magd-time.js must load before magd-dash.js');
   assert.ok(html.includes('timeCfg:S.timeCfg||null') || html.includes('S.timeCfg'), 'index.html must sync S.timeCfg in cloud backup');
   assert.ok(html.includes("(_mtP?_mtP.isAll:PER==='all')") && html.includes("(_mtC?_mtC.isAll:PER==='all')") && html.includes("const _mtPe=window.mdxTime?window.mdxTime.bounds('main'):null"), 'plv, cc, and pev must honor mdxTime isAll and previous-period bounds');
   assert.ok(mtCode.includes("['wstmt', 'كشف حركة المحافظ']") && mtCode.includes("document.getElementById('wstmtOv')"), 'magd-time.js must register wstmt section');
@@ -1125,7 +1125,7 @@ test('v3.8.0 Super Upgrade (Pillars 1-4): Expert/Growth charts & schema fixes, 2
   // Pillar 4: magd-intel.js (5 engines executed in VM)
   const inCode = fs.readFileSync(path.join(root, 'magd-intel.js'), 'utf8');
   assert.ok(sw.includes("'./magd-intel.js'"), 'sw.js must pre-cache magd-intel.js');
-  assert.ok(html.includes('src="./magd-intel.js?v=3805"'), 'index.html must load magd-intel.js?v=3805');
+  assert.ok(html.includes('src="./magd-intel.js?v=3806"'), 'index.html must load magd-intel.js?v=3806');
   const now = Date.now(), DAY = 86400000;
   const ictx = {
     window: {},
@@ -1275,6 +1275,12 @@ test('v3.8.0 Full-System Accounting Audit & Cross-Module Reconciliation', () => 
   assert.ok(cbiCode.includes('id="cbiReconBar"') && cbiCode.includes('dupPhones') && cbiCode.includes("if (k === 'anon')"), 'magd-cust-bi.js must show reconciliation strip, isolate anon ops, and separate dupPhones');
   assert.ok(cbiCode.includes("data-cbiprof=\"' + esc2(er.topProf.key)"), 'topProf card must be clickable to audit operations');
   assert.ok(epCode.includes('(x.pendCashOut ? 0 : n(x.fee))'), 'magd-epay.js pendingAmt must not add fee for pendCashOut');
+
+  // 7. Data-loss & cloud-sync safety (ep delete guard + S.trash.ep + mcfg/ownerTx sync)
+  assert.ok(html.includes('لا يمكن حذف الحساب لأن له ') && html.includes('(S.trash.ep=S.trash.ep||{})[id]=_t'), 'data-epx must block deletion when S.pt records exist and record deletion in S.trash.ep');
+  ['mcfg:S.mcfg||null', 'ownerTx:S.ownerTx||[]', "'ownerTx'", 'd.mcfg&&typeof d.mcfg', 'mgdCashCfg:S.mgdCashCfg||{}', 'mgdCfoCfg:S.mgdCfoCfg||{}', 'mgdIntelCfg:S.mgdIntelCfg||{}'].forEach(tok => {
+    assert.ok(html.includes(tok), `fbPack/fbApply must sync ${tok}`);
+  });
 });
 
 console.log(`\nSummary: ${passed} passed, ${failed} failed`);

@@ -3877,7 +3877,7 @@ document.querySelectorAll('[data-ptpay]').forEach(b=>b.onclick=()=>{const id=b.d
 document.querySelectorAll('[data-ptok1]').forEach(b=>b.onclick=()=>{const x=(S.pt||[]).find(y=>y.id===b.dataset.ptok1);if(!x)return;if(!confirm((x.type==='wd'?'تأكيد دفع ':'تأكيد استلام ')+fmt(x.amt+(x.fee||0))+'؟'))return;x.pend=0;x.okAt=Date.now();logA((x.type==='wd'?'دفع':'استلام')+' نقد عملية '+(TL[x.type]||x.type)+' · '+x.prov+': '+fmt(x.amt));save();render()});
 document.querySelectorAll('[data-epp]').forEach(b=>b.onclick=()=>{const id=b.dataset.epp,v=+$('ep'+id).value;if(v>0){const amt=Math.min(v,epInfo(id).bal);S.epp.push({id:uid(),co:mdxCoId(),pid:id,amt,pm:'cash',ref:'سداد',date:Date.now()});logA('سداد من '+epn(id)+': '+fmt(amt));save();render()}});
 document.querySelectorAll('[data-epl]').forEach(b=>b.onclick=()=>{EPSEL=EPSEL===b.dataset.epl?null:b.dataset.epl;render()});
-document.querySelectorAll('[data-epx]').forEach(b=>b.onclick=()=>{const id=b.dataset.epx;if(delArm===id){logA('حذف شخص من مدينو الدفع: '+epn(id));S.ep=S.ep.filter(x=>x.id!==id);S.epd=S.epd.filter(x=>x.pid!==id);S.epp=S.epp.filter(x=>x.pid!==id);S.epm=(S.epm||[]).filter(x=>x.pid!==id);delArm=null;save()}else delArm=id;render()});
+document.querySelectorAll('[data-epx]').forEach(b=>b.onclick=()=>{const id=b.dataset.epx;if(delArm===id){const _ptN=(S.pt||[]).filter(x=>x&&x.pid===id).length;if(_ptN>0){alert('لا يمكن حذف الحساب لأن له '+_ptN+' عملية دفع مسجلة في السجل. احذف أو انقل عملياته أولاً حتى لا تضيع أرقامك.');delArm=null;render();return}const _t=Date.now();S.trash=S.trash||{};(S.trash.ep=S.trash.ep||{})[id]=_t;(S.epd||[]).filter(x=>x&&x.pid===id).forEach(x=>{(S.trash.epd=S.trash.epd||{})[x.id]=_t});(S.epp||[]).filter(x=>x&&x.pid===id).forEach(x=>{(S.trash.epp=S.trash.epp||{})[x.id]=_t});(S.epm||[]).filter(x=>x&&x.pid===id).forEach(x=>{(S.trash.epm=S.trash.epm||{})[x.id]=_t});logA('حذف شخص من مدينو الدفع: '+epn(id));S.ep=S.ep.filter(x=>x.id!==id);S.epd=S.epd.filter(x=>x.pid!==id);S.epp=S.epp.filter(x=>x.pid!==id);S.epm=(S.epm||[]).filter(x=>x.pid!==id);delArm=null;save()}else delArm=id;render()});
 document.querySelectorAll('[data-cp]').forEach(b=>b.onclick=async()=>{try{await navigator.clipboard.writeText(TXT[b.dataset.cp]);$('cpm2').textContent='تم النسخ ✅'}catch(e){$('cpm2').textContent='انسخ يدوياً'}});
 if($('epdq'))$('epdq').oninput=ev=>{EPDQ=ev.target.value;const pos=ev.target.selectionStart;render();const n=$('epdq');if(n){n.focus();try{n.setSelectionRange(pos,pos)}catch(e){}}};
 document.querySelectorAll('[data-edf]').forEach(b=>b.onclick=()=>{EPDF=b.dataset.edf;render()});
@@ -4622,7 +4622,7 @@ function fbPack(){
      ومزامنة هاشات كلمة السر/المستخدمين اختيارية صريحة (مغلقة افتراضياً). */
   let _syncAuth=false;
   try{_syncAuth=localStorage.getItem('magd_sync_auth')==='1'}catch(e){}
-  const pack={v:1,t:Date.now(),products:S.products||[],sales:S.sales||[],customers:S.customers||[],expenses:S.expenses||[],pay:S.pay||[],pt:S.pt||[],pb:S.pb||{},sv:S.sv||[],sr:S.sr||[],log:S.log||[],dbt:S.dbt||[],rt:S.rt||{},sp:S.sp||[],sl:S.sl||[],cl:S.cl||[],cdr:S.cdr||[],ep:S.ep||[],epd:S.epd||[],epp:S.epp||[],epm:S.epm||[],pe:S.pe||[],peBudget:S.peBudget||0,peSalary:S.peSalary||0,peCatBud:S.peCatBud||{},peSmallLim:S.peSmallLim||100,peTags:S.peTags||[],timeCfg:S.timeCfg||null,wr:S.wr||[],sc:S.sc||[],sm:S.sm||[],emps:S.emps||[],layout:S.layout||{},wallets:S.wallets||[],cm:S.cm||[],dc:S.dc||[],wlim:S.wlim||{},wlimits:S.wlimits||{},mgdBiCfg:S.mgdBiCfg||{},mgdCbiCfg:S.mgdCbiCfg||{},opsTiers:S.opsTiers||{},opsShifts:S.opsShifts||[],opsBills:S.opsBills||[],opsBundles:S.opsBundles||[],opsAlloc:S.opsAlloc||{},opsFollowups:S.opsFollowups||{},opsWholesale:S.opsWholesale||{},opsAlerts:S.opsAlerts||[],navCfg:S.navCfg||null,shop:S.shop||'',ownerPhone:S.ownerPhone||'',goal:S.goal||0,goalAll:S.goalAll||0,pinv:S.pinv||[],rrq:S.rrq||[],trash:S.trash||{},off:S.off||[],br:S.br||[],bst:S.bst||{},trf:S.trf||[],cfg:S.cfg||{},cfgUpd:S.cfgUpd||0,companies:S.companies||[]};
+  const pack={v:1,t:Date.now(),products:S.products||[],sales:S.sales||[],customers:S.customers||[],expenses:S.expenses||[],pay:S.pay||[],pt:S.pt||[],pb:S.pb||{},sv:S.sv||[],sr:S.sr||[],log:S.log||[],dbt:S.dbt||[],rt:S.rt||{},sp:S.sp||[],sl:S.sl||[],cl:S.cl||[],cdr:S.cdr||[],ep:S.ep||[],epd:S.epd||[],epp:S.epp||[],epm:S.epm||[],pe:S.pe||[],peBudget:S.peBudget||0,peSalary:S.peSalary||0,peCatBud:S.peCatBud||{},peSmallLim:S.peSmallLim||100,peTags:S.peTags||[],timeCfg:S.timeCfg||null,mcfg:S.mcfg||null,ownerTx:S.ownerTx||[],wr:S.wr||[],sc:S.sc||[],sm:S.sm||[],emps:S.emps||[],layout:S.layout||{},wallets:S.wallets||[],cm:S.cm||[],dc:S.dc||[],wlim:S.wlim||{},wlimits:S.wlimits||{},mgdBiCfg:S.mgdBiCfg||{},mgdCbiCfg:S.mgdCbiCfg||{},mgdCashCfg:S.mgdCashCfg||{},mgdCfoCfg:S.mgdCfoCfg||{},mgdExpertCfg:S.mgdExpertCfg||{},mgdGrowthCfg:S.mgdGrowthCfg||{},mgdIntelCfg:S.mgdIntelCfg||{},opsTiers:S.opsTiers||{},opsShifts:S.opsShifts||[],opsBills:S.opsBills||[],opsBundles:S.opsBundles||[],opsAlloc:S.opsAlloc||{},opsFollowups:S.opsFollowups||{},opsWholesale:S.opsWholesale||{},opsAlerts:S.opsAlerts||[],navCfg:S.navCfg||null,shop:S.shop||'',ownerPhone:S.ownerPhone||'',goal:S.goal||0,goalAll:S.goalAll||0,pinv:S.pinv||[],rrq:S.rrq||[],trash:S.trash||{},off:S.off||[],br:S.br||[],bst:S.bst||{},trf:S.trf||[],cfg:S.cfg||{},cfgUpd:S.cfgUpd||0,companies:S.companies||[]};
   if(_syncAuth){pack.pw=S.pw||'';pack.users=S.users||[];pack.opsSec=S.opsSec||{};}
   /* حد Firestore هو 1MiB للمستند. نحافظ على الطلب أقل من ~900KB:
      أولاً نستبعد الصور/الشعارات (تُستعاد محلياً عند الدمج)، ثم نقلّل السجل. */
@@ -4677,7 +4677,7 @@ function fbApply(rawD){
   /* دمج trash قبل mergeRecs حتى تُصفّى المحذوفات فوراً من أول مزامنة */
   if(_has('trash')&&d.trash&&typeof d.trash==='object'){S.trash=S.trash||{};Object.keys(d.trash).forEach(k=>{S.trash[k]=S.trash[k]||{};Object.keys(d.trash[k]||{}).forEach(id=>{S.trash[k][id]=Math.max(+S.trash[k][id]||0,+d.trash[k][id]||0)})})}
   /* دمج آمن حسب المعرّف بدل استبدال المصفوفات بالكامل */
-  ['wallets','emps','cm','sv','sr','sc','sm','cl','wr','pe'].forEach(k=>{if(_has(k)&&Array.isArray(rawD[k]))mergeRecs(k,d[k],true)});
+  ['wallets','emps','cm','sv','sr','sc','sm','cl','wr','pe','ownerTx'].forEach(k=>{if(_has(k)&&Array.isArray(rawD[k]))mergeRecs(k,d[k],true)});
   if(_has('dc')&&Array.isArray(rawD.dc))S.dc=rawD.dc;
   if(_has('products')&&Array.isArray(rawD.products)){
     const _pm={},_seenP={},_outP=[];(S.products||[]).forEach(p=>{if(p&&p.id)_pm[p.id]=p});
@@ -4697,7 +4697,8 @@ function fbApply(rawD){
   if(_has('bst')&&d.bst&&typeof d.bst==='object')S.bst=d.bst;
   if(_has('cfg')&&d.cfg&&typeof d.cfg==='object'&&(+d.cfgUpd||0)>=(+S.cfgUpd||0)){S.cfg=d.cfg;S.cfgUpd=+d.cfgUpd||S.cfgUpd}
   if(d.pb&&typeof d.pb==='object')S.pb=d.pb; if(d.wlim&&typeof d.wlim==='object')S.wlim=d.wlim; if(d.wlimits&&typeof d.wlimits==='object')S.wlimits=d.wlimits; if(d.mgdBiCfg&&typeof d.mgdBiCfg==='object')S.mgdBiCfg=Object.assign({},S.mgdBiCfg||{},d.mgdBiCfg); if(d.mgdCbiCfg&&typeof d.mgdCbiCfg==='object')S.mgdCbiCfg=Object.assign({},S.mgdCbiCfg||{},d.mgdCbiCfg);
-  if(d.opsTiers&&typeof d.opsTiers==='object')S.opsTiers=d.opsTiers; if(Array.isArray(d.opsShifts))S.opsShifts=d.opsShifts; if(Array.isArray(d.opsBills))S.opsBills=d.opsBills; if(Array.isArray(d.opsBundles))S.opsBundles=d.opsBundles; if(d.opsAlloc&&typeof d.opsAlloc==='object')S.opsAlloc=d.opsAlloc; if(d.opsFollowups&&typeof d.opsFollowups==='object')S.opsFollowups=d.opsFollowups; if(d.opsWholesale&&typeof d.opsWholesale==='object')S.opsWholesale=d.opsWholesale; if(Array.isArray(d.opsAlerts))S.opsAlerts=d.opsAlerts;if(d.navCfg&&typeof d.navCfg==='object'&&Array.isArray(d.navCfg.show))S.navCfg=d.navCfg;if(d.peBudget!=null)S.peBudget=+d.peBudget||0;if(d.peSalary!=null)S.peSalary=+d.peSalary||0;if(d.peCatBud&&typeof d.peCatBud==='object')S.peCatBud=d.peCatBud;if(d.peSmallLim!=null)S.peSmallLim=+d.peSmallLim||100;if(Array.isArray(d.peTags))S.peTags=d.peTags;if(d.timeCfg&&typeof d.timeCfg==='object')S.timeCfg=d.timeCfg; if(d.opsSec&&typeof d.opsSec==='object'&&localStorage.getItem('magd_sync_auth')==='1')S.opsSec=d.opsSec;
+  if(d.mgdCashCfg&&typeof d.mgdCashCfg==='object')S.mgdCashCfg=Object.assign({},S.mgdCashCfg||{},d.mgdCashCfg); if(d.mgdCfoCfg&&typeof d.mgdCfoCfg==='object')S.mgdCfoCfg=Object.assign({},S.mgdCfoCfg||{},d.mgdCfoCfg); if(d.mgdExpertCfg&&typeof d.mgdExpertCfg==='object')S.mgdExpertCfg=Object.assign({},S.mgdExpertCfg||{},d.mgdExpertCfg); if(d.mgdGrowthCfg&&typeof d.mgdGrowthCfg==='object')S.mgdGrowthCfg=Object.assign({},S.mgdGrowthCfg||{},d.mgdGrowthCfg); if(d.mgdIntelCfg&&typeof d.mgdIntelCfg==='object')S.mgdIntelCfg=Object.assign({},S.mgdIntelCfg||{},d.mgdIntelCfg);
+  if(d.opsTiers&&typeof d.opsTiers==='object')S.opsTiers=d.opsTiers; if(Array.isArray(d.opsShifts))S.opsShifts=d.opsShifts; if(Array.isArray(d.opsBills))S.opsBills=d.opsBills; if(Array.isArray(d.opsBundles))S.opsBundles=d.opsBundles; if(d.opsAlloc&&typeof d.opsAlloc==='object')S.opsAlloc=d.opsAlloc; if(d.opsFollowups&&typeof d.opsFollowups==='object')S.opsFollowups=d.opsFollowups; if(d.opsWholesale&&typeof d.opsWholesale==='object')S.opsWholesale=d.opsWholesale; if(Array.isArray(d.opsAlerts))S.opsAlerts=d.opsAlerts;if(d.navCfg&&typeof d.navCfg==='object'&&Array.isArray(d.navCfg.show))S.navCfg=d.navCfg;if(d.peBudget!=null)S.peBudget=+d.peBudget||0;if(d.peSalary!=null)S.peSalary=+d.peSalary||0;if(d.peCatBud&&typeof d.peCatBud==='object')S.peCatBud=d.peCatBud;if(d.peSmallLim!=null)S.peSmallLim=+d.peSmallLim||100;if(Array.isArray(d.peTags))S.peTags=d.peTags;if(d.timeCfg&&typeof d.timeCfg==='object')S.timeCfg=d.timeCfg;if(d.mcfg&&typeof d.mcfg==='object')S.mcfg=d.mcfg; if(d.opsSec&&typeof d.opsSec==='object'&&localStorage.getItem('magd_sync_auth')==='1')S.opsSec=d.opsSec;
   if(d.rt&&typeof d.rt==='object')S.rt=d.rt;
   if(d.layout&&typeof d.layout==='object')S.layout=d.layout;
   if(d.shop!=null)S.shop=d.shop;
@@ -6070,7 +6071,7 @@ function epCash(pid,opt){
 <script>
 /* ===== تثبيت التطبيق (PWA) ===== */
 if("serviceWorker" in navigator&&/^https?:$/i.test(location.protocol)){
-  navigator.serviceWorker.register("./sw.js?v=3805",{updateViaCache:"none"}).catch(function(){});
+  navigator.serviceWorker.register("./sw.js?v=3806",{updateViaCache:"none"}).catch(function(){});
 }
 var deferredPrompt=null;
 var pwaBtn=document.getElementById("pwaBtn");
@@ -9305,33 +9306,33 @@ function attModal(){
   try{ const _sv = window.save; if(typeof _sv==='function' && !_sv.__kdbWrapped){ const w=function(){ const r=_sv.apply(this, arguments); try{ if(typeof tab!=='undefined' && tab==='kdb' && typeof renderKdb==='function') renderKdb(); }catch(e){} return r; }; w.__kdbWrapped=true; w.__orig=_sv; window.save=w; } }catch(e){}
 })();
 </script>
-<script src="./magd-hooks.js?v=3805"></script>
-<script src="./magd-sec.js?v=3805"></script>
-<script src="./magd-health.js?v=3805"></script>
-<script src="./magd-barcode.js?v=3805"></script>
-<script src="./magd-aging.js?v=3805"></script>
-<script src="./magd-store.js?v=3805"></script>
-<script src="./magd-time.js?v=3805"></script>
-<script src="./magd-dash.js?v=3805"></script>
-<script src="./magd-profit.js?v=3805"></script>
-<script src="./magd-cash.js?v=3805"></script>
-<script src="./magd-epay.js?v=3805"></script>
-<script src="./magd-growth.js?v=3805"></script>
-<script src="./magd-expert.js?v=3805"></script>
-<script src="./magd-read.js?v=3805"></script>
-<script src="./magd-charts.js?v=3805"></script>
-<script src="./magd-vision.js?v=3805"></script>
-<script src="./magd-pro.js?v=3805"></script>
-<script src="./magd-scope.js?v=3805"></script>
-<script src="./magd-analytics.js?v=3805"></script>
-<script src="./magd-demo.js?v=3805"></script>
-<script src="./magd-daily.js?v=3805"></script>
-<script src="./magd-cfo.js?v=3805"></script>
-<script src="./magd-bi.js?v=3805"></script>
-<script src="./magd-cust-bi.js?v=3805"></script>
-<script src="./magd-ux.js?v=3805"></script>
-<script src="./magd-ops.js?v=3805"></script>
-<script src="./magd-intel.js?v=3805"></script>
+<script src="./magd-hooks.js?v=3806"></script>
+<script src="./magd-sec.js?v=3806"></script>
+<script src="./magd-health.js?v=3806"></script>
+<script src="./magd-barcode.js?v=3806"></script>
+<script src="./magd-aging.js?v=3806"></script>
+<script src="./magd-store.js?v=3806"></script>
+<script src="./magd-time.js?v=3806"></script>
+<script src="./magd-dash.js?v=3806"></script>
+<script src="./magd-profit.js?v=3806"></script>
+<script src="./magd-cash.js?v=3806"></script>
+<script src="./magd-epay.js?v=3806"></script>
+<script src="./magd-growth.js?v=3806"></script>
+<script src="./magd-expert.js?v=3806"></script>
+<script src="./magd-read.js?v=3806"></script>
+<script src="./magd-charts.js?v=3806"></script>
+<script src="./magd-vision.js?v=3806"></script>
+<script src="./magd-pro.js?v=3806"></script>
+<script src="./magd-scope.js?v=3806"></script>
+<script src="./magd-analytics.js?v=3806"></script>
+<script src="./magd-demo.js?v=3806"></script>
+<script src="./magd-daily.js?v=3806"></script>
+<script src="./magd-cfo.js?v=3806"></script>
+<script src="./magd-bi.js?v=3806"></script>
+<script src="./magd-cust-bi.js?v=3806"></script>
+<script src="./magd-ux.js?v=3806"></script>
+<script src="./magd-ops.js?v=3806"></script>
+<script src="./magd-intel.js?v=3806"></script>
 <script>(function(){
   function syncBtn(){
     var b=document.getElementById('hdrThemeBtn');
