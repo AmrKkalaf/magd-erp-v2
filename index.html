@@ -1636,7 +1636,7 @@ function showWalletStmt(v){
       <input id="wsQ" value="${esc(wsQ)}" placeholder="🔍 بحث بالنوع / المرجع / المبلغ" style="flex:1;min-width:170px;max-width:260px;min-height:34px;padding:4px 10px;font-size:12px">
       <button type="button" class="btn g sm" id="wsOrd" style="min-height:32px">${wsNewFirst?'⬇️ الأحدث أولاً':'⬆️ الأقدم أولاً'}</button>
     </div>
-    <div class="card" style="margin-top:10px;padding:0;overflow:hidden"><div class="tw" style="max-height:46vh;overflow:auto"><table><thead><tr><th>التاريخ</th><th>النوع</th><th>المرجع / البيان</th><th>الحالة</th><th>التأثير</th><th>الرصيد</th></tr></thead><tbody>${rowsHtml||'<tr><td colspan="6" class="empty">لا توجد حركات في الفترة المحددة</td></tr>'}</tbody></table></div></div>
+    <div class="card" style="margin-top:10px;padding:0;overflow:hidden;max-width:none;width:100%"><div class="tw" style="max-height:46vh;overflow:auto"><table><thead><tr><th>التاريخ</th><th>النوع</th><th>المرجع / البيان</th><th>الحالة</th><th>التأثير</th><th>الرصيد</th></tr></thead><tbody>${rowsHtml||'<tr><td colspan="6" class="empty">لا توجد حركات في الفترة المحددة</td></tr>'}</tbody></table></div></div>
     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px"><small class="mut">معروض <b>${shown.length}</b> من ${enriched.length} حركة · صافي الفترة: <b class="${totIn-totOut>=0?'ok':'bad'}">${totIn-totOut>=0?'+':'-'} ${fmt(Math.abs(r2(totIn-totOut)))}</b></small><button type="button" class="btn g sm" id="wsx2">إغلاق</button></div></div>`;
     o.querySelector('#wsx').onclick=close;
     o.querySelector('#wsx2').onclick=close;
@@ -6124,7 +6124,7 @@ function epCash(pid,opt){
 <script>
 /* ===== تثبيت التطبيق (PWA) ===== */
 if("serviceWorker" in navigator&&/^https?:$/i.test(location.protocol)){
-  navigator.serviceWorker.register("./sw.js?v=3811",{updateViaCache:"none"}).catch(function(){});
+  navigator.serviceWorker.register("./sw.js?v=3812",{updateViaCache:"none"}).catch(function(){});
 }
 var deferredPrompt=null;
 var pwaBtn=document.getElementById("pwaBtn");
