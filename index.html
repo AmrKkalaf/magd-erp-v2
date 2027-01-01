@@ -498,6 +498,21 @@ setTimeout(()=>{if($('lgu'))$('lgu').focus()},150);
 
 function getNavCfg(){const def=['pdb','sale','pay','inv','cust','prod','cc','tools'];let c=null;try{c=(S&&S.navCfg)||JSON.parse(localStorage.getItem('magd_nav_cfg')||'null')}catch(e){}const show=(c&&Array.isArray(c.show)&&c.show.length)?c.show.slice():def;const order=(c&&Array.isArray(c.order)&&c.order.length)?c.order.slice():def;return{show,order,def}}
 function saveNavCfg(cfg){if(typeof S!=='undefined'&&S)S.navCfg={show:cfg.show,order:cfg.order};try{localStorage.setItem('magd_nav_cfg',JSON.stringify({show:cfg.show,order:cfg.order}))}catch(e){}try{if(typeof save==='function')save()}catch(e){}}
+const DEF_MNAV=['pdb','sale','pay','prod'];
+function getMobNavKeys(){try{const raw=(S&&Array.isArray(S.mnav)&&S.mnav.length)?S.mnav:JSON.parse(localStorage.getItem('magd_mnav')||'null');if(Array.isArray(raw)&&raw.length)return raw.slice(0,4)}catch(e){}return DEF_MNAV.slice()}
+function saveMobNavKeys(keys){const clean=(Array.isArray(keys)?keys:DEF_MNAV).filter(Boolean).slice(0,4);const out=clean.length?clean:DEF_MNAV.slice();try{localStorage.setItem('magd_mnav',JSON.stringify(out))}catch(e){}if(typeof S!=='undefined'&&S)S.mnav=out;applyMobNav(true)}
+function applyMobNav(force){
+ const el=document.getElementById('mBotNav');if(!el||typeof tabs==='undefined')return;
+ const allOk=(typeof tabsX==='function'?tabsX():tabs).filter(t=>tabOK(t[0]));
+ const chosen=[];getMobNavKeys().forEach(k=>{const t=allOk.find(x=>x[0]===k);if(t&&!chosen.includes(t))chosen.push(t)});
+ if(!chosen.length)allOk.slice(0,4).forEach(t=>chosen.push(t));
+ const sig=chosen.map(t=>t[0]+':'+(tab===t[0]?'1':'0')).join('|');
+ if(!force&&el.dataset.mobSig===sig)return;
+ el.dataset.mobSig=sig;
+ const shortL=t=>t[0]==='pdb'?'الرئيسية':t[0]==='sale'?'بيع':t[0]==='pay'?'دفع':t[0]==='prod'?'منتجات':t[0]==='epd'?'مدينون':t[0]==='ca'?'تحليل':String(t[2]||t[0]).split(' ')[0];
+ el.innerHTML=chosen.map(t=>`<button type="button" data-mb="${esc(t[0])}"${tab===t[0]?' class="on"':''}><span>${t[1]}</span><small>${esc(shortL(t))}</small></button>`).join('')+'<button type="button" data-mb="__all"><span>☰</span><small>الكل</small></button>';
+ el.querySelectorAll('button').forEach(b=>b.onclick=()=>{const k=b.dataset.mb;if(k==='__all')menu();else go(k)});
+}
 function openNavCustomize(){
  const allRaw=(typeof tabsX==='function'?tabsX():tabs).filter(t=>tabOK(t[0]));
  const cfg=getNavCfg();
@@ -506,6 +521,8 @@ function openNavCustomize(){
  let orderedVis=cfg.order.filter(k=>visKeys.includes(k));
  visKeys.forEach(k=>{if(!orderedVis.includes(k))orderedVis.push(k)});
  let hiddenKeys=allRaw.map(t=>t[0]).filter(k=>!orderedVis.includes(k));
+ let mobKeys=getMobNavKeys().filter(k=>allRaw.some(t=>t[0]===k));
+ if(!mobKeys.length)mobKeys=DEF_MNAV.filter(k=>allRaw.some(t=>t[0]===k));
  const o=document.createElement('div');o.className='ux-ov ov';o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');
  const findT=k=>allRaw.find(t=>t[0]===k);
  const draw=()=>{
@@ -515,6 +532,7 @@ function openNavCustomize(){
    +`<div id="ncVis" style="display:grid;gap:6px">${orderedVis.map((k,i)=>{const t=findT(k);if(!t)return'';return`<div draggable="true" data-drag-i="${i}" style="display:flex;align-items:center;gap:6px;padding:7px 9px;border:1px solid var(--bd);border-radius:10px;background:var(--surf-2,rgba(148,163,184,.08));cursor:grab"><span style="font-size:17px">${t[1]}</span><b style="flex:1;font-size:13px">${esc(t[2])}</b><button type="button" class="btn g sm" data-nc-up="${i}" title="تقديم" style="padding:3px 8px;min-height:30px" ${i===0?'disabled':''}>◀</button><button type="button" class="btn g sm" data-nc-dn="${i}" title="تأخير" style="padding:3px 8px;min-height:30px" ${i===orderedVis.length-1?'disabled':''}>▶</button><button type="button" class="btn d sm" data-nc-hide="${esc(k)}" title="إدخال في الكل" style="padding:3px 8px;min-height:30px">إخفاء</button></div>`}).join('')}</div>`
    +`<div style="font-size:12px;font-weight:800;margin:12px 0 6px">📂 مخفية داخل «الكل» (${hiddenKeys.length})</div>`
    +`<div style="display:flex;flex-wrap:wrap;gap:6px">${hiddenKeys.length?hiddenKeys.map(k=>{const t=findT(k);if(!t)return'';return`<button type="button" class="btn g sm" data-nc-show="${esc(k)}" style="display:inline-flex;align-items:center;gap:5px">➕ ${t[1]} ${esc(t[2])}</button>`}).join(''):'<span class="mut" style="font-size:12px">كل الأيقونات ظاهرة في الشريط</span>'}</div>`
+   +`<div style="margin-top:12px;padding-top:10px;border-top:1px dashed var(--bd)"><div style="font-size:12px;font-weight:800;margin:0 0 6px">📱 شريط الموبايل السفلي (اختر حتى 4 أيقونات)</div><div style="display:flex;flex-wrap:wrap;gap:5px">${allRaw.map(t=>{const on=mobKeys.includes(t[0]);return`<button type="button" class="tl-chip${on?' on':''}" data-nc-mob="${esc(t[0])}">${t[1]} ${esc(t[2])}</button>`}).join('')}</div><small class="mut" style="font-size:10.5px;display:block;margin-top:5px">المختار (${mobKeys.length}/4): ${mobKeys.map(k=>{const t=findT(k);return t?esc(t[2]):k}).join(' · ')}</small></div>`
    +`<div style="display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap;margin-top:14px;padding-top:10px;border-top:1px solid var(--bd)"><button type="button" class="btn g sm" id="ncReset">↩️ الافتراضي</button><div style="display:flex;gap:6px"><button type="button" class="btn g sm" id="ncCancel">إلغاء</button><button type="button" class="btn sm" id="ncSave">💾 حفظ الترتيب</button></div></div></div>`;
   let dragFrom=-1;
   o.querySelectorAll('[data-drag-i]').forEach(el=>{
@@ -527,8 +545,9 @@ function openNavCustomize(){
   o.querySelectorAll('[data-nc-dn]').forEach(b=>b.onclick=()=>{const i=+b.dataset.ncDn;if(i<orderedVis.length-1){const mv=orderedVis.splice(i,1)[0];orderedVis.splice(i+1,0,mv);draw()}});
   o.querySelectorAll('[data-nc-hide]').forEach(b=>b.onclick=()=>{const k=b.dataset.ncHide;if(orderedVis.length<=1){if(window.uxToast)uxToast('لازم تفضل أيقونة واحدة على الأقل','warn');return}orderedVis=orderedVis.filter(x=>x!==k);if(!hiddenKeys.includes(k))hiddenKeys.push(k);draw()});
   o.querySelectorAll('[data-nc-show]').forEach(b=>b.onclick=()=>{const k=b.dataset.ncShow;hiddenKeys=hiddenKeys.filter(x=>x!==k);if(!orderedVis.includes(k))orderedVis.push(k);draw()});
-  o.querySelector('#ncReset').onclick=()=>{orderedVis=cfg.def.filter(k=>allRaw.some(t=>t[0]===k));hiddenKeys=allRaw.map(t=>t[0]).filter(k=>!orderedVis.includes(k));draw()};
-  o.querySelector('#ncSave').onclick=()=>{saveNavCfg({show:orderedVis.slice(),order:orderedVis.slice()});o.remove();nav();if(window.uxToast)uxToast('تم حفظ ترتيب الأيقونات ✅',{type:'ok'})};
+  o.querySelectorAll('[data-nc-mob]').forEach(b=>b.onclick=()=>{const k=b.dataset.ncMob;const ix=mobKeys.indexOf(k);if(ix>=0){if(mobKeys.length<=1){if(window.uxToast)uxToast('لازم تفضل أيقونة واحدة على الأقل في الموبايل',{type:'warn'});return}mobKeys.splice(ix,1)}else{if(mobKeys.length>=4){if(window.uxToast)uxToast('الحد الأقصى 4 أيقونات في شريط الموبايل',{type:'warn'});return}mobKeys.push(k)}draw()});
+  o.querySelector('#ncReset').onclick=()=>{orderedVis=cfg.def.filter(k=>allRaw.some(t=>t[0]===k));hiddenKeys=allRaw.map(t=>t[0]).filter(k=>!orderedVis.includes(k));mobKeys=DEF_MNAV.filter(k=>allRaw.some(t=>t[0]===k));draw()};
+  o.querySelector('#ncSave').onclick=()=>{saveNavCfg({show:orderedVis.slice(),order:orderedVis.slice()});saveMobNavKeys(mobKeys.slice());o.remove();nav();if(window.uxToast)uxToast('تم حفظ ترتيب الأيقونات ✅',{type:'ok'})};
   o.querySelector('#ncX').onclick=()=>o.remove();
   o.querySelector('#ncCancel').onclick=()=>o.remove();
  };
@@ -543,6 +562,7 @@ _cfg.show.forEach(k=>{const x=_byK(k);if(x&&!_navT.includes(x))_navT.push(x)});
 const _curT=_byK(tab);if(_curT&&!_navT.includes(_curT))_navT.push(_curT);
 $('nav').innerHTML=_navT.map(t=>`<button class="${tab===t[0]?'on':''}" data-t="${t[0]}"><span>${t[1]}</span><small>${t[2]}</small></button>`).join('')+'<button data-t="__all"><span>☰</span><small>الكل ('+_allT.length+')</small></button><button data-t="__navcfg" title="تخصيص وترتيب الأيقونات"><span>⚙️</span><small>ترتيب</small></button>';
 $('nav').querySelectorAll('button').forEach(b=>b.onclick=()=>b.dataset.t==='__all'?menu():b.dataset.t==='__navcfg'?openNavCustomize():go(b.dataset.t));
+try{applyMobNav()}catch(_){}
 if($('caTop'))$('caTop').onclick=()=>{try{if(typeof tabOK==='function'&&!tabOK('ca')){if(typeof toast==='function')toast('🔒 تحليل العملاء للمالك أو المدير');return}go('ca');if(tab!=='ca'&&typeof toast==='function')toast('مش قادر أفتح الصفحة')}catch(e){try{console.error('caTop',e);if(typeof toast==='function')toast('خطأ: '+e.message)}catch(_){}}};
 try{const _on=$('nav').querySelector('button.on');if(_on){const _n=$('nav'),_er=_on.getBoundingClientRect(),_nr=_n.getBoundingClientRect();if(_er.left<_nr.left||_er.right>_nr.right){try{_on.scrollIntoView({block:'nearest',inline:'center'})}catch(e){}}}}catch(e){}
 $('hb').innerHTML=CU?`<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><span class="btn sm" style="background:var(--ok);color:#fff;padding:8px 12px">${CU.role==='owner'?'👑':CU.role==='manager'?'🧑‍💼':CU.role==='cashier'?'🧾':'👁'} ${esc(CU.name)}</span>${CU.role==='owner'?'<button class="btn g sm" id="hbr">🔔</button>':''}<button class="btn g sm" id="hout" title="تسجيل خروج">🚪</button></div>`:SY.on?hbSync():S.pw?(UN
@@ -6104,7 +6124,7 @@ function epCash(pid,opt){
 <script>
 /* ===== تثبيت التطبيق (PWA) ===== */
 if("serviceWorker" in navigator&&/^https?:$/i.test(location.protocol)){
-  navigator.serviceWorker.register("./sw.js?v=3810",{updateViaCache:"none"}).catch(function(){});
+  navigator.serviceWorker.register("./sw.js?v=3811",{updateViaCache:"none"}).catch(function(){});
 }
 var deferredPrompt=null;
 var pwaBtn=document.getElementById("pwaBtn");
@@ -9364,7 +9384,7 @@ function attModal(){
 <script src="./magd-cfo.js?v=3807"></script>
 <script src="./magd-bi.js?v=3807"></script>
 <script src="./magd-cust-bi.js?v=3807"></script>
-<script src="./magd-ux.js?v=3810"></script>
+<script src="./magd-ux.js?v=3811"></script>
 <script src="./magd-ops.js?v=3807"></script>
 <script src="./magd-intel.js?v=3807"></script>
 <script>(function(){
