@@ -275,6 +275,11 @@ nav#nav button{flex:0 0 auto;white-space:nowrap}
 #ycr{align-items:flex-end}
 #ycr>#ycrHint{flex:0 0 100%;width:100%}
 @media(max-width:720px){#pwaBtnWrap{bottom:72px!important}}
+.tl-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.tl-chip{border:1px solid var(--bd);background:var(--card);color:var(--tx);padding:4px 10px;border-radius:999px;font-size:11.5px;font-weight:700;cursor:pointer;line-height:1.4}
+.tl-chip.on{background:var(--pri);color:var(--pri-tx);border-color:var(--pri)}
+.tl-grp{margin-top:12px}
+.tl-grp>h4{margin:0 0 7px;font-size:12px;color:var(--mut);font-weight:800}
 </style>
 </head>
 <body>
@@ -3678,12 +3683,26 @@ if(!UN&&['z','clo','cashd'].indexOf(TOOL)<0)TOOL=null;
 const TLX=UN?TL2:TL2.filter(t=>t[0]==='z'||t[0]==='clo'||(t[0]==='cashd'&&canCdrAny()));
 const _favGet=()=>{try{return JSON.parse(localStorage.getItem('magd_fav_tools_v1')||'[]')||[]}catch(e){return[]}};
 const _favTog=id=>{try{const a=_favGet(),i=a.indexOf(id);if(i>=0)a.splice(i,1);else a.push(id);localStorage.setItem('magd_fav_tools_v1',JSON.stringify(a))}catch(e){}};
-const _fav=_favGet(),_tq=String(window.__mdxToolQ||'').trim().toLowerCase();
+const _fav=_favGet(),_tq=String(window.__mdxToolQ||'').trim().toLowerCase(),_tCat=window.__mdxToolCat||'all';
 const _norm=s=>(window.MDX&&window.MDX.normAr)?window.MDX.normAr(s):String(s||'').toLowerCase();
-const _tFilt=TLX.filter(t=>!_tq||_norm(t[2]).indexOf(_norm(_tq))>=0||String(t[0]).indexOf(_tq)>=0);
+const _cats=[
+ {k:'fin',n:'💰 مالية وتقفيل',ids:['rpt','z','clo','cashd','rates','stmt','wrec','rep']},
+ {k:'inv',n:'📦 مخزن وشراء',ids:['pinv','reorder','bulk','count','ai']},
+ {k:'ppl',n:'👥 عملاء وموظفين',ids:['debts','emp','users']},
+ {k:'cfg',n:'⚙️ إعدادات ومزامنة',ids:['sync','lay','set']},
+ {k:'bi',n:'🧠 تحليلات وذكاء إضافي',ids:[]}
+];
+const _catOf=id=>{const c=_cats.find(x=>x.ids.includes(id));return c?c.k:'bi'};
+const _tFilt=TLX.filter(t=>(_tCat==='all'||_catOf(t[0])===_tCat)&&(!_tq||_norm(t[2]).indexOf(_norm(_tq))>=0||String(t[0]).indexOf(_tq)>=0));
 const _tFav=_tFilt.filter(t=>_fav.includes(t[0]));
 const _tileHtml=t=>`<div style="position:relative;display:flex"><button class="tile" data-tl="${t[0]}" aria-label="${esc(t[2])}" style="flex:1"><span>${t[1]}</span><small>${t[2]}</small></button><button type="button" data-fav="${t[0]}" aria-label="مفضلة" title="تثبيت في المفضلة" style="position:absolute;top:4px;left:4px;background:transparent;border:0;cursor:pointer;font-size:13px;opacity:${_fav.includes(t[0])?1:0.35}">${_fav.includes(t[0])?'⭐':'☆'}</button></div>`;
-$('view').innerHTML=TOOL?`<button class="btn g sm" id="tback" style="margin-bottom:10px">→ كل الأدوات</button>`+toolBody(TOOL):`<div class="card"><div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><b>⚙️ الأدوات والأتمتة (${_tFilt.length})</b><input id="tlQ" type="search" placeholder="🔍 ابحث في الأدوات..." value="${esc(window.__mdxToolQ||'')}" aria-label="بحث في الأدوات" style="max-width:220px;min-width:150px"></div>${_tFav.length?`<div style="margin-top:10px"><small class="mut"><b>⭐ المفضلة</b></small><div class="tiles" style="margin-top:6px">${_tFav.map(_tileHtml).join('')}</div></div>`:''}<div class="tiles" style="margin-top:10px">${_tFilt.map(_tileHtml).join('')||'<div class="mut">لا توجد أداة مطابقة للبحث.</div>'}</div></div>`;
+const _chipHtml=`<div class="tl-chips"><button type="button" class="tl-chip${_tCat==='all'?' on':''}" data-tcat="all">الكل (${TLX.length})</button>${_cats.map(c=>{const cnt=TLX.filter(t=>_catOf(t[0])===c.k).length;return cnt?`<button type="button" class="tl-chip${_tCat===c.k?' on':''}" data-tcat="${c.k}">${c.n} (${cnt})</button>`:''}).join('')}</div>`;
+const _grouped=_tq||_tCat!=='all'
+ ?`<div class="tiles" style="margin-top:10px">${_tFilt.map(_tileHtml).join('')||'<div class="mut">لا توجد أداة مطابقة للبحث. <button type="button" class="btn g sm" id="tlClr">عرض الكل</button></div>'}</div>`
+ :_cats.map(c=>{const arr=_tFilt.filter(t=>_catOf(t[0])===c.k);return arr.length?`<div class="tl-grp"><h4>${c.n} (${arr.length})</h4><div class="tiles">${arr.map(_tileHtml).join('')}</div></div>`:''}).join('');
+$('view').innerHTML=TOOL?`<button class="btn g sm" id="tback" style="margin-bottom:10px">→ كل الأدوات</button>`+toolBody(TOOL):`<div class="card"><div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><b>⚙️ الأدوات والأتمتة (${_tFilt.length})</b><input id="tlQ" type="search" placeholder="🔍 ابحث في الأدوات..." value="${esc(window.__mdxToolQ||'')}" aria-label="بحث في الأدوات" style="max-width:220px;min-width:150px"></div>${_chipHtml}${_tFav.length?`<div class="tl-grp"><h4>⭐ المفضلة (${_tFav.length})</h4><div class="tiles">${_tFav.map(_tileHtml).join('')}</div></div>`:''}${_grouped}</div>`;
+document.querySelectorAll('[data-tcat]').forEach(b=>b.onclick=()=>{window.__mdxToolCat=b.dataset.tcat;render()});
+if($('tlClr'))$('tlClr').onclick=()=>{window.__mdxToolQ='';window.__mdxToolCat='all';render()};
 if($('tlQ')){$('tlQ').oninput=ev=>{window.__mdxToolQ=ev.target.value;const pos=ev.target.selectionStart;render();const q2=$('tlQ');if(q2){q2.focus();try{q2.setSelectionRange(pos,pos)}catch(_){}}}}
 document.querySelectorAll('[data-fav]').forEach(b=>b.onclick=ev=>{ev.stopPropagation();_favTog(b.dataset.fav);render()});
 document.querySelectorAll('[data-tl]').forEach(b=>b.onclick=()=>{TOOL=b.dataset.tl;render()});
