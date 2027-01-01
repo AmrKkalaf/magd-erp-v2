@@ -41,6 +41,11 @@
   }
   function inScope(x, sc) { return sc.all ? sc.ids.indexOf(recCo(x)) >= 0 : recCo(x) === sc.id; }
   function rng() {
+    if (typeof window !== 'undefined' && window.mdxTime && typeof window.mdxTime.bounds === 'function') {
+      var mt = window.mdxTime.bounds('vision');
+      RANGE = mt.isAll ? 0 : mt.days;
+      return { a: mt.a, b: mt.b, days: mt.days };
+    }
     var t = Date.now();
     if (RANGE === 0) {
       var all = (S.sales || []).concat(S.pt || [], S.expenses || []);
@@ -349,15 +354,17 @@
     var h = '';
     h += '<div class="card" style="background:linear-gradient(135deg,rgba(15,118,110,.10),rgba(37,99,235,.06));border:1px solid rgba(15,118,110,.15)">';
     h += '<div class="row" style="justify-content:space-between;gap:8px;align-items:flex-start;flex-wrap:wrap"><div><b style="font-size:18px">📊 لوحة القيادة البصرية</b><div class="mut" style="font-size:12px;margin-top:4px">اضغط أي رقم أو صف أو شريط… هيفتح لك التفاصيل خطوة بخطوة.</div></div><span class="mut" style="font-size:11px">Magd ERP v2.0.0</span></div>';
-    h += '<div class="full" style="margin-top:10px;display:flex;gap:6px;flex-wrap:wrap;align-items:center">';
-    h += [7, 30, 90, 0].map(function (v) { var l = v === 0 ? 'الكل' : 'آخر ' + v + ' يوم'; return '<button class="btn ' + (RANGE === v ? '' : 'g') + ' sm" data-act="range" data-v="' + v + '">' + l + '</button>'; }).join('');
+    h += '<div style="margin-top:10px">' +
+      ((typeof window !== 'undefined' && window.mdxTime) ? window.mdxTime.barHtml('vision', { compact: true }) : '') +
+      '<div class="full" style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap;align-items:center">';
+    h += (typeof window !== 'undefined' && window.mdxTime) ? '' : [7, 30, 90, 0].map(function (v) { var l = v === 0 ? 'الكل' : 'آخر ' + v + ' يوم'; return '<button class="btn ' + (RANGE === v ? '' : 'g') + ' sm" data-act="range" data-v="' + v + '">' + l + '</button>'; }).join('');
     var opts = coList().map(function (x) { return '<option value="' + esc2(x.id) + '" ' + (curId === x.id ? 'selected' : '') + '>' + esc2(x.name) + '</option>'; }).join('');
     if (coList().length > 1) opts += '<option value="__all" ' + (curId === '__all' ? 'selected' : '') + '>🏢 كل الشركات</option>';
     h += '<select id="vCo" class="sm" title="نطاق الشركة داخل اللوحة" style="max-width:190px">' + opts + '</select>';
     h += '<button class="btn g sm" data-vd="help:main">❓ كيف أقرأ اللوحة</button>';
     h += '<button class="btn g sm" data-vd="export:main">⬇️ CSV</button>';
     h += '<button class="btn g sm" data-act="adopt" title="اعتماد الشركة المختارة كشركة نشطة في كل النظام">✅ اعتماد كشركة نشطة</button>';
-    h += '</div></div>';
+    h += '</div></div></div>';
 
     // شريط الشركات
     if (sc.all) {

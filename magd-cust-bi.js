@@ -1,5 +1,5 @@
 /* ============================================================
-   Magd ERP v3.6.0 — magd-cust-bi.js
+   Magd ERP v3.7.0 — magd-cust-bi.js
    👥 مركز ذكاء العملاء — Customer Power BI Studio
    - أيقونة وداش بورد مستقل تماماً مخصّص 100% لعملاء البيع وعملاء الدفع الإلكتروني
    - لا يلمس magd-bi.js أو magd-epay.js أو بيانات المستخدم أو أي حسابات موجودة!
@@ -198,6 +198,11 @@
   }
 
   function rangeBounds() {
+    if (typeof window !== 'undefined' && window.mdxTime && typeof window.mdxTime.bounds === 'function') {
+      var mt = window.mdxTime.bounds('cbi');
+      STATE.range = mt.isAll ? 0 : mt.isCustom ? 'custom' : mt.days;
+      return { a: mt.a, b: mt.b, pa: mt.pa, pb: mt.pb, label: mt.label, days: mt.days, mode: mt.mode };
+    }
     var now = Date.now(), s0 = sodTs(now);
     if (STATE.range === 'custom' && (STATE.dFrom || STATE.dTo)) {
       var a = STATE.dFrom ? new Date(STATE.dFrom + 'T00:00:00').getTime() : 0;
@@ -1254,7 +1259,7 @@
       '<div style="display:flex;align-items:center;gap:10px">' +
       (logo ? '<img src="' + logo + '" alt="logo" style="width:38px;height:38px;border-radius:10px;object-fit:cover;border:1.5px solid rgba(255,255,255,.45)">' : '') +
       '<div><div style="font-size:18px;font-weight:900;line-height:1.2;display:flex;align-items:center;gap:7px"><span style="display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:9px;background:rgba(255,255,255,.22);border:1px solid rgba(255,255,255,.35);font-size:16px">👥</span><span>مركز ذكاء العملاء — Customer BI</span></div>' +
-      '<div style="font-size:10.5px;opacity:.92;margin-top:1px">' + esc2(S.shop || 'Magd ERP') + ' · ' + esc2(A.R.label) + ' · v3.6.0 · ' + esc2(nowStr()) + '</div></div></div>' +
+      '<div style="font-size:10.5px;opacity:.92;margin-top:1px">' + esc2(S.shop || 'Magd ERP') + ' · ' + esc2(A.R.label) + ' · v3.7.0 · ' + esc2(nowStr()) + '</div></div></div>' +
       '<div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center">' +
       [['overview', '🌐 موحّد 360°'], ['sales', '🛒 البيع'], ['epay', '💳 الدفع'], ['risk', '⚠️ المخاطر' + ((A.churnShop.length + A.churnEp.length) ? ' (' + (A.churnShop.length + A.churnEp.length) + ')' : '')]].map(function (pg) {
         return '<button class="cbi-btn-w ' + (STATE.page === pg[0] ? 'on' : '') + '" data-cbipage="' + pg[0] + '">' + pg[1] + '</button>';
@@ -1303,9 +1308,12 @@
     }
 
     // Slicer Ribbon
-    h += '<div class="cbi-card" style="margin-bottom:9px;padding:8px 10px"><div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center">' +
-      [[1, 'اليوم'], [7, '7ي'], [30, '30ي'], [90, '90ي'], [365, '12ش'], [0, 'الكل']].map(function (r) { return '<button class="cbi-btn ' + (STATE.range === r[0] ? 'on' : '') + '" data-cbir="' + r[0] + '">' + r[1] + '</button>'; }).join('') +
-      '<input id="cbiFrom" type="date" class="cbi-inp" value="' + esc2(STATE.dFrom) + '"><input id="cbiTo" type="date" class="cbi-inp" value="' + esc2(STATE.dTo) + '">' +
+    h += '<div class="cbi-card" style="margin-bottom:9px;padding:8px 10px">' +
+      ((typeof window !== 'undefined' && window.mdxTime) ? window.mdxTime.barHtml('cbi', { compact: true }) : '') +
+      '<div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center">' +
+      ((typeof window !== 'undefined' && window.mdxTime) ? '' :
+        [[1, 'اليوم'], [7, '7ي'], [30, '30ي'], [90, '90ي'], [365, '12ش'], [0, 'الكل']].map(function (r) { return '<button class="cbi-btn ' + (STATE.range === r[0] ? 'on' : '') + '" data-cbir="' + r[0] + '">' + r[1] + '</button>'; }).join('') +
+        '<input id="cbiFrom" type="date" class="cbi-inp" value="' + esc2(STATE.dFrom) + '"><input id="cbiTo" type="date" class="cbi-inp" value="' + esc2(STATE.dTo) + '">') +
       '<select id="cbiCo" class="cbi-sel"><option value="__all">🏢 كل الشركات (' + A.cos.length + ')</option>' + A.cos.map(function (c) { return '<option value="' + esc2(c.id) + '" ' + (STATE.co === c.id ? 'selected' : '') + '>' + esc2(c.name) + '</option>'; }).join('') + '</select>' +
       (A.brOpts.length > 1 ? '<select id="cbiBr" class="cbi-sel"><option value="">كل الفروع</option>' + A.brOpts.map(function (b) { return '<option value="' + esc2(b.id) + '" ' + (STATE.br === b.id ? 'selected' : '') + '>' + esc2(b.name) + '</option>'; }).join('') + '</select>' : '') +
       '<select id="cbiSrc" class="cbi-sel"><option value="all" ' + (STATE.src === 'all' ? 'selected' : '') + '>كل العملاء</option><option value="gold" ' + (STATE.src === 'gold' ? 'selected' : '') + '>🌟 ذهب (بيع+دفع)</option><option value="shopOnly" ' + (STATE.src === 'shopOnly' ? 'selected' : '') + '>🛒 بيع فقط</option><option value="epOnly" ' + (STATE.src === 'epOnly' ? 'selected' : '') + '>💳 دفع فقط</option></select>' +
@@ -1514,7 +1522,7 @@
   function buildSnapshotPayload(A) {
     var P = activePalette();
     return {
-      title: 'تقرير ذكاء العملاء BI — ' + (S.shop || 'Magd ERP'), version: 'v3.6.0', generatedAt: nowStr(), rangeLabel: A.R.label,
+      title: 'تقرير ذكاء العملاء BI — ' + (S.shop || 'Magd ERP'), version: 'v3.7.0', generatedAt: nowStr(), rangeLabel: A.R.label,
       dark: P.dk, accent: P.pri, accent2: P.pri2, privacy: { phones: STATE.maskPhones, cost: STATE.maskCost, names: STATE.maskNames },
       story: A.story, healthScore: A.healthScore,
       kpis: { active: A.activeCusts.length, total: A.filtered.length, gold: A.segCounts.gold, ltv: A.totLtv, retRate: A.retRate, totDebt: A.totDebt, overdue30: A.overdue30Amt, totSRev: A.totSRev, totEVol: A.totEVol, totEProf: A.totEProf },

@@ -24,7 +24,7 @@
     return c;
   }
   function saveCfg(patch){var c=cfg(); Object.keys(patch||{}).forEach(function(k){c[k]=n(patch[k])}); S.mgdGrowthCfg=c; try{save()}catch(e){} }
-  function range(){var t=now(); if(RANGE===0) return {a:0,b:t+1,label:'الكل'}; return {a:t-RANGE*DAY,b:t+1,label:'آخر '+RANGE+' يوم'} }
+  function range(){if(typeof window!=='undefined'&&window.mdxTime&&typeof window.mdxTime.bounds==='function'){var mt=window.mdxTime.bounds('growth');RANGE=mt.isAll?0:mt.days;return {a:mt.a,b:mt.b,label:mt.label};}var t=now(); if(RANGE===0) return {a:0,b:t+1,label:'الكل'}; return {a:t-RANGE*DAY,b:t+1,label:'آخر '+RANGE+' يوم'} }
   function inR(d,a,b){d=n(d); return d>=a && d<b}
   function inRangeObj(x,a,b){return x&&inR(x.date,a,b)}
   function sales(a,b){return (S.sales||[]).filter(function(x){return inRangeObj(x,a,b)})}
@@ -134,7 +134,7 @@
     var html='';
     html += '<div class="card" style="background:linear-gradient(135deg,rgba(15,118,110,.10),rgba(37,99,235,.06));border:1px solid rgba(15,118,110,.15)">';
     html += '<div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><div><b style="font-size:18px">🚀 مركز النمو والتحليل (50 قرار)</b><div class="mut" style="font-size:12px;margin-top:4px">تنفيذي + مالي + مخزون + عملاء + توسع — مبني على بياناتك الحالية.</div></div><span class="mut" style="font-size:12px">Magd ERP v2.1.0</span></div>';
-    html += '<div class="full" style="margin-top:10px;display:flex;gap:6px;flex-wrap:wrap">' + [7,30,90,0].map(function(v){var lbl=v===0?'الكل':'آخر '+v+' يوم'; return '<button class="btn '+(RANGE===v?'':'g')+' sm" id="grR'+v+'">'+lbl+'</button>';}).join('') + '<button class="btn g sm" id="grCsv">⬇️ CSV</button></div>';
+    html += '<div style="margin-top:10px">' + ((typeof window!=='undefined'&&window.mdxTime)?window.mdxTime.barHtml('growth',{compact:true}):'') + '<div class="full" style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap">' + ((typeof window!=='undefined'&&window.mdxTime)?'':[7,30,90,0].map(function(v){var lbl=v===0?'الكل':'آخر '+v+' يوم'; return '<button class="btn '+(RANGE===v?'':'g')+' sm" id="grR'+v+'">'+lbl+'</button>';}).join('')) + '<button class="btn g sm" id="grCsv">⬇️ CSV</button></div></div>';
     html += '<div class="kpi2" style="margin-top:10px">';
     html += kpi('صافي الفترة', money(net), (net>=revPrev?'▲ أفضل من الفترة السابقة':'▼ أقل من الفترة السابقة'), net>=0?'#10b981':'#ef4444');
     html += kpi('ربح اليوم', money(dayProfit), 'الهدف '+money(C.dailyProfitTarget)+' / متبقي '+money(Math.max(0,remTarget)), dayProfit>=n(C.dailyProfitTarget)?'#10b981':'#f59e0b');

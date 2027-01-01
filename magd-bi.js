@@ -1,8 +1,8 @@
 /* ============================================================
-   Magd ERP v3.6.0 — magd-bi.js
+   Magd ERP v3.7.0 — magd-bi.js
    📈 بوابة المدير التنفيذية — Power BI Visual Studio Edition
    - 3 صفحات مترابطة (النظرة التنفيذية + عملاء الدفع 360° + المقارنة والقرارات)
-   - جديد v3.6.0 (تحسين بصري خالص بدون المساس بالبيانات أو الحسابات):
+   - جديد v3.7.0 (تحسين بصري خالص بدون المساس بالبيانات أو الحسابات):
      * توهج محيطي ناعم للوضع الليلي (Ambient Glow) + لمعان زجاجي للهيدر + نقطة نبض حية متحركة في Live Ticker
      * بطاقات KPI بتوهج لوني رقيق في الزاوية + دوائر أيقونات مضيئة + Sparklines بتعبئة متدرجة (Gradient Area)
      * عدّاد قوس دائري لنقطة التعادل اليومية (Radial Gauge SVG) + أشرطة حصة الشركات المصغّرة داخل الجدول
@@ -223,6 +223,11 @@
   }
 
   function rangeBounds() {
+    if (typeof window !== 'undefined' && window.mdxTime && typeof window.mdxTime.bounds === 'function') {
+      var mt = window.mdxTime.bounds('bi');
+      STATE.range = mt.isAll ? 0 : mt.isCustom ? 'custom' : mt.days;
+      return { a: mt.a, b: mt.b, pa: mt.pa, pb: mt.pb, label: mt.label, days: mt.days, mode: mt.mode };
+    }
     var now = Date.now(), s0 = sodTs(now);
     if (STATE.range === 'custom' && (STATE.dFrom || STATE.dTo)) {
       var a = STATE.dFrom ? new Date(STATE.dFrom + 'T00:00:00').getTime() : 0;
@@ -903,7 +908,7 @@
       '<div style="display:flex;align-items:center;gap:10px">' +
       (logo ? '<img src="' + logo + '" alt="logo" style="width:38px;height:38px;border-radius:10px;object-fit:cover;border:1.5px solid rgba(255,255,255,.45);box-shadow:0 4px 12px rgba(0,0,0,.2)">' : '') +
       '<div><div style="font-size:18px;font-weight:900;line-height:1.2;letter-spacing:-0.01em">📈 ' + esc2(S.shop || 'Magd ERP') + ' — بوابة المدير BI</div>' +
-      '<div style="font-size:10.5px;opacity:.92;margin-top:1px">' + esc2(A.R.label) + ' · v3.6.0 · ' + esc2(nowStr()) + '</div></div></div>' +
+      '<div style="font-size:10.5px;opacity:.92;margin-top:1px">' + esc2(A.R.label) + ' · v3.7.0 · ' + esc2(nowStr()) + '</div></div></div>' +
       '<div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center">' +
       [['exec', '🏢 التنفيذية'], ['epay360', '💳 الدفع 360°' + (A.silentVips.length ? ' (' + A.silentVips.length + ')' : '')], ['compare', '⚖️ المقارنة']].map(function (pg) {
         return '<button class="bi-btn-w ' + (STATE.page === pg[0] ? 'on' : '') + '" data-bipage="' + pg[0] + '">' + pg[1] + '</button>';
@@ -960,9 +965,12 @@
     }
 
     // Compact Global Slicers Bar
-    h += '<div class="bi-card" style="margin-bottom:9px;padding:8px 10px"><div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center">' +
-      [[1, 'اليوم'], [7, '7ي'], [30, '30ي'], [90, '90ي'], [365, '12ش'], [0, 'الكل']].map(function (r) { return '<button class="bi-btn ' + (STATE.range === r[0] ? 'on' : '') + '" data-bir="' + r[0] + '">' + r[1] + '</button>'; }).join('') +
-      '<input id="biFrom" type="date" class="bi-inp" value="' + esc2(STATE.dFrom) + '"><input id="biTo" type="date" class="bi-inp" value="' + esc2(STATE.dTo) + '">' +
+    h += '<div class="bi-card" style="margin-bottom:9px;padding:8px 10px">' +
+      ((typeof window !== 'undefined' && window.mdxTime) ? window.mdxTime.barHtml('bi', { compact: true }) : '') +
+      '<div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center">' +
+      ((typeof window !== 'undefined' && window.mdxTime) ? '' :
+        [[1, 'اليوم'], [7, '7ي'], [30, '30ي'], [90, '90ي'], [365, '12ش'], [0, 'الكل']].map(function (r) { return '<button class="bi-btn ' + (STATE.range === r[0] ? 'on' : '') + '" data-bir="' + r[0] + '">' + r[1] + '</button>'; }).join('') +
+        '<input id="biFrom" type="date" class="bi-inp" value="' + esc2(STATE.dFrom) + '"><input id="biTo" type="date" class="bi-inp" value="' + esc2(STATE.dTo) + '">') +
       '<select id="biCo" class="bi-sel"><option value="__all">🏢 كل الشركات (' + A.cos.length + ')</option>' + A.cos.map(function (c) { return '<option value="' + esc2(c.id) + '" ' + (STATE.co === c.id ? 'selected' : '') + '>' + esc2(c.name) + '</option>'; }).join('') + '</select>' +
       (A.brOpts.length > 1 ? '<select id="biBr" class="bi-sel"><option value="">كل الفروع</option>' + A.brOpts.map(function (b) { return '<option value="' + esc2(b.id) + '" ' + (STATE.br === b.id ? 'selected' : '') + '>' + esc2(b.name) + '</option>'; }).join('') + '</select>' : '') +
       '<select id="biAct" class="bi-sel"><option value="all" ' + (STATE.act === 'all' ? 'selected' : '') + '>الكل</option><option value="shop" ' + (STATE.act === 'shop' ? 'selected' : '') + '>🛍️ المحل</option><option value="epay" ' + (STATE.act === 'epay' ? 'selected' : '') + '>💳 الدفع</option></select>' +
@@ -1073,7 +1081,7 @@
   function buildSnapshotPayload(A) {
     var P = activePalette(), note = String(getCfg().managerNote || '').trim();
     return {
-      title: 'تقرير بوابة المدير — ' + (S.shop || 'Magd ERP'), version: 'v3.6.0', generatedAt: nowStr(), rangeLabel: A.R.label, managerNote: note,
+      title: 'تقرير بوابة المدير — ' + (S.shop || 'Magd ERP'), version: 'v3.7.0', generatedAt: nowStr(), rangeLabel: A.R.label, managerNote: note,
       dark: P.dk, accent: P.pri, accent2: P.pri2, privacy: { phones: STATE.maskPhones, cost: STATE.maskCost, names: STATE.maskNames },
       story: A.story, breakEven: A.breakEven, forecast: A.forecast, equilibrium: A.equilibrium,
       kpis: { totalRev: A.cur.totalRev, shopRev: A.cur.shopRev, epFee: A.cur.epFee, epProfit: A.cur.epProfit, netProfit: A.cur.netProfit, margin: A.cur.margin, expAmt: STATE.maskCost ? null : A.cur.expAmt, totalCash: A.totalCash, totalAr: A.totalAr, totalAp: A.totalAp, totalOps: A.cur.totalOps },
@@ -1164,7 +1172,7 @@
       });
 
       ctx.fillStyle = P.mut; ctx.textAlign = 'center'; ctx.font = (portrait ? 18 : 14) + 'px system-ui,Tahoma,Arial';
-      ctx.fillText('Magd ERP v3.6.0 · بدون كلمات سر أو مفاتيح' + (STATE.maskPhones || STATE.maskNames ? ' · وضع الخصوصية مفعّل' : ''), W / 2, H - 30);
+      ctx.fillText('Magd ERP v3.7.0 · بدون كلمات سر أو مفاتيح' + (STATE.maskPhones || STATE.maskNames ? ' · وضع الخصوصية مفعّل' : ''), W / 2, H - 30);
       finish();
     });
   }

@@ -106,7 +106,8 @@
 
   function calcSnapshot() {
     var now = Date.now();
-    var p = flowFor(now - RANGE * DAY, now + 1);
+    var _cr = (typeof window !== 'undefined' && window.mdxTime) ? window.mdxTime.bounds('cash') : { a: now - RANGE * DAY, b: now + 1 };
+    var p = flowFor(_cr.a, _cr.b);
     var p30 = flowFor(now - 30 * DAY, now + 1);
     var coh = cashOnHand();
     var recv = sum(S.customers || [], function (c) { try { return Math.max(0, typeof debt === 'function' ? n(debt(c.id)) : n(c.bal)); } catch (e) { return Math.max(0, n(c.bal)); } });
@@ -161,11 +162,13 @@
       '<div class="row" style="justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px">' +
       '<div><b style="font-size:18px">💰 رادار السيولة والتدفق النقدي</b><div class="mut" style="font-size:11.5px">الرصيد الفعلي الآن · أيام البقاء · توقع 30 يوم · اختبار صدمة.</div></div>' +
       '<span class="mut" style="font-size:11px">Magd ERP v2.2.0</span></div>' +
-      '<div class="full" style="margin-top:10px;display:flex;gap:6px;flex-wrap:wrap">' +
-      [7, 30, 90].map(function (v) { return '<button class="btn ' + (RANGE === v ? '' : 'g') + ' sm" id="flR' + v + '">آخر ' + v + ' يوم</button>'; }).join('') +
+      '<div style="margin-top:10px">' +
+      ((typeof window !== 'undefined' && window.mdxTime) ? window.mdxTime.barHtml('cash', { compact: true }) : '') +
+      '<div class="full" style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap">' +
+      ((typeof window !== 'undefined' && window.mdxTime) ? '' : [7, 30, 90].map(function (v) { return '<button class="btn ' + (RANGE === v ? '' : 'g') + ' sm" id="flR' + v + '">آخر ' + v + ' يوم</button>'; }).join('')) +
       '<button class="btn g sm" id="flowCsv">⬇️ CSV</button>' +
       '<button class="btn g sm" id="flowProfit">💹 مركز الربح</button>' +
-      '<button class="btn g sm" id="flowAge">⏳ أعمار المخزون</button></div></div>';
+      '<button class="btn g sm" id="flowAge">⏳ أعمار المخزون</button></div></div></div>';
 
     h += '<div class="grid">' +
       '<div class="stat"><small>السيولة المتاحة الآن</small><b class="' + (lowBuf ? 'bad' : 'ok') + '">' + money(S0.coh.total) + '</b><div class="mut" style="font-size:10.5px">محافظ ' + money(S0.coh.wallets) + ' · درج ' + money(S0.coh.drawer) + '</div></div>' +

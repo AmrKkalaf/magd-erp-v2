@@ -493,11 +493,11 @@ test('v2.5.0 CFO e-pay analytics: 7 restored sections, 12-month trend, walf fix,
   // 12-month loop
   assert.ok(epCode.includes('for (var mi = 11; mi >= 0; mi--)'), '12-month loop missing');
 
-  // Version parity across files (bumped to v3.6.0)
-  assert.ok(html.includes('<title>Magd ERP v3.6.0</title>'), 'index.html title must be v3.6.0');
-  assert.ok(sw.includes("const CACHE = 'magd-erp-v3601';"), 'sw.js CACHE must be magd-erp-v3601');
-  assert.ok(fs.readFileSync(path.join(root, 'manifest.webmanifest'), 'utf8').includes('v3.6.0'), 'manifest must be v3.6.0');
-  assert.ok(fs.readFileSync(path.join(root, 'magd-hooks.js'), 'utf8').includes("version: '3.6.0'"), 'magd-hooks version must be 3.0.0');
+  // Version parity across files (bumped to v3.7.0)
+  assert.ok(html.includes('<title>Magd ERP v3.7.0</title>'), 'index.html title must be v3.7.0');
+  assert.ok(sw.includes("const CACHE = 'magd-erp-v3700';"), 'sw.js CACHE must be magd-erp-v3700');
+  assert.ok(fs.readFileSync(path.join(root, 'manifest.webmanifest'), 'utf8').includes('v3.7.0'), 'manifest must be v3.7.0');
+  assert.ok(fs.readFileSync(path.join(root, 'magd-hooks.js'), 'utf8').includes("version: '3.7.0'"), 'magd-hooks version must be 3.0.0');
 
   // Unit test mdxEpay.analyze() math
   const now = Date.now(), DAY = 86400000;
@@ -560,7 +560,7 @@ test('v2.5.0 CFO e-pay analytics: 7 restored sections, 12-month trend, walf fix,
 test('v2.9.0 Executive BI Visual Studio (magd-bi.js): records, equilibrium, X-Ray, RFM Lite, radial gauge, glow orbs, halo labels, responsive polish', () => {
   const biCode = fs.readFileSync(path.join(root, 'magd-bi.js'), 'utf8');
   assert.ok(sw.includes("'./magd-bi.js'"), 'magd-bi.js missing from sw.js CORE');
-  assert.ok(html.includes('src="./magd-bi.js?v=3400"'), 'magd-bi.js script tag missing from index.html');
+  assert.ok(html.includes('src="./magd-bi.js?v=3700"'), 'magd-bi.js script tag missing from index.html');
   assert.ok(html.includes('id="hdrThemeBtn"') && html.includes('id="hdrBiBtn"'), 'global header theme & BI shortcut buttons missing');
   assert.ok(!biCode.includes('document.write('), 'document.write forbidden in magd-bi.js');
   assert.ok(biCode.includes("sandbox', 'allow-same-origin allow-modals"), 'PDF print iframe must be sandboxed');
@@ -659,15 +659,15 @@ test('v2.9.0 Executive BI Visual Studio (magd-bi.js): records, equilibrium, X-Ra
   for (const pg of ['exec', 'epay360', 'compare']) {
     bctx.window.mdxBi.setState({ page: pg });
     const out = bctx.toolBody('bi');
-    assert.ok(out.includes('id="biRoot"') && out.includes('v3.6.0') && out.includes('id="biTicker"') && out.includes('bi-dot') && !out.includes('خطأ في بوابة المدير'), `BI page ${pg} render failed`);
+    assert.ok(out.includes('id="biRoot"') && out.includes('v3.7.0') && out.includes('id="biTicker"') && out.includes('bi-dot') && !out.includes('خطأ في بوابة المدير'), `BI page ${pg} render failed`);
     if (pg === 'exec') assert.ok(out.includes('bi-kpi-glow') && out.includes('<svg direction="ltr" width="92"'), 'exec page missing KPI glow orb or radial Break-Even gauge SVG');
   }
 });
 
-test('v3.6.0 Customer Power BI Studio (magd-cust-bi.js): unified 360, sales & e-pay deep dives, churn, aging, companies, privacy, exports', () => {
+test('v3.7.0 Customer Power BI Studio (magd-cust-bi.js): unified 360, sales & e-pay deep dives, churn, aging, companies, privacy, exports', () => {
   const cbiCode = fs.readFileSync(path.join(root, 'magd-cust-bi.js'), 'utf8');
   assert.ok(sw.includes("'./magd-cust-bi.js'"), 'magd-cust-bi.js missing from sw.js CORE');
-  assert.ok(html.includes('src="./magd-cust-bi.js?v=3400"'), 'magd-cust-bi.js script tag missing from index.html');
+  assert.ok(html.includes('src="./magd-cust-bi.js?v=3700"'), 'magd-cust-bi.js script tag missing from index.html');
   assert.ok(html.includes('id="hdrCbiBtn"'), '#hdrCbiBtn header shortcut missing from index.html');
   assert.ok(!cbiCode.includes('document.write('), 'document.write forbidden in magd-cust-bi.js');
   assert.ok(cbiCode.includes("sandbox', 'allow-same-origin allow-modals"), 'PDF print iframe must be sandboxed');
@@ -744,12 +744,12 @@ test('v3.6.0 Customer Power BI Studio (magd-cust-bi.js): unified 360, sales & e-
   for (const pg of ['overview', 'sales', 'epay', 'risk']) {
     ctx.window.mdxCustBi.setState({ page: pg });
     const out = ctx.toolBody('cbi');
-    assert.ok(out.includes('id="cbiRoot"') && out.includes('v3.6.0') && out.includes('id="cbiTicker"') && out.includes('cbi-dot') && !out.includes('خطأ في ذكاء العملاء'), `CBI page ${pg} render failed`);
+    assert.ok(out.includes('id="cbiRoot"') && out.includes('v3.7.0') && out.includes('id="cbiTicker"') && out.includes('cbi-dot') && !out.includes('خطأ في ذكاء العملاء'), `CBI page ${pg} render failed`);
   }
 });
 
 
-test('v3.6.0 pre-handover polish regressions: barcode input, wlim ld/lm, cloud sync keys, log/TL fallbacks, XSS, CSV guard, vd-head dark mode, ROCE share', () => {
+test('v3.7.0 pre-handover polish regressions: barcode input, wlim ld/lm, cloud sync keys, log/TL fallbacks, XSS, CSV guard, vd-head dark mode, ROCE share', () => {
   assert.ok(html.includes("!$('scanCam')&&!$('scanb')"), 'duplicate #scanb must not crush #pq');
   assert.ok(html.includes('l.a||l.x||l.msg||l.note'), 'logCard/opsList fallback missing');
   assert.ok(html.includes("esc(_cObj.name||nm)"), 'saleCustBar nm must be escaped');
@@ -766,7 +766,7 @@ test('v3.6.0 pre-handover polish regressions: barcode input, wlim ld/lm, cloud s
 });
 
 
-test('v3.6.0 UX & analytics: cart toggle, 1st-letter pickers, customer area, Best/Worst e-pay leaderboards, split IN/OUT wallet limits', () => {
+test('v3.7.0 UX & analytics: cart toggle, 1st-letter pickers, customer area, Best/Worst e-pay leaderboards, split IN/OUT wallet limits', () => {
   assert.ok(html.includes('id="posCartToggle"') && html.includes('magd_pos_cart_vis'), 'POS cart show/hide toggle missing');
   assert.ok(html.includes('id="pqDrop"') && html.includes('id="saleCustQ"') && html.includes('id="saleCustDrop"'), '1st-letter product/customer dropdowns missing');
   assert.ok(html.includes('name="area"') && html.includes('id="ce_a"') && html.includes('id="pcArea"'), 'customer area inputs missing');
@@ -804,10 +804,10 @@ test('v3.6.0 UX & analytics: cart toggle, 1st-letter pickers, customer area, Bes
   assert.equal(A.epLeaderboards.trf.best[0].name, 'سحب كبير');
   assert.equal(A.epLeaderboards.vol.best[0].name, 'سحب كبير');
   assert.equal(A.epLeaderboards.vol.worst[0].name, 'سحب صغير');
-  // v3.6.0: compact wallet cards stay clean (name + balance only); split IN/OUT lives in reports
+  // v3.7.0: compact wallet cards stay clean (name + balance only); split IN/OUT lives in reports
   assert.ok(!html.includes("meter('📥 استلام يومي'"), 'compact wallet cards must not show split progress meters');
   assert.ok(fs.readFileSync(path.join(root, 'magd-epay.js'), 'utf8').includes('📥 استلام اليوم'), 'CFO e-pay report must show split IN/OUT columns');
-  // v3.6.0: wallet columns selector (2/3/4/6) + daily 60k / monthly 200k equation guards
+  // v3.7.0: wallet columns selector (2/3/4/6) + daily 60k / monthly 200k equation guards
   assert.ok(html.includes('magd_wal_cols') && html.includes('data-wcols=') && html.includes('id="walGrid"'), 'wallet grid column selector missing');
   assert.ok(html.includes('repeat(${_wCols},minmax(0,1fr))'), 'wallet grid must use _wCols column count');
   assert.ok(html.includes('Math.min(ld-ud-a,remM)') && html.includes(" (من '+fmt(ld)+') "), '#yf live notice must cap daily remaining by monthly and show exact caps');
@@ -828,10 +828,10 @@ test('v3.6.0 UX & analytics: cart toggle, 1st-letter pickers, customer area, Bes
 
 });
 
-test('v3.6.0 UI/UX Suite (all 5 pillars + P0 fixes): magd-ux.js, Ctrl+K, Focus Mode, Daily Brief, #yf preview, mobile bottom nav sync, inline backup banner, LTR minus, invoice unit fix', () => {
+test('v3.7.0 UI/UX Suite (all 5 pillars + P0 fixes): magd-ux.js, Ctrl+K, Focus Mode, Daily Brief, #yf preview, mobile bottom nav sync, inline backup banner, LTR minus, invoice unit fix', () => {
   const ux = fs.readFileSync(path.join(root, 'magd-ux.js'), 'utf8');
   assert.ok(sw.includes("'./magd-ux.js'"), 'sw.js must pre-cache magd-ux.js');
-  assert.ok(html.includes('src="./magd-ux.js?v=3400"'), 'index.html must load magd-ux.js?v=3400');
+  assert.ok(html.includes('src="./magd-ux.js?v=3700"'), 'index.html must load magd-ux.js?v=3700');
   assert.ok(ux.includes('uxYfCopyBtn') && ux.includes('repeat(8,minmax(0,1fr))'), '#yf must show 8 boxes side-by-side on desktop with header copy button');
   assert.ok(!ux.includes('nav#nav{display:none!important}'), 'mobile scrollable nav#nav bar must stay visible');
   assert.ok(html.includes('function openNavCustomize()') && html.includes('magd_nav_cfg') && html.includes('data-t="__navcfg"'), 'nav icon customizer (show/hide/reorder) must exist');
@@ -852,10 +852,10 @@ test('v3.6.0 UI/UX Suite (all 5 pillars + P0 fixes): magd-ux.js, Ctrl+K, Focus M
   assert.ok(fs.readFileSync(path.join(root, 'magd-cust-bi.js'), 'utf8').includes('background:rgba(255,255,255,.22)'), 'Customer BI hero icon must have bright pill contrast');
 });
 
-test('v3.6.0 Pro Operations Suite (magd-ops.js): all 8 modules, SMS parser w/ Arabic digits & dup guard, tiered fees, CSV preview, PIN security, cloud sync, SW cache', () => {
+test('v3.7.0 Pro Operations Suite (magd-ops.js): all 8 modules, SMS parser w/ Arabic digits & dup guard, tiered fees, CSV preview, PIN security, cloud sync, SW cache', () => {
   const opsCode = fs.readFileSync(path.join(root, 'magd-ops.js'), 'utf8');
   assert.ok(sw.includes("'./magd-ops.js'"), 'sw.js must pre-cache magd-ops.js');
-  assert.ok(html.includes('src="./magd-ops.js?v=3400"'), 'index.html must load magd-ops.js?v=3400');
+  assert.ok(html.includes('src="./magd-ops.js?v=3700"'), 'index.html must load magd-ops.js?v=3700');
   assert.ok(html.includes('opsTiers:S.opsTiers||{}') && html.includes('opsShifts:S.opsShifts||[]') && html.includes('pack.opsSec=S.opsSec||{}'), 'fbPack must sync ops fields and gate opsSec behind _syncAuth');
   assert.ok(!opsCode.includes('document.write(') && !opsCode.includes('eval('), 'magd-ops.js must not use document.write or eval');
   assert.ok(!/\balert\(|\bconfirm\(|\bprompt\(/.test(opsCode), 'magd-ops.js must not use native alert/confirm/prompt');
@@ -877,7 +877,7 @@ test('v3.6.0 Pro Operations Suite (magd-ops.js): all 8 modules, SMS parser w/ Ar
   ctx.window = ctx;
   vm.runInNewContext(opsCode, ctx);
   const opsApi = ctx.window.mdxOps;
-  assert.ok(opsApi && opsApi.version === '3.6.0', 'mdxOps v3.6.0 API missing');
+  assert.ok(opsApi && opsApi.version === '3.7.0', 'mdxOps v3.7.0 API missing');
   assert.ok(ctx.TL2.some(t => t[0] === 'opspro'), 'opspro must register in TL2');
 
   // 1) SMS Parser (Arabic digits + incoming + duplicate ref)
@@ -906,7 +906,7 @@ test('v3.6.0 Pro Operations Suite (magd-ops.js): all 8 modules, SMS parser w/ Ar
   const db = opsApi.collectDebtors();
   assert.equal(db.length, 1);
   assert.equal(db[0].due, 250);
-  // v3.6.0 real ERP math checks
+  // v3.7.0 real ERP math checks
   assert.ok(opsCode.includes('window.cashBal()'), 'liveDrawerExpected must reuse window.cashBal()');
   assert.ok(opsCode.includes('CART.push({ pid: p.id, qty: _q, price: _pr, w: false })'), 'bundle checkout must push pid (not id)');
   assert.ok(opsCode.includes('guardSaleCheckout'), 'Manager PIN must have checkout enforcement hook');
@@ -936,7 +936,7 @@ test('v3.6.0 Pro Operations Suite (magd-ops.js): all 8 modules, SMS parser w/ Ar
   assert.equal(csv.bad, 1);
 });
 
-test('v3.6.0 E-Pay Edit Modal & Personal Finance Analytics (drawer vs personal source, cashNet integration, 6m SVG trend, budget)', () => {
+test('v3.7.0 E-Pay Edit Modal & Personal Finance Analytics (drawer vs personal source, cashNet integration, 6m SVG trend, budget)', () => {
   assert.ok(html.includes('data-ye=') && html.includes('const openEpEdit=id=>') && html.includes('const bindEpRowActs=()=>{'), 'E-pay log must include Edit button, modal, and re-binding helper');
   assert.ok(html.includes('const peDrw=sm(_peArr.filter(x=>_peDrwSigned(x)<0),x=>-_peDrwSigned(x))') && html.includes('_peDrwSigned'), 'cashNet must deduct drawer-sourced personal expenses via _peDrwSigned');
   assert.ok(html.includes("'🏠 شخصي من الدرج · '"), 'cashRows must display drawer personal expenses');
@@ -945,7 +945,7 @@ test('v3.6.0 E-Pay Edit Modal & Personal Finance Analytics (drawer vs personal s
   assert.ok(html.includes('id="peCsv"') && html.includes('data-pecat='), 'Personal tab must include CSV export and clickable category cross-filter');
 });
 
-test('v3.6.0 Personal Finance Studio (pillars 1-6 + interactive charts) & E-Pay Debtors diverging/aging charts', () => {
+test('v3.7.0 Personal Finance Studio (pillars 1-6 + interactive charts) & E-Pay Debtors diverging/aging charts', () => {
   // Exact signed accounting helpers
   const fnDrw = vm.runInNewContext('const _peDrwSigned=x=>{if(!x||x.src!==\'drawer\')return 0;const a=+x.amt||0;if(x.kind===\'settle\')return x.dir===\'in\'?a:-a;if(x.kind===\'shop_paid\')return 0;return -a};_peDrwSigned;');
   assert.equal(fnDrw({ src: 'personal', amt: 500 }), 0);
@@ -975,7 +975,7 @@ test('v3.6.0 Personal Finance Studio (pillars 1-6 + interactive charts) & E-Pay 
   });
 });
 
-test('v3.6.0 month rollover, wallet daily/monthly limit reset, debtors period filter & Smart Ops Center full audit fixes', () => {
+test('v3.7.0 month rollover, wallet daily/monthly limit reset, debtors period filter & Smart Ops Center full audit fixes', () => {
   // Global Month Arrow Picker & _walFlow helpers
   assert.ok(html.includes('window._PMON=') && html.includes('data-pmon-nav') && html.includes('const _walFlow='), 'index.html must include _PMON month arrow picker and _walFlow helper');
   assert.ok(html.includes('const walInD=v=>_walFlow(') && html.includes('const walInM=v=>_walFlow('), 'payv() must use period-bounded _walFlow for daily and monthly limits');
@@ -1011,6 +1011,97 @@ test('v3.6.0 month rollover, wallet daily/monthly limit reset, debtors period fi
   sandbox.CART = [{ pid: 'p1', qty: 3, price: 100, w: false }];
   assert.equal(sandbox.window.mdxOps.applyWholesaleToCart(), 1);
   assert.equal(sandbox.CART[0].price, 80);
+});
+
+test('v3.7.0 Unified Time Engine (magd-time.js): 7 modes, smart arrows, rollover, epd safe default, linkAll toggle, cloud sync & all 7 BI modules wired', () => {
+  const mtCode = fs.readFileSync(path.join(root, 'magd-time.js'), 'utf8');
+  assert.ok(sw.includes("'./magd-time.js'"), 'sw.js must pre-cache magd-time.js');
+  assert.ok(html.includes('src="./magd-time.js?v=3700"'), 'index.html must load magd-time.js?v=3700');
+  assert.ok(html.indexOf('src="./magd-time.js?v=3700"') < html.indexOf('src="./magd-dash.js?v=3700"'), 'magd-time.js must load before magd-dash.js');
+  assert.ok(html.includes('timeCfg:S.timeCfg||null') || html.includes('S.timeCfg'), 'index.html must sync S.timeCfg in cloud backup');
+  assert.ok(html.includes("(_mtP?_mtP.isAll:PER==='all')") && html.includes("(_mtC?_mtC.isAll:PER==='all')") && html.includes("const _mtPe=window.mdxTime?window.mdxTime.bounds('main'):null"), 'plv, cc, and pev must honor mdxTime isAll and previous-period bounds');
+
+  // Verify all 7 analytics modules are wired to window.mdxTime
+  [
+    ['magd-bi.js', "'bi'"],
+    ['magd-cust-bi.js', "'cbi'"],
+    ['magd-epay.js', "'epay'"],
+    ['magd-profit.js', "'profit'"],
+    ['magd-cash.js', "'cash'"],
+    ['magd-vision.js', "'vision'"],
+    ['magd-growth.js', "'growth'"]
+  ].forEach(([file, key]) => {
+    const src = fs.readFileSync(path.join(root, file), 'utf8');
+    assert.ok(src.includes(`window.mdxTime.bounds(${key})`) && src.includes(`window.mdxTime.barHtml(${key}`), `${file} must wire bounds(${key}) and barHtml(${key})`);
+  });
+
+  // Execute magd-time.js in isolated VM sandbox
+  const lsMap = {};
+  const tctx = {
+    window: {},
+    document: { head: { appendChild: () => {} }, getElementById: () => null, addEventListener: () => {}, createElement: () => ({ id: '', textContent: '', setAttribute: () => {} }) },
+    localStorage: { getItem: k => (k in lsMap ? lsMap[k] : null), setItem: (k, v) => { lsMap[k] = String(v); } },
+    S: {},
+    save: () => {},
+    render: () => {},
+    console
+  };
+  tctx.window = tctx;
+  vm.runInNewContext(mtCode, tctx);
+  const MT = tctx.window.mdxTime;
+  assert.ok(MT && MT.version === '3.7.0', 'mdxTime v3.7.0 API missing');
+  assert.equal(MT.MODES.length, 7, 'mdxTime must provide all 7 modes');
+
+  // Default config: globalDefault=month, linkAll=false, epd=all
+  const cfg0 = MT.getCfg();
+  assert.equal(cfg0.globalDefault, 'month');
+  assert.equal(cfg0.linkAll, false);
+  assert.equal(cfg0.perSection.epd, 'all');
+  assert.equal(MT.bounds('bi').mode, 'month');
+  assert.equal(MT.bounds('epd').mode, 'all');
+  assert.equal(MT.bounds('epd').isAll, true);
+
+  // Smart month rollover Dec 2026 -> Jan 2027
+  MT.setState('bi', { mode: 'month', y: 2026, m: 11 }, true);
+  assert.equal(MT.bounds('bi').y, 2026);
+  MT.shiftState('bi', 1);
+  assert.equal(MT.bounds('bi').y, 2027);
+  assert.equal(MT.bounds('bi').m, 0);
+  // Previous period of Jan 2027 must be Dec 2026
+  const janB = MT.bounds('bi');
+  assert.equal(new Date(janB.pa).getFullYear(), 2026);
+  assert.equal(new Date(janB.pa).getMonth(), 11);
+
+  // Smart year / day / week / custom bounds
+  MT.setState('bi', { mode: 'year', y: 2027 }, true);
+  MT.shiftState('bi', -1);
+  assert.equal(MT.bounds('bi').y, 2026);
+  MT.setState('bi', { mode: 'day', off: 0 }, true);
+  MT.shiftState('bi', -1);
+  assert.equal(MT.bounds('bi').off, -1);
+  assert.equal(MT.bounds('bi').isCurrent, false);
+  MT.jumpNow('bi');
+  assert.equal(MT.bounds('bi').off, 0);
+  MT.setState('bi', { mode: 'week', off: 0 }, true);
+  assert.equal(Math.round((MT.bounds('bi').b - MT.bounds('bi').a) / 86400000), 7);
+  MT.setState('bi', { mode: 'custom', from: '2026-12-01', to: '2026-12-31' }, true);
+  assert.equal(MT.bounds('bi').isCustom, true);
+
+  // Independent memory by default (epd stays all while bi is custom)
+  assert.equal(MT.bounds('epd').mode, 'all');
+
+  // Linked mode syncs across sections
+  MT.saveCfg({ globalDefault: 'month', linkAll: true, perSection: { epd: 'all' } });
+  MT.setState('bi', { mode: 'year', y: 2025 }, true);
+  assert.equal(MT.bounds('cbi').mode, 'year');
+  assert.equal(MT.bounds('cbi').y, 2025);
+  assert.equal(MT.bounds('epd').mode, 'year');
+
+  // barHtml includes all key interactive controls
+  const bh = MT.barHtml('bi', { compact: true });
+  ['data-mt-mode="day"', 'data-mt-mode="yesterday"', 'data-mt-mode="week"', 'data-mt-mode="month"', 'data-mt-mode="year"', 'data-mt-mode="all"', 'data-mt-mode="custom"', 'data-mt-nav="-1"', 'data-mt-link="1"', 'data-mt-cfg="1"'].forEach(tok => {
+    assert.ok(bh.includes(tok), `barHtml missing ${tok}`);
+  });
 });
 
 console.log(`\nSummary: ${passed} passed, ${failed} failed`);

@@ -45,8 +45,17 @@
     return /إيجار|ايجار|مرتب|رواتب|كهرباء|مياه|إنترنت|انترنت|نت|غاز|حارس|نظافة|أمن|امن|ضريب|اشتراك/.test(txt);
   }
 
+  function _pfBounds() {
+    if (typeof window !== 'undefined' && window.mdxTime && typeof window.mdxTime.bounds === 'function') {
+      var mt = window.mdxTime.bounds('profit');
+      RANGE = mt.isAll ? 0 : mt.days;
+      return { a: mt.a, b: mt.b, days: mt.days };
+    }
+    var now = Date.now(), a = RANGE === 0 ? 0 : (now - RANGE * DAY);
+    return { a: a, b: now + 1, days: RANGE === 0 ? 90 : Math.max(1, RANGE) };
+  }
   function calcMetrics() {
-    var now = Date.now(), a = RANGE === 0 ? 0 : (now - RANGE * DAY), b = now + 1;
+    var now = Date.now(), _r = _pfBounds(), a = _r.a, b = _r.b;
     var sales = (S.sales || []).filter(function (s) { return s && n(s.date) >= a && n(s.date) < b; });
     var grossSales = 0, returnsAmt = 0, disc = 0, cogs = 0, qty = 0, ids = {};
     var catProfit = {};
@@ -107,8 +116,8 @@
   }
 
   function productMarginRows() {
-    var map = {}, now = Date.now(), a = RANGE === 0 ? 0 : (now - RANGE * DAY);
-    var daysDiv = RANGE === 0 ? 90 : Math.max(1, RANGE);
+    var map = {}, _r = _pfBounds(), a = _r.a, b = _r.b;
+    var daysDiv = _r.days;
     (S.products || []).forEach(function (p) {
       if (!p) return;
       map[p.id] = { id: p.id, name: p.name || 'منتج', cat: p.cat || '', cost: n(p.cost), price: n(p.price), stock: n(p.stock), sold: 0, rev: 0, gross: 0 };
@@ -244,11 +253,13 @@
       '<div class="row" style="justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px">' +
       '<div><b style="font-size:18px">💹 مركز الربح والقرارات</b><div class="mut" style="font-size:11.5px">جسر الربح · تعادل حقيقي · محاكي خصم ورفع سعر · رسوم تفاعلية.</div></div>' +
       '<span class="mut" style="font-size:11px">Magd ERP v2.2.0</span></div>' +
-      '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;align-items:center">' +
-      [7, 30, 90, 0].map(function (v) { return '<button class="btn ' + (RANGE === v ? '' : 'g') + ' sm" id="pfR' + v + '">' + (v === 0 ? 'الكل' : 'آخر ' + v + ' يوم') + '</button>'; }).join('') +
+      '<div style="margin-top:10px">' +
+      ((typeof window !== 'undefined' && window.mdxTime) ? window.mdxTime.barHtml('profit', { compact: true }) : '') +
+      '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;align-items:center">' +
+      ((typeof window !== 'undefined' && window.mdxTime) ? '' : [7, 30, 90, 0].map(function (v) { return '<button class="btn ' + (RANGE === v ? '' : 'g') + ' sm" id="pfR' + v + '">' + (v === 0 ? 'الكل' : 'آخر ' + v + ' يوم') + '</button>'; }).join('')) +
       '<input id="pfQ" type="search" placeholder="🔍 ابحث باسم الصنف..." value="' + esc2(Q) + '" style="flex:1;min-width:140px">' +
       '<button class="btn g sm" id="pfCsv">⬇️ CSV</button>' +
-      '<button class="btn g sm" id="pfPrint">🖨️ طباعة</button></div></div>';
+      '<button class="btn g sm" id="pfPrint">🖨️ طباعة</button></div></div></div>';
 
     h += '<div class="grid">' +
       stat('صافي المبيعات', money(M.netRev), '') +

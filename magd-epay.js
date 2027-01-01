@@ -164,6 +164,11 @@
   }
 
   function range() {
+    if (typeof window !== 'undefined' && window.mdxTime && typeof window.mdxTime.bounds === 'function') {
+      var mt = window.mdxTime.bounds('epay');
+      RANGE = mt.isAll ? 0 : mt.days;
+      return { a: mt.a, b: mt.b, pa: mt.pa, pb: mt.pb, label: mt.label, mode: mt.mode };
+    }
     var now = Date.now(), b = now + 1;
     var a = RANGE === 0 ? 0 : (now - RANGE * DAY);
     var len = RANGE === 0 ? 0 : RANGE * DAY;
@@ -188,7 +193,7 @@
     var qn = Q.trim().toLowerCase();
     return (S.pt || []).filter(function (x) {
       if (!x) return false;
-      if (!ignoreDate && RANGE !== 0 && !inR(x, a, b)) return false;
+      if (!ignoreDate && !(typeof window !== 'undefined' && window.mdxTime ? window.mdxTime.bounds('epay').isAll : RANGE === 0) && !inR(x, a, b)) return false;
       if (applyFilters && !matchFilters(x, maps, qn)) return false;
       return true;
     });
@@ -1227,10 +1232,12 @@
       '<div class="row" style="justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">' +
       '<div><b style="font-size:18px">📊 مركز CFO الدفع الإلكتروني</b><div class="mut" style="font-size:11.5px;margin-top:2px">اتجاه 12 شهر · ذروة العمليات · مصفوفة العميل · Pareto 80/20 · تشتت الخدمات · DSO وأعمار المستحقات.</div></div>' +
       '<span class="mut" style="font-size:11px">Magd ERP v2.5.0</span></div>' +
-      '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;align-items:center">' +
-      [7, 30, 90, 0].map(function (v) {
+      '<div style="margin-top:10px">' +
+      ((typeof window !== 'undefined' && window.mdxTime) ? window.mdxTime.barHtml('epay', { compact: true }) : '') +
+      '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;align-items:center">' +
+      ((typeof window !== 'undefined' && window.mdxTime) ? '' : [7, 30, 90, 0].map(function (v) {
         return '<button class="btn ' + (RANGE === v ? '' : 'g') + ' sm" id="epR' + v + '">' + (v === 0 ? 'الكل' : 'آخر ' + v + ' يوم') + '</button>';
-      }).join('') +
+      }).join('')) +
       '<select id="epProv" style="max-width:150px"><option value="">كل المزودين</option>' +
       A.allProvs.map(function (p) { return '<option value="' + esc2(p) + '" ' + (PROV_F === p ? 'selected' : '') + '>' + esc2(p) + '</option>'; }).join('') +
       '</select>' +
@@ -1238,7 +1245,7 @@
       ['wd', 'dep', 'trf', 'bill', 'topup', 'other'].map(function (t) { return '<option value="' + t + '" ' + (TYPE_F === t ? 'selected' : '') + '>' + esc2(typeLabel(t)) + '</option>'; }).join('') +
       '</select>' +
       '<input id="epQ" type="search" placeholder="🔍 عميل / موبايل" value="' + esc2(Q) + '" style="flex:1;min-width:140px">' +
-      '<button class="btn g sm" id="epCsv">⬇️ CSV</button></div>' +
+      '<button class="btn g sm" id="epCsv">⬇️ CSV</button></div></div>' +
       '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;border-top:1px solid var(--bd);padding-top:8px">' +
       subTabs.map(function (t) { return '<button class="btn ' + (SUBTAB === t[0] ? '' : 'g') + ' sm" data-eptab="' + t[0] + '">' + t[1] + '</button>'; }).join('') +
       '</div></div>';
