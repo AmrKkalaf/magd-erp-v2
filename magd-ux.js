@@ -295,6 +295,70 @@
       ov.onclick = function (e) { if (e.target === ov) done(false); };
     });
   }
+  function uxConfirmPro(opts) {
+    opts = opts || {};
+    return new Promise(function (resolve) {
+      var ov = document.createElement('div'); ov.className = 'ux-ov ov'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true');
+      var rows = Array.isArray(opts.lines) && opts.lines.length
+        ? '<div style="margin:8px 0 12px;padding:8px 10px;border-radius:10px;background:var(--surf-2,rgba(148,163,184,.08));border:1px solid var(--bd);display:grid;gap:4px;font-size:12.5px">' +
+          opts.lines.map(function (ln) {
+            return '<div style="display:flex;justify-content:space-between;gap:8px"><span class="mut">' + esc(ln[0]) + '</span><b' + (ln[2] ? ' class="' + esc(ln[2]) + '"' : '') + '>' + esc(ln[1]) + '</b></div>';
+          }).join('') + '</div>'
+        : '';
+      var okCls = opts.danger ? 'btn d sm' : 'btn sm';
+      ov.innerHTML = '<div class="ux-md" style="width:min(410px,100%)"><h3>' + esc(opts.title || 'تأكيد الإجراء') + '</h3>' +
+        (opts.message ? '<p style="margin:6px 0 10px;font-size:13.5px;line-height:1.6">' + esc(opts.message) + '</p>' : '') +
+        rows +
+        '<div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap">' +
+        '<button type="button" class="btn g sm" data-ux="no">' + esc(opts.cancelText || 'إلغاء') + '</button>' +
+        '<button type="button" class="' + okCls + '" data-ux="yes">' + esc(opts.okText || 'تأكيد') + '</button></div></div>';
+      document.body.appendChild(ov);
+      var onKey = function (e) { if (e.key === 'Escape') { e.preventDefault(); done(false); } };
+      var done = function (v) { document.removeEventListener('keydown', onKey); ov.remove(); resolve(v); };
+      document.addEventListener('keydown', onKey);
+      ov.querySelector('[data-ux="yes"]').onclick = function () { done(true); };
+      ov.querySelector('[data-ux="no"]').onclick = function () { done(false); };
+      ov.onclick = function (e) { if (e.target === ov) done(false); };
+      setTimeout(function () { try { ov.querySelector('[data-ux="yes"]').focus(); } catch (e) {} }, 25);
+    });
+  }
+  function uxPrompt(message, defaultValue, title) {
+    return new Promise(function (resolve) {
+      var ov = document.createElement('div'); ov.className = 'ux-ov ov'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true');
+      ov.innerHTML = '<div class="ux-md" style="width:min(400px,100%)"><h3>' + esc(title || 'إدخال') + '</h3>' +
+        '<p style="margin:6px 0 10px;font-size:13.5px;line-height:1.6">' + esc(message || '') + '</p>' +
+        '<input type="text" data-ux="in" value="' + esc(defaultValue == null ? '' : defaultValue) + '" style="width:100%;margin-bottom:12px">' +
+        '<div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap">' +
+        '<button type="button" class="btn g sm" data-ux="no">إلغاء</button>' +
+        '<button type="button" class="btn sm" data-ux="yes">حفظ</button></div></div>';
+      document.body.appendChild(ov);
+      var inp = ov.querySelector('[data-ux="in"]');
+      var done = function (v) { ov.remove(); resolve(v); };
+      ov.querySelector('[data-ux="yes"]').onclick = function () { done(inp.value); };
+      ov.querySelector('[data-ux="no"]').onclick = function () { done(null); };
+      ov.onclick = function (e) { if (e.target === ov) done(null); };
+      inp.onkeydown = function (e) {
+        if (e.key === 'Enter') { e.preventDefault(); done(inp.value); }
+        else if (e.key === 'Escape') { e.preventDefault(); done(null); }
+      };
+      setTimeout(function () { try { inp.focus(); inp.select(); } catch (e) {} }, 25);
+    });
+  }
+  function uxUndo(message, undoFn, ms) {
+    return uxToast(message, { type: 'info', onUndo: undoFn, duration: ms || 6000 });
+  }
+  window.uxConfirmPro = uxConfirmPro;
+  window.uxPrompt = uxPrompt;
+  window.uxUndo = uxUndo;
+  if (!window.__origAlert && typeof window.alert === 'function') window.__origAlert = window.alert.bind(window);
+  window.alert = function (msg) {
+    var s = String(msg == null ? '' : msg).trim();
+    if (!s) return;
+    var tp = /خطأ|فشل|لا يمكن|غير مسموح|مرفوض|تجاوز|مفقود|غير صحيح/.test(s) ? 'bad'
+      : /تنبيه|تحذير|انتبه|اختر|اكتب|لازم|فاضي|مطلوب|أدخل/.test(s) ? 'warn'
+      : /تم |نجح|✅|حُفظ|اتحفظ/.test(s) ? 'ok' : '';
+    uxToast(s, { type: tp, duration: Math.min(6500, Math.max(2800, s.length * 55)) });
+  };
 
   /* ---------- Pillar 1: Global Command Palette (Ctrl+K) ---------- */
   function buildCmdItems() {
