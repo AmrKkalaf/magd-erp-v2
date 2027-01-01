@@ -1530,37 +1530,101 @@ const armDel=(a,k)=>document.querySelectorAll('[data-'+a+']').forEach(b=>b.oncli
 
 function showWalletStmt(v){
   if(!v)return;
-  // نجمع العمليات + تسويات المحفظة المعتمدة في خط زمني واحد
-  const ev=[
-    ...[...(S.pt||[])].filter(x=>_mdxNP(x.prov)===_mdxNP(v)).map(x=>({d:x.date,src:'pt',o:x})),
-    ...[...(S.wr||[])].filter(x=>_mdxNP(x.prov)===_mdxNP(v)&&x.adj).map(x=>({d:x.date,src:'wr',o:x}))
-  ].sort((p1,p2)=>p1.d-p2.d || (p1.src==='pt'?0:1)-(p2.src==='pt'?0:1));
-  const ob=(S.pb[v]||{}).open||0;
-  let bal=ob;
-  const rows=ev.map(({src,o:x})=>{
-    if(src==='wr'){
-      const diff=+x.diff||0;
-      bal+=diff;
-      return `<tr><td>${new Date(x.date).toLocaleDateString('en-GB')}</td><td>تسوية محفظة</td><td>فعلي ${fmt(x.act)} / نظام ${fmt(x.sys)}</td><td>-</td><td class="${diff<0?'bad':'ok'}">${diff<0?'-':'+'} ${fmt(Math.abs(diff))}</td><td>${fmt(bal)}</td></tr>`;
-    }
-    const s=sgn(x);
-    bal+=s*x.amt;
-    return `<tr><td>${new Date(x.date).toLocaleString('en-GB')}</td><td>${TL[x.type]||x.type}</td><td>${esc(x.ref||'-')}</td><td>${x.credit?`<span class="warn">آجل على ${esc(epn(x.pid))}</span>`:x.pend?'<span class="warn">⏳ معلّق (عليه ليا)</span>':x.pm==='transfer'?'<span class="mut">🏦 تحويل (له عندي)</span>':'نقدي/تم التحصيل'}</td><td class="${s>0?'ok':'bad'}">${s>0?'+':'-'} ${fmt(x.amt)}</td><td>${fmt(bal)}</td></tr>`;
-  }).join('');
-  const ptOnly=[...(S.pt||[])].filter(x=>_mdxNP(x.prov)===_mdxNP(v));
-  const o=document.createElement('div');o.id='ov';o.className='ov';
-  o.innerHTML=`<div class="card" style="max-width:900px;width:95%;max-height:90vh;overflow:auto"><div class="top"><b>كشف حركة محفظة ${esc(v)}</b><button class="btn g sm" id="wsx">✕</button></div>
-  <div class="grid" style="margin-top:10px">
-    <div class="card stat" style="margin:0;padding:10px"><small>رصيد أول المدة</small><b>${fmt(ob)}</b></div>
-    <div class="card stat" style="margin:0;padding:10px"><small>إجمالي وارد</small><b class="ok">${fmt(sm(ptOnly.filter(x=>sgn(x)>0),x=>x.amt))}</b></div>
-    <div class="card stat" style="margin:0;padding:10px"><small>إجمالي منصرف</small><b class="bad">${fmt(sm(ptOnly.filter(x=>sgn(x)<0),x=>x.amt))}</b></div>
-    <div class="card stat" style="margin:0;padding:10px"><small>الرصيد الحالي</small><b class="${walf(v)<0?'bad':'ok'}">${fmt(walf(v))}</b></div>
-  </div>
-  <div class="card" style="margin-top:12px"><div class="tw"><table><thead><tr><th>التاريخ</th><th>النوع</th><th>المرجع</th><th>الحالة</th><th>المبلغ</th><th>الرصيد</th></tr></thead><tbody>${rows||'<tr><td colspan="6" class="empty">لا توجد حركات</td></tr>'}</tbody></table></div></div>
-  <div class="full"><button class="btn g" id="wsx2">إغلاق</button></div></div>`;
+  const oldOv=$('wstmtOv');if(oldOv)oldOv.remove();
+  let wsType='all',wsQ='',wsNewFirst=true;
+  const o=document.createElement('div');o.id='wstmtOv';o.className='ov';
+  const close=()=>{
+    try{if(window.mdxTime&&window.mdxTime.onChange)window.mdxTime.onChange('wstmt',null)}catch(_){}
+    o.remove();
+  };
+  let lastRows=[];
+  const paint=()=>{
+    if(!document.body.contains(o))return;
+    const mt=(typeof window!=='undefined'&&window.mdxTime&&typeof window.mdxTime.bounds==='function')?window.mdxTime.bounds('wstmt'):null;
+    const a=mt?mt.a:0,b=mt?mt.b:(Date.now()+DAY*365),isAll=mt?mt.isAll:true;
+    const curBal=walf(v);
+    const ob=isAll?((S.pb[v]||{}).open||0):r2(walBAt(v,a));
+    // Reconcile EXACTLY with walf()/walBAt(): pt via _ptWalAmt + wr adj + pe wallet via _peWalSigned
+    const ev=[
+      ...[...(S.pt||[])].filter(x=>_mdxNP(x.prov)===_mdxNP(v)&&(x.date||0)>=a&&(x.date||0)<b).map(x=>({d:x.date||0,src:'pt',o:x,delta:_ptWalAmt(x)})),
+      ...[...(S.wr||[])].filter(x=>_mdxNP(x.prov)===_mdxNP(v)&&x.adj&&(x.date||0)>=a&&(x.date||0)<b).map(x=>({d:x.date||0,src:'wr',o:x,delta:+x.diff||0})),
+      ...[...(S.pe||[])].filter(x=>x&&x.src==='wallet'&&_mdxNP(x.prov)===_mdxNP(v)&&(x.date||0)>=a&&(x.date||0)<b).map(x=>({d:x.date||0,src:'pe',o:x,delta:_peWalSigned(x)}))
+    ].sort((p1,p2)=>p1.d-p2.d || (p1.src==='pt'?0:p1.src==='wr'?1:2)-(p2.src==='pt'?0:p2.src==='wr'?1:2));
+    let bal=ob,totIn=0,totOut=0;
+    const enriched=ev.map(it=>{
+      const dl=r2(+it.delta||0);
+      bal=r2(bal+dl);
+      if(dl>0)totIn=r2(totIn+dl);
+      else if(dl<0)totOut=r2(totOut+Math.abs(dl));
+      let kindLbl='',refLbl='-',stHtml='',searchTxt='';
+      const x=it.o;
+      if(it.src==='wr'){
+        kindLbl='تسوية محفظة';
+        refLbl='فعلي '+fmt(x.act)+' / نظام '+fmt(x.sys);
+        stHtml='<span class="mut">تسوية معتمدة</span>';
+        searchTxt='تسوية محفظة '+refLbl;
+      }else if(it.src==='pe'){
+        kindLbl=x.kind==='settle'?(x.dir==='in'?'سداد مالك للمحفظة':'تحويل للمالك'):'سحب شخصي';
+        refLbl=x.d||x.cat||'—';
+        stHtml='<span class="mut">🏠 شخصي</span>';
+        searchTxt='شخصي '+kindLbl+' '+refLbl+' '+(x.cat||'')+' '+(x.who||'');
+      }else{
+        kindLbl=TL[x.type]||x.type||'—';
+        refLbl=x.ref||'-';
+        stHtml=x.credit?`<span class="warn">آجل على ${esc(epn(x.pid))}</span>`:x.pend?(x.pendCashOut?`<span class="warn">⏳ لم يحوّل (لا يؤثر بعد)</span>`:`<span class="warn">⏳ معلّق (عليه ليا)</span>`):x.pm==='transfer'?'<span class="mut">🏦 تحويل (له عندي)</span>':'نقدي/تم التحصيل';
+        searchTxt=kindLbl+' '+refLbl+' '+epn(x.pid)+' '+(x.note||'');
+      }
+      return {d:it.d,src:it.src,dl,bal,kindLbl,refLbl,stHtml,raw:x,searchTxt:_mdxNA(searchTxt+' '+Math.abs(dl))};
+    });
+    const endBal=bal;
+    const qn=_mdxNA(wsQ||'');
+    let shown=enriched.filter(r=>{
+      if(wsType==='in'&&!(r.dl>0))return false;
+      if(wsType==='out'&&!(r.dl<0))return false;
+      if(wsType==='wr'&&r.src!=='wr')return false;
+      if(wsType==='pe'&&r.src!=='pe')return false;
+      if(qn&&!r.searchTxt.includes(qn))return false;
+      return true;
+    });
+    if(wsNewFirst)shown=shown.slice().reverse();
+    lastRows=shown;
+    const rowsHtml=shown.map(r=>`<tr><td style="white-space:nowrap">${r.src==='wr'?new Date(r.d).toLocaleDateString('en-GB'):new Date(r.d).toLocaleString('en-GB')}</td><td>${esc(r.kindLbl)}</td><td>${esc(r.refLbl)}</td><td>${r.stHtml}</td><td class="${r.dl===0?'mut':r.dl>0?'ok':'bad'}" style="white-space:nowrap;font-weight:700">${r.dl===0?'0':(r.dl>0?'+ ':'- ')+fmt(Math.abs(r.dl))}</td><td style="white-space:nowrap;font-weight:700" class="${r.bal<0?'bad':''}">${fmt(r.bal)}</td></tr>`).join('');
+    const tBar=(window.mdxTime&&window.mdxTime.barHtml)?window.mdxTime.barHtml('wstmt',{compact:true}):'';
+    const isHist=mt&&!isAll&&b<Date.now();
+    o.innerHTML=`<div class="card" style="max-width:940px;width:96vw;max-height:92vh;overflow:auto"><div class="top" style="gap:8px;flex-wrap:wrap"><b>${WIC[v]||'👛'} كشف حركة محفظة ${esc(v)}</b><div style="display:flex;gap:6px;align-items:center"><button type="button" class="btn g sm" id="wsCsv">⬇️ CSV</button><button type="button" class="btn g sm" id="wsx">✕</button></div></div>
+    ${tBar?`<div class="card" style="padding:7px 9px;margin:8px 0 0;background:var(--surf-2,rgba(148,163,184,.06))">${tBar}</div>`:''}
+    <div class="grid" style="margin-top:10px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">
+      <div class="card stat" style="margin:0;padding:10px"><small>${isAll?'رصيد أول المدة':'رصيد بداية الفترة'}</small><b class="${ob<0?'bad':''}">${fmt(ob)}</b></div>
+      <div class="card stat" style="margin:0;padding:10px"><small>وارد الفترة (+)</small><b class="ok">${fmt(totIn)}</b></div>
+      <div class="card stat" style="margin:0;padding:10px"><small>منصرف الفترة (−)</small><b class="bad">${fmt(totOut)}</b></div>
+      <div class="card stat" style="margin:0;padding:10px"><small>${isAll?'الرصيد الحالي':'رصيد نهاية الفترة'}</small><b class="${endBal<0?'bad':'ok'}">${fmt(endBal)}</b>${isHist?`<div class="mut" style="font-size:10px;margin-top:2px">الحالي الآن: ${fmt(curBal)}</div>`:''}</div>
+    </div>
+    <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:10px">
+      <div class="chips" style="margin:0;flex:1;min-width:220px">${[['all','الكل ('+enriched.length+')'],['in','وارد'],['out','منصرف'],['wr','تسويات'],['pe','شخصي']].map(c=>`<button type="button" class="${wsType===c[0]?'on':''}" data-wst="${c[0]}">${c[1]}</button>`).join('')}</div>
+      <input id="wsQ" value="${esc(wsQ)}" placeholder="🔍 بحث بالنوع / المرجع / المبلغ" style="flex:1;min-width:170px;max-width:260px;min-height:34px;padding:4px 10px;font-size:12px">
+      <button type="button" class="btn g sm" id="wsOrd" style="min-height:32px">${wsNewFirst?'⬇️ الأحدث أولاً':'⬆️ الأقدم أولاً'}</button>
+    </div>
+    <div class="card" style="margin-top:10px;padding:0;overflow:hidden"><div class="tw" style="max-height:46vh;overflow:auto"><table><thead><tr><th>التاريخ</th><th>النوع</th><th>المرجع / البيان</th><th>الحالة</th><th>التأثير</th><th>الرصيد</th></tr></thead><tbody>${rowsHtml||'<tr><td colspan="6" class="empty">لا توجد حركات في الفترة المحددة</td></tr>'}</tbody></table></div></div>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px"><small class="mut">معروض <b>${shown.length}</b> من ${enriched.length} حركة · صافي الفترة: <b class="${totIn-totOut>=0?'ok':'bad'}">${totIn-totOut>=0?'+':'-'} ${fmt(Math.abs(r2(totIn-totOut)))}</b></small><button type="button" class="btn g sm" id="wsx2">إغلاق</button></div></div>`;
+    o.querySelector('#wsx').onclick=close;
+    o.querySelector('#wsx2').onclick=close;
+    o.querySelector('#wsOrd').onclick=()=>{wsNewFirst=!wsNewFirst;paint()};
+    o.querySelectorAll('[data-wst]').forEach(btn=>btn.onclick=()=>{wsType=btn.dataset.wst;paint()});
+    const qi=o.querySelector('#wsQ');
+    if(qi){qi.oninput=()=>{wsQ=qi.value;const pos=qi.selectionStart;paint();const nq=o.querySelector('#wsQ');if(nq){nq.focus();try{nq.setSelectionRange(pos,pos)}catch(_){}}};}
+    o.querySelector('#wsCsv').onclick=()=>{
+      const rows=[['التاريخ','النوع','المرجع/البيان','التأثير','الرصيد']];
+      lastRows.forEach(r=>rows.push([new Date(r.d).toLocaleString('en-GB'),r.kindLbl,r.refLbl,r.dl,r.bal]));
+      if(window.MDX&&window.MDX.downloadCsv){window.MDX.downloadCsv(rows,'wallet-'+v+'-stmt.csv');return;}
+      const escC=x=>{let s=String(x==null?'':x);if(/^[=+\-@\t\r]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'};
+      const bl=new Blob(['\ufeff'+rows.map(r=>r.map(escC).join(',')).join('\n')],{type:'text/csv;charset=utf-8;'});
+      const u=URL.createObjectURL(bl),lnk=document.createElement('a');lnk.href=u;lnk.download='wallet-'+v+'-stmt.csv';document.body.appendChild(lnk);lnk.click();setTimeout(()=>{try{URL.revokeObjectURL(u);lnk.remove()}catch(_){}},1200);
+    };
+  };
+  o.onclick=e=>{if(e.target===o)close()};
   document.body.appendChild(o);
-  const close=()=>o.remove();
-  $('wsx').onclick=close;$('wsx2').onclick=close;o.onclick=e=>{if(e.target===o)close()};
+  try{if(window.mdxTime&&window.mdxTime.onChange)window.mdxTime.onChange('wstmt',paint)}catch(_){}
+  paint();
 }
 
 function walletTransfer(){
@@ -5841,7 +5905,7 @@ function epCash(pid,opt){
 <script>
 /* ===== تثبيت التطبيق (PWA) ===== */
 if("serviceWorker" in navigator&&/^https?:$/i.test(location.protocol)){
-  navigator.serviceWorker.register("./sw.js?v=3701",{updateViaCache:"none"}).catch(function(){});
+  navigator.serviceWorker.register("./sw.js?v=3702",{updateViaCache:"none"}).catch(function(){});
 }
 var deferredPrompt=null;
 var pwaBtn=document.getElementById("pwaBtn");
@@ -9076,32 +9140,32 @@ function attModal(){
   try{ const _sv = window.save; if(typeof _sv==='function' && !_sv.__kdbWrapped){ const w=function(){ const r=_sv.apply(this, arguments); try{ if(typeof tab!=='undefined' && tab==='kdb' && typeof renderKdb==='function') renderKdb(); }catch(e){} return r; }; w.__kdbWrapped=true; w.__orig=_sv; window.save=w; } }catch(e){}
 })();
 </script>
-<script src="./magd-hooks.js?v=3701"></script>
-<script src="./magd-sec.js?v=3701"></script>
-<script src="./magd-health.js?v=3701"></script>
-<script src="./magd-barcode.js?v=3701"></script>
-<script src="./magd-aging.js?v=3701"></script>
-<script src="./magd-store.js?v=3701"></script>
-<script src="./magd-time.js?v=3701"></script>
-<script src="./magd-dash.js?v=3701"></script>
-<script src="./magd-profit.js?v=3701"></script>
-<script src="./magd-cash.js?v=3701"></script>
-<script src="./magd-epay.js?v=3701"></script>
-<script src="./magd-growth.js?v=3701"></script>
-<script src="./magd-expert.js?v=3701"></script>
-<script src="./magd-read.js?v=3701"></script>
-<script src="./magd-charts.js?v=3701"></script>
-<script src="./magd-vision.js?v=3701"></script>
-<script src="./magd-pro.js?v=3701"></script>
-<script src="./magd-scope.js?v=3701"></script>
-<script src="./magd-analytics.js?v=3701"></script>
-<script src="./magd-demo.js?v=3701"></script>
-<script src="./magd-daily.js?v=3701"></script>
-<script src="./magd-cfo.js?v=3701"></script>
-<script src="./magd-bi.js?v=3701"></script>
-<script src="./magd-cust-bi.js?v=3701"></script>
-<script src="./magd-ux.js?v=3701"></script>
-<script src="./magd-ops.js?v=3701"></script>
+<script src="./magd-hooks.js?v=3702"></script>
+<script src="./magd-sec.js?v=3702"></script>
+<script src="./magd-health.js?v=3702"></script>
+<script src="./magd-barcode.js?v=3702"></script>
+<script src="./magd-aging.js?v=3702"></script>
+<script src="./magd-store.js?v=3702"></script>
+<script src="./magd-time.js?v=3702"></script>
+<script src="./magd-dash.js?v=3702"></script>
+<script src="./magd-profit.js?v=3702"></script>
+<script src="./magd-cash.js?v=3702"></script>
+<script src="./magd-epay.js?v=3702"></script>
+<script src="./magd-growth.js?v=3702"></script>
+<script src="./magd-expert.js?v=3702"></script>
+<script src="./magd-read.js?v=3702"></script>
+<script src="./magd-charts.js?v=3702"></script>
+<script src="./magd-vision.js?v=3702"></script>
+<script src="./magd-pro.js?v=3702"></script>
+<script src="./magd-scope.js?v=3702"></script>
+<script src="./magd-analytics.js?v=3702"></script>
+<script src="./magd-demo.js?v=3702"></script>
+<script src="./magd-daily.js?v=3702"></script>
+<script src="./magd-cfo.js?v=3702"></script>
+<script src="./magd-bi.js?v=3702"></script>
+<script src="./magd-cust-bi.js?v=3702"></script>
+<script src="./magd-ux.js?v=3702"></script>
+<script src="./magd-ops.js?v=3702"></script>
 <script>(function(){
   function syncBtn(){
     var b=document.getElementById('hdrThemeBtn');

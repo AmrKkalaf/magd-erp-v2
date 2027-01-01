@@ -34,6 +34,7 @@
   ];
   var SECTIONS = [
     ['main', 'الداش بورد / المبيعات / الدفع / التقارير / شخصي'],
+    ['wstmt', 'كشف حركة المحافظ'],
     ['epd', 'مدينو الدفع (افتراضي آمن: الكل)'],
     ['bi', 'بوابة المدير التنفيذية BI'],
     ['cbi', 'مركز ذكاء العملاء BI'],
@@ -379,6 +380,7 @@
   }
 
   function onChange(key, fn) {
+    if (fn === null) { delete LISTENERS[key]; return; }
     if (typeof fn !== 'function') return;
     LISTENERS[key] = fn;
   }
@@ -401,6 +403,7 @@
   function isModuleActive(k) {
     if (k === 'bi') return !!document.getElementById('biRoot');
     if (k === 'cbi') return !!document.getElementById('cbiRoot');
+    if (k === 'wstmt') return !!document.getElementById('wstmtOv');
     return false;
   }
 
