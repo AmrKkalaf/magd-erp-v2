@@ -1819,7 +1819,7 @@ ${view.length?`<div class="tw"><table><thead><tr><th>التاريخ</th><th>ال
 const _ptWalAmt=x=>(x&&x.pend&&x.pendCashOut)?0:(x&&x.transfer&&!x.credit?+(x.amt||0):sgn(x)*(+(x.amt||0)));window._ptWalAmt=_ptWalAmt;
 const _ptTrNet=x=>Math.max(0,r2((+x.amt||0)-(+x.fee||0)));window._ptTrNet=_ptTrNet;
 const walB=v=>((S.pb[v]||{}).open||0)+sm((S.pt||[]).filter(x=>_mdxNP(x.prov)===_mdxNP(v)),_ptWalAmt)+sm((S.wr||[]).filter(x=>_mdxNP(x.prov)===_mdxNP(v)&&x.adj),x=>+x.diff||0)+_peWalSum(v);
-/* ===== إعدادات كروت مركز الفلوس (v3.8.0: 29 كارت + صانع معادلات +/-) ===== */
+/* ===== إعدادات كروت مركز الفلوس (v3.8.0: 30 كارت + صانع معادلات +/-) ===== */
 const MCMETA=[
  {id:'drawer',ic:'🏦',c:'#0f766e',l:'الدرج الآن (كاش)',s:'بعد آخر تقفيل',ag:1,edit:1},
  {id:'wallets',ic:'👛',c:'#2563eb',l:'المحافظ',s:'محافظ مستخدمة',ag:1,go:'wal'},
@@ -1830,8 +1830,9 @@ const MCMETA=[
  {id:'ep_cred',ic:'🔴',c:'#e11d48',l:'ناس ليهم فلوس عندي',s:'أرصدة دافعين له عندي (بعد خصم العمولة)',ag:-1,go:'epd'},
  {id:'cust_cred',ic:'🟠',c:'#ea580c',l:'عملاء بضاعة ليهم فلوس',s:'أرصدة عملاء سالبة عليك',ag:-1,go:'cust'},
  {id:'all_pay',ic:'🔒',c:'#991b1b',l:'إجمالي اللي عليك',s:'موردين + ناس ليهم فلوس + عملاء',ag:-1,go:'epd'},
+ {id:'ep_liq',ic:'🧮',c:'#0f766e',l:'صافي الدفع والسيولة',s:'الدرج + المحافظ + عليهم − ليهم',ag:1,go:'epd'},
  {id:'ep_pend',ic:'⏳',c:'#d97706',l:'معلّق دفع إلكتروني',s:'لم يُحصّل بعد',ag:1,go:'pay'},
- {id:'ep_tr_due',ic:'🏦',c:'#6366f1',l:'تحويلات للعملاء',s:'حُوّل ولم يستلم كاش (صافي بعد العمولة)',ag:-1,go:'epd'},
+ {id:'ep_tr_due',ic:'🏦',c:'#6366f1',l:'تحويلات للعملاء',s:'تفصيلي مدمج داخل «ناس ليهم» — لا تخصمه مرتين',ag:-1,go:'epd'},
  {id:'credit',ic:'💳',c:'#d97706',l:'مبيعات آجل',s:'فواتير آجل بالفترة',ag:1,go:'sale'},
  {id:'exp',ic:'💸',c:'#b91c1c',l:'مصاريف المحل',s:'خلال الفترة المختارة',ag:-1,go:'exp'},
  {id:'pe',ic:'🏠',c:'#7c3aed',l:'مسحوبات شخصية',s:'من الدرج أو المحافظ',ag:-1,go:'pe',own:1},
@@ -1852,6 +1853,7 @@ const MCMETA=[
  {id:'net',ic:'⚖️',c:'#111827',l:'صافي حركة الكاش',s:'داخل − خارج',ag:1}
 ];
 const MCFORMULA_TPL=[
+ {label:'صافي الدفع والسيولة',ic:'🧮',c:'#0f766e',terms:[{id:'drawer',s:1},{id:'wallets',s:1},{id:'epd',s:1},{id:'ep_cred',s:-1}]},
  {label:'صافي الكاش الحر',ic:'💎',c:'#0f766e',terms:[{id:'drawer',s:1},{id:'wallets',s:1},{id:'ep_cred',s:-1},{id:'cust_cred',s:-1},{id:'sup',s:-1}]},
  {label:'صافي بعد الناس اللي ليهم',ic:'🔴',c:'#e11d48',terms:[{id:'drawer',s:1},{id:'wallets',s:1},{id:'ep_cred',s:-1}]},
  {label:'ميزان الدفع (سحب − إيداع)',ic:'⚖️',c:'#2563eb',terms:[{id:'ep_wd',s:1},{id:'ep_dep',s:-1}]},
@@ -2101,75 +2103,78 @@ const epDep=sm(ptR.filter(x=>!(x.pend&&x.pendCashOut)&&x.type!=='wd'&&x.type!=='
 const epTrf=sm(ptR.filter(x=>x.type==='tout'),x=>+x.amt||0);
 const epPend=sm(ptR.filter(x=>x.pend&&!x.credit),x=>+x.amt||0);
 const epTrDue=sm((S.pt||[]).filter(x=>x.transfer&&!x.credit&&!x.trDone),_ptTrNet);
-const epCredV=r2(sm(S.ep||[],p=>Math.max(0,+epInfo(p.id).credit||0)));
-const custCredV=r2(sm(S.customers||[],c=>Math.max(0,-debt(c.id))));
-const allPayV=r2(pay+epCredV+custCredV);
-const epFeeV=sm(ptR.filter(x=>!x.credit&&x.type!=='trin'&&x.type!=='tout'),x=>+x.fee||0);
-const epCostV=sm(ptR.filter(x=>!x.credit&&x.type!=='trin'&&x.type!=='tout'),x=>+x.cost||0);
-const epnet=r2(epFeeV-epCostV);
-const totProf=r2(grossV+epnet-F.ex);
-const netAfterPe=r2(totProf-pex);
-const invV=sm(S.products||[],p=>(+p.stock||0)*(+p.cost||0));
-const wcV=r2(invV+recv+eprecv-allPayV);
-const MV={
- drawer:{v:cashBal(),cls:cashBal()<0?'bad':'ok',s:'بعد آخر تقفيل'},
- wallets:{v:walT,cls:walT<0?'bad':'ok',s:walN.length+' محفظة مستخدمة'},
- cust:{v:recv,cls:'ok',s:'ديون عملاء البضاعة'},
- epd:{v:eprecv,cls:eprecv>0?'warn':'ok',s:'مستحقات الدفع الإلكتروني'},
- all_recv:{v:r2(recv+eprecv),cls:'ok',s:'عملاء البضاعة + مدينو الدفع'},
- sup:{v:pay,cls:pay>0?'bad':'ok',s:'مستحقات الموردين'},
- ep_cred:{v:epCredV,cls:epCredV>0?'bad':'ok',s:(S.ep||[]).filter(p=>(+epInfo(p.id).credit||0)>0.005).length+' شخص (بعد خصم العمولة)'},
- cust_cred:{v:custCredV,cls:custCredV>0?'bad':'ok',s:(S.customers||[]).filter(c=>debt(c.id)<-0.005).length+' عميل برصيد سالب'},
- all_pay:{v:allPayV,cls:allPayV>0?'bad':'ok',s:'موردين + ناس ليهم + عملاء'},
- ep_pend:{v:epPend,cls:epPend>0?'warn':'ok',s:'معلّق لم يُحصّل بالفترة'},
- ep_tr_due:{v:epTrDue,cls:epTrDue>0?'warn':'ok',s:'حُوّل ولم يستلم كاش (صافي)'},
- credit:{v:crS,cls:'warn',s:PMD[1].n+' فاتورة آجل'},
- exp:{v:F.ex,cls:'bad',s:'مصاريف المحل بالفترة'},
- pe:{v:pex,cls:'bad',s:'من الدرج أو المحافظ'},
- sales:{v:salesT,cls:'ok',s:'إجمالي المبيعات'},
- cashsales:{v:F.cashSales,cls:'ok',s:'مبيعات نقدية'},
- returns:{v:retV,cls:retV>0?'bad':'mut',s:'مرتجع مبيعات الفترة'},
- gross:{v:grossV,cls:grossV>=0?'ok':'bad',s:'مبيعات − تكلفة'},
- ep_wd:{v:epWd,cls:'ok',s:'سحب + تحويل وارد'},
- ep_dep:{v:epDep,cls:'',s:'إيداع + فواتير/شحن'},
- ep_trf:{v:epTrf,cls:'',s:'تحويلات صادرة بين محافظ'},
- epfee:{v:epFeeV,cls:'ok',s:'إجمالي العمولات'},
- epcost:{v:epCostV,cls:'bad',s:'رسوم عليك'},
- epnet:{v:epnet,cls:epnet>=0?'ok':'bad',s:'عمولة − تكلفة'},
- total_profit:{v:totProf,cls:totProf>=0?'ok':'bad',s:'بضاعة + دفع − مصاريف'},
- net_after_pe:{v:netAfterPe,cls:netAfterPe>=0?'ok':'bad',s:'الربح − الشخصي'},
- inv:{v:invV,cls:'',s:'بسعر التكلفة'},
- wc:{v:wcV,cls:wcV>=0?'ok':'bad',s:'مخزون + مستحق − التزامات'},
- net:{v:F.net,cls:F.net<0?'bad':'ok',s:'داخل − خارج'}
-};
-window.__lastMV=MV;
-const cfg=mcfg();
-const SAp=R.pa==null?[]:S.sales.filter(s=>s.date>=R.pa&&s.date<R.pb);
-const pexP=R.pa==null?null:sm(S.pe.filter(x=>x.date>=R.pa&&x.date<R.pb&&(x.src==='drawer'||x.src==='wallet')&&(!x.kind||x.kind==='exp')),x=>+x.amt||0);
-const crP=R.pa==null?null:sm(SAp.filter(s=>s.credit),s=>s.qty*s.price);
-const salesP=R.pa==null?null:sm(SAp,s=>s.qty*s.price);
-const grossP=R.pa==null?null:sm(SAp,s=>s.qty*(s.price-s.cost));
-const epnetP=R.pa==null?null:sm(S.pt.filter(x=>x.date>=R.pa&&x.date<R.pb&&!x.credit&&x.type!=='trin'&&x.type!=='tout'),x=>(x.fee||0)-(x.cost||0));
-const _isAllM=_mMode==='all';
-const _supAt=_isAllM?0:sm(S.sp,s=>Math.max(0,sbalAt(s.id,R.a)));
-const _epCredAt=_isAllM?0:sm(S.ep,p=>epCredAt(p.id,R.a));
-const _custCredAt=_isAllM?0:sm(S.customers,c=>Math.max(0,-debtAt(c.id,R.a)));
-const prevV={
- drawer:_isAllM?null:cashBalAt(R.a),
- wallets:_isAllM?null:sm(PV,v=>walBAt(v,R.a)),
- cust:_isAllM?null:sm(S.customers,c=>Math.max(0,debtAt(c.id,R.a))),
- epd:_isAllM?null:sm(S.ep,p=>epBalAt(p.id,R.a)),
- all_recv:_isAllM?null:sm(S.customers,c=>Math.max(0,debtAt(c.id,R.a)))+sm(S.ep,p=>epBalAt(p.id,R.a)),
- sup:_isAllM?null:_supAt,
- ep_cred:_isAllM?null:_epCredAt,
- cust_cred:_isAllM?null:_custCredAt,
- all_pay:_isAllM?null:r2(_supAt+_epCredAt+_custCredAt),
- credit:crP,exp:P?P.ex:null,pe:pexP,sales:salesP,cashsales:P?P.cashSales:null,gross:grossP,epnet:epnetP,
- total_profit:(grossP!=null&&epnetP!=null&&P)?r2(grossP+epnetP-P.ex):null,
- net_after_pe:(grossP!=null&&epnetP!=null&&P&&pexP!=null)?r2(grossP+epnetP-P.ex-pexP):null,
- inv:null,wc:null,net:P?P.net:null
-};
-const badUp={sup:1,ep_cred:1,cust_cred:1,all_pay:1,exp:1,pe:1,returns:1,epcost:1,ep_tr_due:1},balCard={drawer:1,wallets:1,cust:1,epd:1,all_recv:1,sup:1,ep_cred:1,cust_cred:1,all_pay:1};
+ const epCredV=r2(sm(S.ep||[],p=>Math.max(0,+epInfo(p.id).credit||0)));
+ const custCredV=r2(sm(S.customers||[],c=>Math.max(0,-debt(c.id))));
+ const allPayV=r2(pay+epCredV+custCredV);
+ const epLiqV=r2(cashBal()+walT+eprecv-epCredV);
+ const epFeeV=sm(ptR.filter(x=>!x.credit&&x.type!=='trin'&&x.type!=='tout'),x=>+x.fee||0);
+ const epCostV=sm(ptR.filter(x=>!x.credit&&x.type!=='trin'&&x.type!=='tout'),x=>+x.cost||0);
+ const epnet=r2(epFeeV-epCostV);
+ const totProf=r2(grossV+epnet-F.ex);
+ const netAfterPe=r2(totProf-pex);
+ const invV=sm(S.products||[],p=>(+p.stock||0)*(+p.cost||0));
+ const wcV=r2(invV+recv+eprecv-allPayV);
+ const MV={
+  drawer:{v:cashBal(),cls:cashBal()<0?'bad':'ok',s:'بعد آخر تقفيل'},
+  wallets:{v:walT,cls:walT<0?'bad':'ok',s:walN.length+' محفظة مستخدمة'},
+  cust:{v:recv,cls:'ok',s:'ديون عملاء البضاعة'},
+  epd:{v:eprecv,cls:eprecv>0?'warn':'ok',s:'مستحقات الدفع الإلكتروني'},
+  all_recv:{v:r2(recv+eprecv),cls:'ok',s:'عملاء البضاعة + مدينو الدفع'},
+  sup:{v:pay,cls:pay>0?'bad':'ok',s:'مستحقات الموردين'},
+  ep_cred:{v:epCredV,cls:epCredV>0?'bad':'ok',s:(S.ep||[]).filter(p=>(+epInfo(p.id).credit||0)>0.005).length+' شخص (بعد خصم العمولة)'},
+  cust_cred:{v:custCredV,cls:custCredV>0?'bad':'ok',s:(S.customers||[]).filter(c=>debt(c.id)<-0.005).length+' عميل برصيد سالب'},
+  all_pay:{v:allPayV,cls:allPayV>0?'bad':'ok',s:'موردين + ناس ليهم + عملاء'},
+  ep_liq:{v:epLiqV,cls:epLiqV<0?'bad':'ok',s:'درج + محافظ + عليهم − ليهم'},
+  ep_pend:{v:epPend,cls:epPend>0?'warn':'ok',s:'معلّق لم يُحصّل بالفترة'},
+  ep_tr_due:{v:epTrDue,cls:epTrDue>0?'warn':'ok',s:'مدمج داخل «ناس ليهم» (تفصيلي)'},
+  credit:{v:crS,cls:'warn',s:PMD[1].n+' فاتورة آجل'},
+  exp:{v:F.ex,cls:'bad',s:'مصاريف المحل بالفترة'},
+  pe:{v:pex,cls:'bad',s:'من الدرج أو المحافظ'},
+  sales:{v:salesT,cls:'ok',s:'إجمالي المبيعات'},
+  cashsales:{v:F.cashSales,cls:'ok',s:'مبيعات نقدية'},
+  returns:{v:retV,cls:retV>0?'bad':'mut',s:'مرتجع مبيعات الفترة'},
+  gross:{v:grossV,cls:grossV>=0?'ok':'bad',s:'مبيعات − تكلفة'},
+  ep_wd:{v:epWd,cls:'ok',s:'سحب + تحويل وارد'},
+  ep_dep:{v:epDep,cls:'',s:'إيداع + فواتير/شحن'},
+  ep_trf:{v:epTrf,cls:'',s:'تحويلات صادرة بين محافظ'},
+  epfee:{v:epFeeV,cls:'ok',s:'إجمالي العمولات'},
+  epcost:{v:epCostV,cls:'bad',s:'رسوم عليك'},
+  epnet:{v:epnet,cls:epnet>=0?'ok':'bad',s:'عمولة − تكلفة'},
+  total_profit:{v:totProf,cls:totProf>=0?'ok':'bad',s:'بضاعة + دفع − مصاريف'},
+  net_after_pe:{v:netAfterPe,cls:netAfterPe>=0?'ok':'bad',s:'الربح − الشخصي'},
+  inv:{v:invV,cls:'',s:'بسعر التكلفة'},
+  wc:{v:wcV,cls:wcV>=0?'ok':'bad',s:'مخزون + مستحق − التزامات'},
+  net:{v:F.net,cls:F.net<0?'bad':'ok',s:'داخل − خارج'}
+ };
+ window.__lastMV=MV;
+ const cfg=mcfg();
+ const SAp=R.pa==null?[]:S.sales.filter(s=>s.date>=R.pa&&s.date<R.pb);
+ const pexP=R.pa==null?null:sm(S.pe.filter(x=>x.date>=R.pa&&x.date<R.pb&&(x.src==='drawer'||x.src==='wallet')&&(!x.kind||x.kind==='exp')),x=>+x.amt||0);
+ const crP=R.pa==null?null:sm(SAp.filter(s=>s.credit),s=>s.qty*s.price);
+ const salesP=R.pa==null?null:sm(SAp,s=>s.qty*s.price);
+ const grossP=R.pa==null?null:sm(SAp,s=>s.qty*(s.price-s.cost));
+ const epnetP=R.pa==null?null:sm(S.pt.filter(x=>x.date>=R.pa&&x.date<R.pb&&!x.credit&&x.type!=='trin'&&x.type!=='tout'),x=>(x.fee||0)-(x.cost||0));
+ const _isAllM=_mMode==='all';
+ const _supAt=_isAllM?0:sm(S.sp,s=>Math.max(0,sbalAt(s.id,R.a)));
+ const _epCredAt=_isAllM?0:sm(S.ep,p=>epCredAt(p.id,R.a));
+ const _custCredAt=_isAllM?0:sm(S.customers,c=>Math.max(0,-debtAt(c.id,R.a)));
+ const prevV={
+  drawer:_isAllM?null:cashBalAt(R.a),
+  wallets:_isAllM?null:sm(PV,v=>walBAt(v,R.a)),
+  cust:_isAllM?null:sm(S.customers,c=>Math.max(0,debtAt(c.id,R.a))),
+  epd:_isAllM?null:sm(S.ep,p=>epBalAt(p.id,R.a)),
+  all_recv:_isAllM?null:sm(S.customers,c=>Math.max(0,debtAt(c.id,R.a)))+sm(S.ep,p=>epBalAt(p.id,R.a)),
+  sup:_isAllM?null:_supAt,
+  ep_cred:_isAllM?null:_epCredAt,
+  cust_cred:_isAllM?null:_custCredAt,
+  all_pay:_isAllM?null:r2(_supAt+_epCredAt+_custCredAt),
+  ep_liq:_isAllM?null:r2(cashBalAt(R.a)+sm(PV,v=>walBAt(v,R.a))+sm(S.ep,p=>epBalAt(p.id,R.a))-_epCredAt),
+  credit:crP,exp:P?P.ex:null,pe:pexP,sales:salesP,cashsales:P?P.cashSales:null,gross:grossP,epnet:epnetP,
+  total_profit:(grossP!=null&&epnetP!=null&&P)?r2(grossP+epnetP-P.ex):null,
+  net_after_pe:(grossP!=null&&epnetP!=null&&P&&pexP!=null)?r2(grossP+epnetP-P.ex-pexP):null,
+  inv:null,wc:null,net:P?P.net:null
+ };
+ const badUp={sup:1,ep_cred:1,cust_cred:1,all_pay:1,exp:1,pe:1,returns:1,epcost:1,ep_tr_due:1},balCard={drawer:1,wallets:1,cust:1,epd:1,all_recv:1,sup:1,ep_cred:1,cust_cred:1,all_pay:1,ep_liq:1};
 const deltaOf=(id,cur)=>{
  const pv=prevV[id];if(!cfg.cmp||pv==null)return null;
  if(Math.abs(pv)<0.005&&Math.abs(cur)<0.005)return null;
@@ -3844,6 +3849,7 @@ $('view').innerHTML=`<div class="card" style="display:flex;justify-content:space
 <div class="card" style="border-color:var(--pri)"><b>🔁 تحويل وارد / كاش لاحق</b><div class="mut" style="margin-top:4px">لو حد حوّل لك فلوس دلوقتي وهتسلّمه كاش بعدين: اضغط <b>📥 استلمت تحويل</b>، ولما تسلّمه اضغط <b>📤 سلّمت كاش</b>. ولو حد شحن رصيد/خدمة ويسدد بعدين: اضغط <b>➕ شحن/مستحق</b> وحدد الموعد.</div></div>
 ${epPerBar}
 <div class="grid"><div class="card stat"><small>إجمالي المستحق لنا</small><b class="warn">${fmt(tot)}</b></div><div class="card stat"><small>متأخر عن الموعد</small><b class="bad">${fmt(sm(od,p=>p.net))}</b><br><small>${od.length} شخص</small></div><div class="card stat"><small>مستحق خلال أسبوع</small><b>${fmt(sm(wk,p=>p.net))}</b><br><small>${wk.length} شخص</small></div>${cred||pend?`<div class="card stat"><small>ليهم عندنا / معلق</small><b class="ok">${fmt(cred)}</b>${pend?`<br><small class="warn">⏳ ${fmt(pend)}</small>`:''}</div>`:''}</div>
+${(()=>{const _liqDr=cashBal(),_liqWal=sm(PV,v=>walB(v)),_liqDue=r2(sm(ALL0.filter(p=>p.net>0),p=>p.net)),_liqCred=r2(sm(ALL0,p=>p.credit)),_liqEpNet=r2(_liqDue-_liqCred),_liqTot=r2(_liqDr+_liqWal+_liqDue-_liqCred);return `<div class="card" id="epLiqBar" style="padding:10px 12px;margin-bottom:10px;border-color:rgba(15,118,110,.35)"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px"><b>🧮 معادلة السيولة الشاملة (الدرج + المحافظ + عليهم − ليهم)</b><small class="mut" style="font-size:11px">صافي مدينو الدفع: <b class="${_liqEpNet<0?'bad':_liqEpNet>0?'ok':''}">${_liqEpNet>=0?'+':''}${fmt(_liqEpNet)}</b>${_liqEpNet<0?' (ينقص من الإجمالي)':_liqEpNet>0?' (يزيد على الإجمالي)':''}</small></div><div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12.5px"><span style="padding:5px 9px;border-radius:8px;background:var(--surf-2,rgba(148,163,184,.1))">🏦 الدرج <b>${fmt(_liqDr)}</b></span><span class="mut">+</span><span style="padding:5px 9px;border-radius:8px;background:var(--surf-2,rgba(148,163,184,.1))">👛 المحافظ <b>${fmt(_liqWal)}</b></span><span class="mut">+</span><span style="padding:5px 9px;border-radius:8px;background:rgba(16,185,129,.12);color:#10b981">📥 عليهم ليا <b>${fmt(_liqDue)}</b></span><span class="mut">−</span><span style="padding:5px 9px;border-radius:8px;background:rgba(225,29,72,.12);color:#e11d48">🔴 ليهم عندي <b>${fmt(_liqCred)}</b></span><span class="mut">=</span><span style="padding:6px 11px;border-radius:9px;background:rgba(15,118,110,.14);border:1px solid rgba(15,118,110,.4);font-weight:800" class="${_liqTot<0?'bad':'ok'}">${fmt(_liqTot)}</span></div></div>`;})()}
 ${edChartsHtml}
 <div class="card"><b>🔍 بحث في مدينو الدفع</b><input id="epdq" placeholder="اسم / موبايل / رقم مرجع / ملاحظة" value="${esc(EPDQ||'')}" style="margin:8px 0 4px"><div class="chips">${CH('all','الكل ('+ALL.length+')')}${CH('due','عليهم ('+ALL.filter(p=>p.net>0||p.pendIn>0).length+')')}${CH('late','متأخر ('+ALL.filter(p=>p.net>0&&p.due&&p.due<s0).length+')')}${CH('credit','ليهم ('+ALL.filter(p=>p.credit>0||p.pendOut>0).length+')')}${CH('pending','معلق ('+ALL.filter(p=>p.pending>0||p.pendIn>0||p.pendOut>0).length+')')}${CH('clear','مسدد ('+ALL.filter(p=>p.net<=0&&!p.credit&&!p.pending&&!p.pendIn&&!p.pendOut).length+')')}</div><div class="mut" style="margin-top:6px">${P.length} من ${ALL.length} · فاضل لنا <b class="warn">${fmt(tot)}</b>${cred?' · ليهم <b class="ok">'+fmt(cred)+'</b>':''}${pend?' · معلق <b>'+fmt(pend)+'</b>':''}</div><div class="full" style="margin-top:8px"><button class="btn g sm" id="edcsv">📥 تصدير النتائج CSV</button><button class="btn g sm" id="edclr">✖ مسح البحث</button><button class="btn g sm" id="edwm">👛 محافظ الكاش</button></div></div>
 <div class="card" id="eplist"><b>👥 الحسابات (${P.length})</b>${P.length?P.map(p=>{const x=p.x,bal=Math.max(0,p.net),m='السلام عليكم '+x.name+'، المتبقي عليكم '+fmt(bal)+(p.due?' وموعد السداد '+new Date(p.due).toLocaleDateString('en-GB'):'')+'. شكراً لتعاملكم.';TXT['e'+x.id]=m;
@@ -6064,7 +6070,7 @@ function epCash(pid,opt){
 <script>
 /* ===== تثبيت التطبيق (PWA) ===== */
 if("serviceWorker" in navigator&&/^https?:$/i.test(location.protocol)){
-  navigator.serviceWorker.register("./sw.js?v=3803",{updateViaCache:"none"}).catch(function(){});
+  navigator.serviceWorker.register("./sw.js?v=3804",{updateViaCache:"none"}).catch(function(){});
 }
 var deferredPrompt=null;
 var pwaBtn=document.getElementById("pwaBtn");
@@ -9299,33 +9305,33 @@ function attModal(){
   try{ const _sv = window.save; if(typeof _sv==='function' && !_sv.__kdbWrapped){ const w=function(){ const r=_sv.apply(this, arguments); try{ if(typeof tab!=='undefined' && tab==='kdb' && typeof renderKdb==='function') renderKdb(); }catch(e){} return r; }; w.__kdbWrapped=true; w.__orig=_sv; window.save=w; } }catch(e){}
 })();
 </script>
-<script src="./magd-hooks.js?v=3803"></script>
-<script src="./magd-sec.js?v=3803"></script>
-<script src="./magd-health.js?v=3803"></script>
-<script src="./magd-barcode.js?v=3803"></script>
-<script src="./magd-aging.js?v=3803"></script>
-<script src="./magd-store.js?v=3803"></script>
-<script src="./magd-time.js?v=3803"></script>
-<script src="./magd-dash.js?v=3803"></script>
-<script src="./magd-profit.js?v=3803"></script>
-<script src="./magd-cash.js?v=3803"></script>
-<script src="./magd-epay.js?v=3803"></script>
-<script src="./magd-growth.js?v=3803"></script>
-<script src="./magd-expert.js?v=3803"></script>
-<script src="./magd-read.js?v=3803"></script>
-<script src="./magd-charts.js?v=3803"></script>
-<script src="./magd-vision.js?v=3803"></script>
-<script src="./magd-pro.js?v=3803"></script>
-<script src="./magd-scope.js?v=3803"></script>
-<script src="./magd-analytics.js?v=3803"></script>
-<script src="./magd-demo.js?v=3803"></script>
-<script src="./magd-daily.js?v=3803"></script>
-<script src="./magd-cfo.js?v=3803"></script>
-<script src="./magd-bi.js?v=3803"></script>
-<script src="./magd-cust-bi.js?v=3803"></script>
-<script src="./magd-ux.js?v=3803"></script>
-<script src="./magd-ops.js?v=3803"></script>
-<script src="./magd-intel.js?v=3803"></script>
+<script src="./magd-hooks.js?v=3804"></script>
+<script src="./magd-sec.js?v=3804"></script>
+<script src="./magd-health.js?v=3804"></script>
+<script src="./magd-barcode.js?v=3804"></script>
+<script src="./magd-aging.js?v=3804"></script>
+<script src="./magd-store.js?v=3804"></script>
+<script src="./magd-time.js?v=3804"></script>
+<script src="./magd-dash.js?v=3804"></script>
+<script src="./magd-profit.js?v=3804"></script>
+<script src="./magd-cash.js?v=3804"></script>
+<script src="./magd-epay.js?v=3804"></script>
+<script src="./magd-growth.js?v=3804"></script>
+<script src="./magd-expert.js?v=3804"></script>
+<script src="./magd-read.js?v=3804"></script>
+<script src="./magd-charts.js?v=3804"></script>
+<script src="./magd-vision.js?v=3804"></script>
+<script src="./magd-pro.js?v=3804"></script>
+<script src="./magd-scope.js?v=3804"></script>
+<script src="./magd-analytics.js?v=3804"></script>
+<script src="./magd-demo.js?v=3804"></script>
+<script src="./magd-daily.js?v=3804"></script>
+<script src="./magd-cfo.js?v=3804"></script>
+<script src="./magd-bi.js?v=3804"></script>
+<script src="./magd-cust-bi.js?v=3804"></script>
+<script src="./magd-ux.js?v=3804"></script>
+<script src="./magd-ops.js?v=3804"></script>
+<script src="./magd-intel.js?v=3804"></script>
 <script>(function(){
   function syncBtn(){
     var b=document.getElementById('hdrThemeBtn');
